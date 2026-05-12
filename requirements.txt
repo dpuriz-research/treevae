@@ -1,0 +1,20 @@
+# Core dependencies
+torch>=1.9.0
+numpy>=1.19.0
+pandas>=1.1.0
+scipy>=1.5.0
+scikit-learn>=0.23.0
+
+# Visualization
+matplotlib>=3.0.0
+
+# Notebooks
+jupyter>=1.0.0
+ipython>=7.0.0
+
+# Utilities
+tqdm>=4.50.0
+
+# Optional: for specific features
+# networkx>=2.5
+# biom-format>=2.1.0
