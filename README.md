@@ -1,84 +1,77 @@
-# GenAI Project
+# TreeRatioVAE
 
-Machine learning models and analysis for generative modeling, including MRVI (probabilistic modeling) and hurdle models for microbiome/metagenomics data.
+A generative model for microbiome relative-abundance data that uses the **MetaPhlAn3
+phylogenetic tree** and the **tree-ratio transform** to generate realistic synthetic
+samples **conditioned on study/sequencing batch**.
 
-## Project Structure
+It combines two ideas:
+- the **tree-ratio transform** — binomial log-odds splits down the phylogenetic tree
+  (Logistic-Tree Normal, [arXiv 2106.15051](https://arxiv.org/abs/2106.15051)) — as the
+  likelihood, and
+- an amortized **VAE with FiLM batch conditioning** and VAMP sampling for augmentation
+  (TaxaPLN, [arXiv 2507.03588](https://arxiv.org/abs/2507.03588)).
+
+> The previous six-model research project is preserved under `archive/` (gitignored).
+
+## How it works
 
 ```
-.
-├── src/                      # Core source code
-│   ├── dataset.py           # Data loading and preprocessing
-│   ├── components.py        # Model components
-│   └── mrvi.py              # MRVI model implementation
-│
-├── experiments/             # Training and evaluation scripts
-│   ├── train_ltn.py         # Training scripts
-│   ├── train_ltn_v2.py      # LTN v2 variant
-│   ├── mrvi_hurdle*.py      # Hurdle model variants
-│   ├── evaluate_*.py        # Evaluation scripts
-│   ├── compare_*.py         # Model comparison scripts
-│   ├── retrain_all.py       # Batch retraining script
-│   └── draw_architecture.py # Architecture visualization
-│
-├── notebooks/               # Jupyter notebooks for analysis and exploration
-│   ├── workshop.ipynb
-│   ├── work.ipynb
-│   ├── process.ipynb
-│   ├── mrvi_analysis.ipynb
-│   └── mrvi_hurdle_analysis.ipynb
-│
-├── data/                    # Data files
-│   ├── metaphlan_tree.nwk   # Taxonomic tree
-│   └── metaphlan_tree_tips.txt
-│
-├── outputs/                 # Generated outputs
-│   ├── *_output/            # Experiment outputs
-│   └── best_model.pt        # Best trained model
-│
-├── docs/                    # Documentation
-│   ├── README files
-│   └── Change logs
-│
-├── assets/                  # Images, diagrams, figures
-│   └── arch_*.pdf/png       # Architecture diagrams
-│
-└── mrvi/                    # MRVI package (subproject)
+rel. abundance ─(stool + taxa∈tree + prevalence≥15%)→ 125 taxa ─Multinomial(100k)→ counts
+                                                                          │
+   MetaPhlAn3 tree → prune → strictly binary (124 interior nodes)        │
+                                                                          ▼
+                       tree-ratio transform: ψ̂ = per-node log-odds   ◄────┘
+                                   │
+   encoder q(z | ψ̂, batch) → z → decoder p(ψ | z, batch) → binomial likelihood
+                                   │
+   generate(batch): z ~ prior/VAMP → ψ → inverse transform → relative abundances
 ```
 
-## Quick Start
+## Project structure
+```
+src/treevae/        # the model
+  tree.py           # tree-ratio transform + synonym reconciliation + count sampler
+  data.py           # build_dataset(): data + tree pipeline
+  model.py          # TreeRatioVAE (FiLM encoder/decoder, ELBO, generate)
+src/dataset.py      # load_and_preprocess() (stool + prevalence filtering)
+src/components.py   # shared NN blocks (MLP, FiLM)
+experiments/
+  train_treevae.py     # training entrypoint
+  generate_treevae.py  # batch-conditional generation + eval (MMD², Bray–Curtis, PCoA)
+configs/treevae/    # JSON configs
+dashboard/          # local Streamlit EDA dashboard (see dashboard/README.md)
+assets/metaphlan3_tree.nwk          # MetaPhlAn3 phylogenetic tree
+curatedMetagenomicData_output/      # raw data tables (gitignored — do not delete)
+hmc_data/                           # Human Microbiome Compendium (gitignored)
+```
 
-### Setup
-1. Install dependencies: `pip install -r requirements.txt`
-2. Review notebook implementations in `notebooks/`
+## EDA dashboard
+An interactive Streamlit dashboard for exploring both data sources (cMD + HMC),
+viewing the phylogenetic/taxonomic trees, importing training curves & evaluation
+plots by batch, and running Bray–Curtis PCoA:
+```bash
+pip install -r dashboard/requirements.txt
+./dashboard/run_dashboard.sh          # → http://localhost:8501
+```
+See [dashboard/README.md](dashboard/README.md) for sections and
+[dashboard/DEPLOY.md](dashboard/DEPLOY.md) for remote hosting.
 
-### Running Experiments
-- Single model training: `python experiments/train_ltn.py`
-- Batch evaluation: `python experiments/evaluate_all_models.py`
-- Model comparison: `python experiments/compare_all_models.py`
+## Quick start
+```bash
+pip install -r requirements.txt
 
-### Analysis
-- Explore results in `notebooks/`
-- View architecture diagrams in `assets/`
+# Train
+python experiments/train_treevae.py --config configs/treevae/default.json
 
-## Model Variants
+# Generate per-batch synthetic samples + sanity eval
+python experiments/generate_treevae.py --run outputs/treevae/default --mode vamp
+```
 
-### LTN (Latent Traversal Network)
-- `train_ltn.py` - Base implementation
-- `train_ltn_v2.py` - Decoder changes (see `docs/LTN_V2_DECODER_CHANGES.md`)
+Scripts self-configure `sys.path`, so no `PYTHONPATH` prefix is needed.
 
-### Hurdle Models
-- `mrvi_hurdle.py` - Base hurdle model
-- `mrvi_hurdle_v2.py` - v2 improvements
-- `mrvi_hurdle_v3.py` - v3 refinements
-
-See `docs/` for detailed change logs for each variant.
-
-## Recent Updates
-- Training and evaluation pipeline updates (see `docs/TRAINING_AND_EVALUATION_UPDATES.md`)
-- Decoder improvements in LTN v2 (see `docs/LTN_V2_DECODER_CHANGES.md`)
-- Evaluation metrics and comparison frameworks (see `docs/DECODER_SWAP_AND_EVAL_UPDATES.md`)
-
-## Notes
-- Experiment outputs are in `outputs/`
-- See `notebooks/` for exploratory analysis and visualizations
-- Architecture diagrams in `assets/` show model variants
+## Data
+N≈20,784 stool samples from `curatedMetagenomicData`, **K=125 taxa** by default:
+taxa are first restricted to those reachable in the MetaPhlAn3 tree (exact match or
+synonym-recovered rename), then the most common are kept via a prevalence threshold
+(`min_prevalence`, default 0.15 — change it in the config), across 85 study batches.
+See [CLAUDE.md](CLAUDE.md) for full model and training details.

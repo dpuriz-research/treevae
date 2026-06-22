@@ -1,0 +1,637 @@
+"""
+treevae/tree.py — Phylogenetic tree-ratio utilities for the TreeRatioVAE.
+
+The tree-ratio transform decomposes a sample's counts via a sequence of binomial
+splits down a strictly-binary phylogenetic tree (Logistic-Tree Normal, arXiv
+2106.15051): each interior node A carries a log-odds ψ(A) = log θ(A)/(1−θ(A))
+where θ(A) is the fraction of the parent's counts going to the left child.
+
+Handles:
+  - Loading and pruning the MetaPhlAn3 Newick tree to dataset taxa
+  - Building the (n_nodes × K) transform matrices for the binomial decomposition
+  - Forward likelihood:  ltn_log_likelihood (binomial at each interior node)
+  - Inverse transform:   tree_ratio_to_proportions (ψ → leaf relative abundances)
+  - Count sampling:      sample_counts (rel-abundance → integer counts, TaxaPLN)
+"""
+
+import logging
+import re
+from collections import deque, defaultdict
+from pathlib import Path
+from typing import Optional
+
+import numpy as np
+import torch
+import torch.nn.functional as F
+
+try:
+    import sys as _sys
+    if _sys.version_info >= (3, 13):
+        # cgi was removed in Python 3.13; ete3 3.1.x imports it in its web
+        # plugin, which we never use. Inject a minimal stub so ete3 loads.
+        import types as _types
+        _cgi = _types.ModuleType("cgi")
+        _cgi.FieldStorage = object
+        _sys.modules.setdefault("cgi", _cgi)
+    import ete3
+except ImportError:
+    raise ImportError(
+        "ete3 is required for phylogenetic tree handling. "
+        "Install with: pip install ete3"
+    )
+
+log = logging.getLogger(__name__)
+
+
+# ── Name conversion ───────────────────────────────────────────────────────────
+
+def _tip_to_dataset_key(tip_name: str) -> Optional[str]:
+    """
+    Convert a tree tip label to a curatedMetagenomicData column name.
+
+    Handles two formats:
+      MetaPhlAn3 full-path:
+        'k__Bacteria|p__Firmicutes|...|s__Faecalibacterium_prausnitzii'
+        → 'species:Faecalibacterium prausnitzii'
+
+      Taxonomy binary tree (taxonomy.parquet → taxonomy_binary_tree.nwk):
+        'species:Faecalibacterium prausnitzii'  (exact taxon_id, preserved by quoting)
+        → 'species:Faecalibacterium prausnitzii'
+
+    Returns None if neither format matches.
+    """
+    if "|" in tip_name:
+        for part in reversed(tip_name.split("|")):
+            if part.startswith("s__"):
+                return "species:" + part[3:].replace("_", " ")
+        return None
+    if tip_name.startswith("species:"):
+        return tip_name
+    return None
+
+
+# ── Synonym reconciliation (taxonomic renames) ───────────────────────────────
+#
+# The MetaPhlAn3 tree tips carry the species names of the MetaPhlAn3 version that
+# built it, while curatedMetagenomicData uses current NCBI names.  Many prevalent
+# taxa therefore fail an exact match purely due to renames, e.g.
+#   tree 's__Bacteroides_vulgatus'  ↔  data 'species:Phocaeicola vulgatus'
+#   tree 's__Eubacterium_rectale'   ↔  data 'species:[Eubacterium] rectale'
+# build_synonym_map recovers these by (1) bracket/"Candidatus"-normalised full
+# name and (2) a unique species-epithet match (genus rename).  Only 1:1 matches
+# are accepted to avoid mis-assignment.  Genuine MAG clusters ('… sp. CAG:…')
+# have no tip and remain unmatched.
+
+def _norm_species(key: str) -> str:
+    s = key.replace("species:", "").lower()
+    s = s.replace("[", "").replace("]", "").replace("candidatus ", "")
+    return re.sub(r"\s+", " ", s).strip()
+
+
+def _epithet(key: str) -> str:
+    toks = _norm_species(key).split()
+    return toks[-1] if toks else ""
+
+
+def build_synonym_map(tree_keys: list, data_taxa: list) -> dict:
+    """
+    Map tree-tip dataset keys (old names) → current data keys for renamed species.
+
+    Returns {old_tree_key: data_key}.  Only data taxa with no exact tree match are
+    considered, and only unambiguous (1:1) matches are kept.
+    """
+    tree_set, data_set = set(tree_keys), set(data_taxa)
+    unmatched = [t for t in data_taxa if t not in tree_set]
+
+    tree_by_norm: dict = defaultdict(list)
+    tree_by_epi:  dict = defaultdict(list)
+    for tk in tree_keys:
+        tree_by_norm[_norm_species(tk)].append(tk)
+        tree_by_epi[_epithet(tk)].append(tk)
+    data_by_epi: dict = defaultdict(list)
+    for dk in data_taxa:
+        data_by_epi[_epithet(dk)].append(dk)
+
+    syn: dict = {}
+    used: set = set()
+
+    # 1) bracket / "Candidatus"-normalised full-name match
+    for dk in unmatched:
+        cands = [tk for tk in tree_by_norm.get(_norm_species(dk), [])
+                 if tk not in data_set and tk not in used]
+        if len(cands) == 1:
+            syn[cands[0]] = dk
+            used.add(cands[0])
+
+    # 2) unique species-epithet match (genus rename), 1:1 on both sides
+    recovered = set(syn.values())
+    for dk in unmatched:
+        if dk in recovered:
+            continue
+        e = _epithet(dk)
+        if len(data_by_epi[e]) != 1:
+            continue
+        cands = [tk for tk in tree_by_epi.get(e, [])
+                 if tk not in data_set and tk not in used]
+        if len(cands) == 1:
+            syn[cands[0]] = dk
+            used.add(cands[0])
+
+    log.info(f"Synonym map: recovered {len(syn)} renamed taxa "
+             f"({len(unmatched)} had no exact tree match).")
+    return syn
+
+
+# ── Balanced binary tree (no Newick file needed) ─────────────────────────────
+
+def build_balanced_tree(taxa_names: list):
+    """
+    Build a balanced binary tree over taxa_names in O(K log K).
+    Leaves are sorted alphabetically so the result is deterministic.
+    Interior nodes are unnamed; build_transform_matrices handles that.
+    """
+    def _rec(names):
+        if len(names) == 1:
+            t = ete3.Tree()
+            t.name = names[0]
+            return t
+        mid = len(names) // 2
+        t = ete3.Tree()
+        t.add_child(_rec(names[:mid]))
+        t.add_child(_rec(names[mid:]))
+        return t
+
+    sorted_names = sorted(taxa_names)
+    tree = _rec(sorted_names)
+    log.info(f"Built balanced binary tree: {len(taxa_names)} leaves, "
+             f"{len(taxa_names) - 1} interior nodes.")
+    return tree
+
+
+# ── Taxonomy tree from lineage strings (no Newick file needed) ───────────────
+
+def build_taxonomy_tree(taxa_names: list, sep: str = "."):
+    """
+    Build a strictly-binary tree from period-separated taxonomic lineage strings.
+
+    Each taxon name is a full lineage, e.g.
+        'Bacteria.Bacillota.Clostridia.Eubacteriales.Lachnospiraceae.Blautia'
+    Internal nodes are the shared lineage prefixes; the leaf for each taxon is the
+    full lineage string (so ``leaf.name == taxa_names[j]`` and
+    ``build_transform_matrices`` matches columns directly).  Used for the Human
+    Microbiome Compendium (16S), which ships a genus-level taxonomy rather than a
+    species Newick tree.
+
+    Handles three irregularities of real taxonomies:
+      - **variable depth** (ranks differ between taxa) — a leaf is attached for
+        every taxon regardless of depth;
+      - **prefix collisions** (one taxon's lineage is a prefix of another's) — the
+        leaf is always added as an explicit child, never reused as an internal node;
+      - **unary chains** — single-child internal nodes are collapsed so the tree is
+        a proper binary tree (K leaves → K−1 interior nodes after binarisation).
+
+    Returns an ``ete3.Tree`` ready for ``resolve_polytomy`` /
+    ``build_transform_matrices``.
+    """
+    root = ete3.Tree()
+    root.name = "root"
+    internal: dict = {"": root}
+    for taxon in taxa_names:
+        prefix = ""
+        parent = root
+        for rank in taxon.split(sep):
+            prefix = f"{prefix}{sep}{rank}" if prefix else rank
+            node = internal.get(prefix)
+            if node is None:
+                node = parent.add_child(name=prefix)
+                internal[prefix] = node
+            parent = node
+        parent.add_child(name=taxon)          # explicit leaf (prefix-collision safe)
+
+    # Collapse unary, non-root internal nodes (delete() reattaches the child).
+    changed = True
+    while changed:
+        changed = False
+        for n in list(root.traverse()):
+            if (not n.is_leaf()) and (not n.is_root()) and len(n.children) == 1:
+                n.delete()
+                changed = True
+    while len(root.children) == 1:            # peel a unary root chain
+        root = root.children[0]
+        root.up = None
+
+    # Binarise: resolve_polytomy adds zero-length splits so every interior node
+    # has exactly 2 children (LTN needs exactly K-1 interior nodes).
+    root.resolve_polytomy(recursive=True)
+
+    K = len(taxa_names)
+    n_leaves   = len(root.get_leaves())
+    n_interior = sum(1 for n in root.traverse() if not n.is_leaf())
+    if n_leaves != K:
+        raise RuntimeError(
+            f"Taxonomy tree has {n_leaves} leaves for {K} taxa — duplicate or "
+            "malformed lineage strings.")
+    if n_interior != K - 1:
+        raise RuntimeError(
+            f"Taxonomy tree is not strictly binary: {n_interior} interior nodes "
+            f"for {K} leaves (expected {K - 1}).")
+    log.info(f"Built taxonomy tree: {K} leaves, {n_interior} interior nodes.")
+    return root
+
+
+# ── Genus-level pruning of the MetaPhlAn3 species tree (for HMC) ──────────────
+
+def _tip_genus(tip_name: str) -> Optional[str]:
+    """Lower-cased genus of a MetaPhlAn3 species tip ('…|s__Genus_species' → 'genus')."""
+    for part in reversed(tip_name.split("|")):
+        if part.startswith("s__"):
+            sp = part[3:]
+            return sp.split("_")[0].lower() if sp else None
+    return None
+
+
+def _lineage_genus(taxon: str, sep: str = ".") -> Optional[str]:
+    """Lower-cased genus of an HMC lineage string (last non-'NA' rank)."""
+    toks = [t for t in taxon.split(sep) if t and t != "NA"]
+    return toks[-1].lower() if toks else None
+
+
+def prune_tree_to_genera(nwk_path: str, taxa_names: list) -> tuple:
+    """
+    Prune the MetaPhlAn3 *species* tree to a *genus*-level tree over HMC taxa.
+
+    The Human Microbiome Compendium is genus-level, so each requested taxon
+    (a lineage string, e.g. '…Lachnospiraceae.Blautia') is matched to the tree by
+    its **genus** rather than an exact species key.  One representative species tip
+    per matched genus is kept and relabelled to the HMC lineage string, giving a
+    genus-resolution topology derived from the real MetaPhlAn3 phylogeny — the same
+    pruning/binarisation path as ``load_and_prune_tree``, just matched at genus.
+
+    Genera absent from the tree are dropped; if two requested taxa share a genus,
+    the first (by ``taxa_names`` order) is kept.
+
+    Returns ``(pruned_tree, matched_taxa)`` — ``matched_taxa`` is the subset of
+    ``taxa_names`` kept, in their original order (caller realigns count columns).
+    """
+    tree = ete3.Tree(str(nwk_path), format=1)
+
+    genus_to_tip: dict[str, str] = {}
+    for leaf in tree.get_leaves():
+        g = _tip_genus(leaf.name)
+        if g is not None:
+            genus_to_tip.setdefault(g, leaf.name)           # first tip per genus
+
+    matched, tips_to_keep, seen = [], [], set()
+    for taxon in taxa_names:
+        g = _lineage_genus(taxon)
+        if g is not None and g in genus_to_tip and g not in seen:
+            seen.add(g)
+            matched.append(taxon)
+            tips_to_keep.append(genus_to_tip[g])
+
+    if len(matched) < 4:
+        raise ValueError(
+            f"Only {len(matched)} HMC genera matched the MetaPhlAn3 tree (need ≥ 4). "
+            "Lower min_prevalence or use the 'taxonomy' tree mode.")
+
+    log.info(f"Matched {len(matched)}/{len(taxa_names)} HMC genera to tree tips; "
+             f"pruning to {len(tips_to_keep)} tips (this may take ~30s)…")
+    tip_to_taxon = dict(zip(tips_to_keep, matched))
+    tree.prune(tips_to_keep, preserve_branch_length=False)
+    for leaf in tree.get_leaves():                            # relabel to HMC keys
+        if leaf.name in tip_to_taxon:
+            leaf.name = tip_to_taxon[leaf.name]
+
+    tree.resolve_polytomy(recursive=True)
+    K = len(matched)
+    n_interior = sum(1 for n in tree.traverse() if not n.is_leaf())
+    if n_interior != K - 1:
+        raise RuntimeError(
+            f"Genus tree not strictly binary: {n_interior} interior nodes for "
+            f"{K} leaves (expected {K - 1}).")
+    log.info(f"Genus tree verified: {K} leaves, {n_interior} interior nodes.")
+    return tree, matched
+
+
+# ── Tree tip lookup (no pruning) ─────────────────────────────────────────────
+
+def get_tree_taxa(nwk_path: str, synonyms: Optional[dict] = None) -> list:
+    """
+    Return all dataset-format taxon keys present in the Newick tree, without
+    pruning.  If ``synonyms`` ({old_tree_key: data_key}) is given, renamed tips
+    are reported under their current data key.
+    """
+    syn  = synonyms or {}
+    tree = ete3.Tree(str(nwk_path), format=1)
+    keys = []
+    for leaf in tree.get_leaves():
+        key = _tip_to_dataset_key(leaf.name)
+        if key is not None:
+            keys.append(syn.get(key, key))
+    log.info(f"Tree contains {len(keys)} species-level tips.")
+    return keys
+
+
+# ── Taxonomy binary tree (from taxonomy.parquet) ─────────────────────────────
+
+def load_taxonomy_tree(nwk_path: str, taxa_path: str) -> tuple:
+    """
+    Load a pre-built binary tree generated from taxonomy.parquet.
+
+    Leaves are labelled with integer IDs (T0001, T0002, …) to avoid
+    Newick special-character conflicts.  A companion taxa file maps each
+    ID to the original taxon_id string (one per line, tab-separated:
+    ``T0001\\tspecies:Genus species``).
+
+    Returns
+    -------
+    (tree, matched_taxa)  — same interface as load_and_prune_tree
+    """
+    id_to_taxon = {}
+    with open(taxa_path) as f:
+        for line in f:
+            line = line.strip()
+            if not line:
+                continue
+            tid, taxon = line.split("\t", 1)
+            id_to_taxon[tid] = taxon
+
+    nwk_text = Path(nwk_path).read_text()
+    tree = ete3.Tree(nwk_text, format=1)
+
+    for leaf in tree.get_leaves():
+        if leaf.name in id_to_taxon:
+            leaf.name = id_to_taxon[leaf.name]
+
+    matched = [taxon for taxon in id_to_taxon.values()
+               if any(l.name == taxon for l in tree.get_leaves())]
+    log.info(f"Taxonomy tree: {len(matched)} leaves loaded from {nwk_path}")
+    return tree, matched
+
+
+# ── Tree loading and pruning ──────────────────────────────────────────────────
+
+def load_and_prune_tree(
+    nwk_path: str,
+    taxa_names: list,
+    synonyms: Optional[dict] = None,
+) -> tuple:
+    """
+    Load the MetaPhlAn3 Newick tree and prune it to the given dataset taxa.
+
+    Parameters
+    ----------
+    nwk_path   : path to the .nwk Newick file
+    taxa_names : list of dataset column names (format 'species:Genus species')
+    synonyms   : optional {old_tree_key: data_key} from build_synonym_map, so that
+                 renamed species match.  Kept leaves are relabelled to the current
+                 data key, so downstream transform-matrix building uses taxa_names.
+
+    Returns
+    -------
+    (pruned_tree, matched_taxa)
+      pruned_tree  : ete3.Tree — strictly binary tree pruned to matched taxa
+      matched_taxa : list[str] — subset of taxa_names found in the tree,
+                     in the same order as taxa_names (for reproducibility)
+    """
+    syn  = synonyms or {}
+    tree = ete3.Tree(str(nwk_path), format=1)
+
+    # Build mapping: dataset_key → tip_name (applying synonyms for renamed tips)
+    ds_key_to_tip: dict[str, str] = {}
+    for leaf in tree.get_leaves():
+        base = _tip_to_dataset_key(leaf.name)
+        if base is not None:
+            ds_key_to_tip[syn.get(base, base)] = leaf.name
+
+    # Intersect requested taxa with tree tips (preserve order of taxa_names)
+    matched = [t for t in taxa_names if t in ds_key_to_tip]
+    missing = [t for t in taxa_names if t not in ds_key_to_tip]
+
+    if missing:
+        log.warning(
+            f"{len(missing)} taxa not found in tree and will be dropped: "
+            f"{missing[:5]}{'...' if len(missing) > 5 else ''}"
+        )
+    if len(matched) < 4:
+        raise ValueError(
+            f"Only {len(matched)} taxa matched the tree (need ≥ 4). "
+            "Check that taxa names use the 'species:Genus species' format."
+        )
+
+    log.info(f"Matched {len(matched)}/{len(taxa_names)} taxa to tree tips.")
+
+    # Prune tree to matched tips.
+    # preserve_branch_length=False is dramatically faster on large trees
+    # (MetaPhlAn3 has ~99k tips); branch lengths are unused by LTN.
+    tips_to_keep = [ds_key_to_tip[t] for t in matched]
+    log.info(f"Pruning tree to {len(tips_to_keep)} tips (this may take ~30s)…")
+    tree.prune(tips_to_keep, preserve_branch_length=False)
+    log.info("Pruning done.")
+
+    # Relabel kept leaves to current data keys so build_transform_matrices and
+    # downstream code use taxa_names directly (handles synonym-recovered tips).
+    tip_to_ds_key = {tip: key for key, tip in ds_key_to_tip.items()}
+    for leaf in tree.get_leaves():
+        if leaf.name in tip_to_ds_key:
+            leaf.name = tip_to_ds_key[leaf.name]
+
+    # Resolve any polytomies so every interior node has exactly 2 children.
+    # ete3.resolve_polytomy adds zero-length branches to make the tree strictly
+    # binary — required because LTN needs exactly K-1 interior nodes.
+    n_before = sum(1 for n in tree.traverse() if not n.is_leaf())
+    tree.resolve_polytomy(recursive=True)
+    n_after  = sum(1 for n in tree.traverse() if not n.is_leaf())
+    if n_after != n_before:
+        log.info(f"resolve_polytomy added {n_after - n_before} interior nodes "
+                 f"({n_before} → {n_after}) to binarise {len(matched)}-leaf tree.")
+
+    # Validate: binary tree must have exactly K-1 interior nodes
+    K = len(matched)
+    n_interior = sum(1 for n in tree.traverse() if not n.is_leaf())
+    if n_interior != K - 1:
+        raise RuntimeError(
+            f"Tree is not strictly binary after resolve_polytomy: "
+            f"{n_interior} interior nodes for {K} leaves (expected {K - 1}). "
+            "Check that the Newick file and ete3 version are compatible."
+        )
+    log.info(f"Binary tree verified: {K} leaves, {n_interior} interior nodes.")
+
+    return tree, matched
+
+
+# ── Transform matrices ────────────────────────────────────────────────────────
+
+def build_transform_matrices(
+    tree,
+    taxa_names: list,
+) -> tuple:
+    """
+    Build the (n_nodes, K) binary transform matrices for the LTN decomposition.
+
+    Interior nodes are ordered BFS (level-order) from root.  Column j
+    corresponds to taxa_names[j].
+
+    Parameters
+    ----------
+    tree       : ete3.Tree, pruned and binary
+    taxa_names : list[str] of length K — defines column ordering
+
+    Returns
+    -------
+    left_mask   : float32 Tensor (n_nodes, K)
+                  left_mask[i, j] = 1 iff leaf j is in the LEFT subtree of node i
+    parent_mask : float32 Tensor (n_nodes, K)
+                  parent_mask[i, j] = 1 iff leaf j is anywhere in the subtree of node i
+    node_order  : list[str] of length n_nodes — interior node labels (BFS order)
+    """
+    K = len(taxa_names)
+    taxon_idx = {name: i for i, name in enumerate(taxa_names)}
+
+    # Map tree tip name → column index via the dataset key
+    tip_to_col: dict[str, int] = {}
+    for leaf in tree.get_leaves():
+        # Try MetaPhlAn3 pipe-delimited format first; fall back to direct name
+        # (used when the tree was built with build_balanced_tree).
+        key = _tip_to_dataset_key(leaf.name) or leaf.name
+        if key in taxon_idx:
+            tip_to_col[leaf.name] = taxon_idx[key]
+
+    # Collect interior nodes in BFS order
+    interior_nodes = []
+    queue: deque = deque([tree])
+    while queue:
+        node = queue.popleft()
+        if not node.is_leaf():
+            interior_nodes.append(node)
+            for child in node.children:
+                queue.append(child)
+
+    n_nodes = len(interior_nodes)
+    left_mask_np   = np.zeros((n_nodes, K), dtype=np.float32)
+    parent_mask_np = np.zeros((n_nodes, K), dtype=np.float32)
+    node_order: list[str] = []
+
+    for i, node in enumerate(interior_nodes):
+        label = node.name if node.name else f"node_{i}"
+        node_order.append(label)
+
+        left_child = node.children[0]
+
+        for leaf in node.get_leaves():
+            col = tip_to_col.get(leaf.name)
+            if col is not None:
+                parent_mask_np[i, col] = 1.0
+
+        for leaf in left_child.get_leaves():
+            col = tip_to_col.get(leaf.name)
+            if col is not None:
+                left_mask_np[i, col] = 1.0
+
+    log.info(f"Built transform matrices: {n_nodes} interior nodes × {K} taxa.")
+    return (
+        torch.from_numpy(left_mask_np),
+        torch.from_numpy(parent_mask_np),
+        node_order,
+    )
+
+
+# ── LTN log-likelihood ────────────────────────────────────────────────────────
+
+def ltn_log_likelihood(
+    x_abs:       torch.Tensor,  # (B, K)  absolute counts (float)
+    psi:         torch.Tensor,  # (B, n_nodes)  log-odds at each interior node
+    left_mask:   torch.Tensor,  # (n_nodes, K)
+    parent_mask: torch.Tensor,  # (n_nodes, K)
+) -> torch.Tensor:              # (B,)
+    """
+    Binomial log-likelihood summed over all interior tree nodes.
+
+      log p(x | ψ) = Σ_A [ y_left(A)·log σ(ψ(A)) + y_right(A)·log σ(−ψ(A)) ]
+
+    Nodes where y_parent(A) = 0 (no counts in that subtree) contribute zero.
+    The log C(n, k) combinatorial term is omitted — constant w.r.t. ψ.
+    """
+    y_left   = x_abs @ left_mask.t()           # (B, n_nodes)
+    y_parent = x_abs @ parent_mask.t()         # (B, n_nodes)
+    y_right  = y_parent - y_left
+
+    log_lik_nodes = y_left * F.logsigmoid(psi) + y_right * F.logsigmoid(-psi)
+
+    # Zero out silent nodes (no counts → no signal, avoid NaN from 0 * -inf)
+    active = (y_parent > 0).float()
+    return (log_lik_nodes * active).sum(dim=-1)  # (B,)
+
+
+# ── Inverse tree-ratio transform (generation) ─────────────────────────────────
+
+def empirical_psi(
+    x_abs:       torch.Tensor,  # (B, K)  absolute counts (float)
+    left_mask:   torch.Tensor,  # (n_nodes, K)
+    parent_mask: torch.Tensor,  # (n_nodes, K)
+    smooth:      float = 0.5,
+) -> torch.Tensor:              # (B, n_nodes)
+    """
+    Observed log-odds ψ̂(A) per interior node from a sample's counts.
+
+      θ̂(A) = (y_left(A) + s) / (y_parent(A) + 2s),   ψ̂(A) = logit θ̂(A)
+
+    The add-``smooth`` (Krichevsky–Trofimov style) keeps ψ̂ finite when a node's
+    counts are all-left, all-right, or zero.  Used as the encoder input feature.
+    """
+    y_left   = x_abs @ left_mask.t()                  # (B, n_nodes)
+    y_parent = x_abs @ parent_mask.t()                # (B, n_nodes)
+    theta    = (y_left + smooth) / (y_parent + 2.0 * smooth)
+    return torch.logit(theta.clamp(1e-6, 1.0 - 1e-6))
+
+
+def tree_ratio_to_proportions(
+    psi:         torch.Tensor,  # (B, n_nodes)  log-odds at each interior node
+    left_mask:   torch.Tensor,  # (n_nodes, K)
+    parent_mask: torch.Tensor,  # (n_nodes, K)
+) -> torch.Tensor:              # (B, K)
+    """
+    Inverse tree-ratio transform: map node log-odds ψ to leaf relative abundances.
+
+    For leaf j the proportion is the product of branch probabilities along the
+    root→leaf path:
+
+      log p(j) = Σ_A  [ 1{j∈left(A)}·log σ(ψ_A) + 1{j∈right(A)}·log σ(−ψ_A) ]
+
+    Only nodes whose subtree contains leaf j contribute (parent_mask[A,j]=1), and
+    right-membership = parent_mask − left_mask.  The result is a proper simplex
+    vector per row (sums to 1 by construction of the binary splits).
+    """
+    right_mask = parent_mask - left_mask              # (n_nodes, K)
+    log_sig     = F.logsigmoid(psi)                   # (B, n_nodes)
+    log_sig_neg = F.logsigmoid(-psi)                  # (B, n_nodes)
+    log_p = log_sig @ left_mask + log_sig_neg @ right_mask   # (B, K)
+    p = torch.exp(log_p)
+    return p / p.sum(dim=-1, keepdim=True)            # guard numerical drift
+
+
+def sample_counts(
+    proportions: torch.Tensor,  # (B, K)  rows on the simplex
+    depth:       int = 100_000,
+) -> torch.Tensor:              # (B, K)
+    """
+    Convert relative abundances to integer counts via Multinomial(depth, p),
+    following the TaxaPLN convention (arXiv 2507.03588, total count 100,000).
+
+    Drawn as a sequence of conditional Binomials down the K categories — O(K)
+    batched ops, memory-safe for large B (avoids torch.distributions.Multinomial
+    which materialises ``depth`` categorical samples per row).
+    """
+    p = proportions.clamp_min(0)
+    p = p / p.sum(dim=-1, keepdim=True)
+    B, K = p.shape
+    counts    = torch.zeros(B, K, device=p.device)
+    remaining = torch.full((B,), float(depth), device=p.device)
+    tail      = p.flip(-1).cumsum(-1).flip(-1)          # tail[:,k] = sum_{j>=k} p_j
+    for k in range(K - 1):
+        cond = (p[:, k] / tail[:, k].clamp_min(1e-12)).clamp(0.0, 1.0)
+        c = torch.distributions.Binomial(total_count=remaining, probs=cond).sample()
+        counts[:, k] = c
+        remaining = remaining - c
+    counts[:, K - 1] = remaining
+    return counts

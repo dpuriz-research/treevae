@@ -20,24 +20,33 @@ class MetagenomicDataset(Dataset):
     """
     One row = one sample.
 
-    x_n       : relative abundance over selected taxa   (G,)
-    s_n       : disease label index   — counterfactual axis
-    b_n       : study_name index      — nuisance batch
-    subj_n    : subject_id index      — longitudinal grouping for MoG prior
-    age_cat_n : age_category index    — conditions EncoderUZ
+    x_n    : relative abundance over selected taxa   (G,)
+    s_n    : disease label index   — counterfactual axis
+    b_n    : study_name index      — nuisance batch
+    subj_n : subject_id index      — longitudinal grouping for MoG prior
     """
     def __init__(self, abundance: np.ndarray, s_n: np.ndarray, b_n: np.ndarray,
-                 subj_n: np.ndarray, age_cat_n: np.ndarray):
+                 subj_n: np.ndarray):
         row_sums = abundance.sum(axis=1, keepdims=True)
         row_sums = np.where(row_sums == 0, 1, row_sums)
-        self.X         = torch.tensor(abundance / row_sums, dtype=torch.float32)
-        self.s_n       = torch.tensor(s_n,       dtype=torch.long)
-        self.b_n       = torch.tensor(b_n,       dtype=torch.long)
-        self.subj_n    = torch.tensor(subj_n,    dtype=torch.long)
-        self.age_cat_n = torch.tensor(age_cat_n, dtype=torch.long)
+        self.X      = torch.tensor(abundance / row_sums, dtype=torch.float32)
+        self.s_n    = torch.tensor(s_n,    dtype=torch.long)
+        self.b_n    = torch.tensor(b_n,    dtype=torch.long)
+        self.subj_n = torch.tensor(subj_n, dtype=torch.long)
 
     def __len__(self):
         return len(self.X)
+
+    def __getitem__(self, idx):
+        return (self.X[idx], self.s_n[idx], self.b_n[idx], self.subj_n[idx])
+
+
+class AgeMetagenomicDataset(MetagenomicDataset):
+    """MetagenomicDataset extended with age_cat_n (5-tuple per sample)."""
+    def __init__(self, abundance: np.ndarray, s_n: np.ndarray, b_n: np.ndarray,
+                 subj_n: np.ndarray, age_cat_n: np.ndarray):
+        super().__init__(abundance, s_n, b_n, subj_n)
+        self.age_cat_n = torch.tensor(age_cat_n, dtype=torch.long)
 
     def __getitem__(self, idx):
         return (self.X[idx], self.s_n[idx], self.b_n[idx],
@@ -45,13 +54,21 @@ class MetagenomicDataset(Dataset):
 
 
 def load_and_preprocess(
-    data_dir:       Path,
-    top_n:          int        = 90,
-    rand_n:         int        = 10,
-    body_site:      str        = "stool",
-    seed:           int        = 42,
-    taxa_override:  list       = None,
-    taxa_universe:  list       = None,
+    data_dir:             Path,
+    top_n:                int        = 90,
+    rand_n:               int        = 10,
+    body_site:            str        = "stool",
+    seed:                 int        = 42,
+    taxa_override:        list       = None,
+    taxa_universe:        list       = None,
+    min_prevalence:       float      = 0.0,
+    min_study_samples:    int        = 0,
+    min_study_participants: int      = 0,
+    min_disease_samples:  int        = 0,
+    exclude_studies:      list       = None,
+    include_studies:      list       = None,
+    label_col:            str        = "disease",
+    batch_col                        = "study_name",
 ) -> dict:
     """
     Load and preprocess curatedMetagenomicData output.
@@ -70,12 +87,12 @@ def load_and_preprocess(
     Returns
     -------
     dict with keys
-        X, s_n, b_n, subj_n, age_cat_n  — numpy arrays (N, ...)
+        X, s_n, b_n, subj_n  — numpy arrays (N, ...)
         taxa_info   — DataFrame with taxon / selection / prevalence columns
         taxa        — list of selected taxon names (length top_n + rand_n)
         abundance   — normalised DataFrame over selected taxa
         metadata    — sample metadata DataFrame (filtered, index = sample_id)
-        n_samples, n_batches, n_age_cats  — cardinalities for embedding layers
+        n_samples, n_batches  — cardinalities for embedding layers
     """
     data_dir = Path(data_dir)
     abundance = pd.read_parquet(data_dir / "relative_abundance.parquet")
@@ -90,6 +107,65 @@ def load_and_preprocess(
         metadata  = metadata[mask]
         abundance = abundance.loc[metadata.index]
         print(f"Retained {len(metadata)} {body_site} samples.")
+
+    # ── Explicit study inclusion allowlist (applied first) ─────────────────────
+    if include_studies:
+        incl      = set(include_studies)
+        keep      = metadata["study_name"].isin(incl)
+        present   = sorted(incl & set(metadata["study_name"].unique()))
+        missing   = sorted(incl - set(metadata["study_name"].unique()))
+        metadata  = metadata[keep]
+        abundance = abundance.loc[metadata.index]
+        print(f"Restricted to {len(present)} studies ({len(metadata)} samples): {present}")
+        if missing:
+            print(f"  (requested but absent: {missing})")
+
+    # ── Explicit study exclusion (applied to BOTH train and eval) ──────────────
+    if exclude_studies:
+        excl      = set(exclude_studies)
+        keep      = ~metadata["study_name"].isin(excl)
+        n_drop    = int((~keep).sum())
+        present   = sorted(excl & set(metadata["study_name"].unique()))
+        metadata  = metadata[keep]
+        abundance = abundance.loc[metadata.index]
+        print(f"Excluded {n_drop} samples from {len(present)} studies: {present}")
+
+    # ── Drop studies with too few PARTICIPANTS (unique subject_id) ─────────────
+    if min_study_participants > 0 and "study_name" in metadata.columns:
+        grp   = metadata.groupby("study_name")
+        nuniq = grp["subject_id"].nunique() if "subject_id" in metadata.columns else grp.size()
+        size  = grp.size()
+        part  = nuniq.where(nuniq > 0, size)          # fall back to #samples if subj missing
+        small = part[part < min_study_participants].index
+        keep  = ~metadata["study_name"].isin(small)
+        n_drop = int((~keep).sum())
+        if n_drop > 0:
+            print(f"Dropped {n_drop} samples from {len(small)} studies with "
+                  f"< {min_study_participants} participants.")
+        metadata  = metadata[keep]
+        abundance = abundance.loc[metadata.index]
+
+    # ── Study / disease inclusion thresholds ──────────────────────────────
+    if min_study_samples > 0:
+        counts = metadata["study_name"].value_counts()
+        keep   = metadata["study_name"].isin(counts[counts >= min_study_samples].index)
+        n_drop = (~keep).sum()
+        if n_drop > 0:
+            print(f"Dropped {n_drop} samples from {(~keep).groupby(metadata['study_name']).any().sum()} "
+                  f"studies with < {min_study_samples} observations.")
+        metadata  = metadata[keep]
+        abundance = abundance.loc[metadata.index]
+
+    if min_disease_samples > 0:
+        label_vals = metadata[label_col].fillna("unknown").astype(str)
+        counts     = label_vals.value_counts()
+        keep       = label_vals.isin(counts[counts >= min_disease_samples].index)
+        n_drop     = (~keep).sum()
+        if n_drop > 0:
+            print(f"Dropped {n_drop} samples from {(~keep).groupby(label_vals).any().sum()} "
+                  f"{label_col} groups with < {min_disease_samples} observations.")
+        metadata  = metadata[keep]
+        abundance = abundance.loc[metadata.index]
 
     # Normalise over all taxa first (for stable prevalence computation)
     abundance = abundance.div(abundance.sum(axis=1), axis=0).fillna(0)
@@ -106,22 +182,35 @@ def load_and_preprocess(
         })
     else:
         if taxa_universe is not None:
-            universe_set  = set(taxa_universe)
+            universe_set   = set(taxa_universe)
             candidate_prev = prevalence.loc[prevalence.index.intersection(universe_set)]
         else:
             candidate_prev = prevalence
-        top_taxa      = candidate_prev.nlargest(top_n).index.tolist()
-        rest_taxa     = [c for c in candidate_prev.index if c not in set(top_taxa)]
-        rng           = np.random.default_rng(seed)
-        rand_taxa     = rng.choice(rest_taxa, size=min(rand_n, len(rest_taxa)),
-                                   replace=False).tolist()
-        selected_taxa = top_taxa + rand_taxa
-        taxa_info = pd.DataFrame({
-            "taxon":     selected_taxa,
-            "selection": (["top_prevalence"] * len(top_taxa) +
-                          ["random"]         * len(rand_taxa)),
-            "prevalence": prevalence[selected_taxa].values,
-        })
+
+        if min_prevalence > 0.0:
+            candidate_prev = candidate_prev[candidate_prev >= min_prevalence]
+
+        if top_n is None:
+            # Use all qualifying taxa, sorted by descending prevalence
+            selected_taxa = candidate_prev.sort_values(ascending=False).index.tolist()
+            taxa_info = pd.DataFrame({
+                "taxon":      selected_taxa,
+                "selection":  ["all"] * len(selected_taxa),
+                "prevalence": prevalence[selected_taxa].values,
+            })
+        else:
+            top_taxa      = candidate_prev.nlargest(top_n).index.tolist()
+            rest_taxa     = [c for c in candidate_prev.index if c not in set(top_taxa)]
+            rng           = np.random.default_rng(seed)
+            rand_taxa     = rng.choice(rest_taxa, size=min(rand_n, len(rest_taxa)),
+                                       replace=False).tolist()
+            selected_taxa = top_taxa + rand_taxa
+            taxa_info = pd.DataFrame({
+                "taxon":     selected_taxa,
+                "selection": (["top_prevalence"] * len(top_taxa) +
+                              ["random"]         * len(rand_taxa)),
+                "prevalence": prevalence[selected_taxa].values,
+            })
 
     abundance = abundance[selected_taxa]
 
@@ -139,49 +228,62 @@ def load_and_preprocess(
     G = abundance.shape[1]
     if taxa_override is not None:
         print(f"Taxa selected: {G} (from saved taxa_override list)")
+    elif top_n is None:
+        prev_str = f", prev≥{min_prevalence:.2f}" if min_prevalence > 0 else ""
+        print(f"Taxa selected: {G} (all{prev_str})")
     else:
         print(f"Taxa selected: {G} ({len(top_taxa)} top-prevalence + {len(rand_taxa)} random)")
 
     # ── Covariates ────────────────────────────────────────────────────────
     metadata = metadata.copy()
 
-    # s_n — disease label (counterfactual axis)
-    metadata["sample_label"] = metadata["disease"].fillna("unknown").astype(str)
+    # s_n — label for counterfactual axis (default: disease, configurable via label_col)
+    metadata["sample_label"] = metadata[label_col].fillna("unknown").astype(str)
     metadata["sample_idx"]   = pd.Categorical(metadata["sample_label"]).codes
 
-    # b_n — study_name (nuisance batch)
-    metadata["batch_label"] = metadata["study_name"].fillna("unknown").astype(str)
+    # b_n — the FiLM conditioning covariate (MrVI's target covariate s_n).
+    # Configurable via batch_col: a single metadata column (default 'study_name')
+    # or a list of columns to concatenate (MrVI-style combined covariate).
+    cols = [batch_col] if isinstance(batch_col, str) else list(batch_col)
+    missing_cols = [c for c in cols if c not in metadata.columns]
+    if missing_cols:
+        print(f"batch_col {missing_cols} not in metadata — falling back to 'study_name'")
+        cols = ["study_name"]
+    batch_series = metadata[cols[0]].fillna("unknown").astype(str)
+    for c in cols[1:]:
+        batch_series = batch_series + "|" + metadata[c].fillna("unknown").astype(str)
+    metadata["batch_label"] = batch_series
     metadata["batch_idx"]   = pd.Categorical(metadata["batch_label"]).codes
+    print(f"Conditioning covariate (s_n) = {cols}: "
+          f"{metadata['batch_idx'].nunique()} levels")
 
     # subj_n — subject_id (longitudinal grouping; no embedding, used in MoG KL)
-    # NaN subject_id means the observation is from an independent (cross-sectional)
-    # study — give each such row a unique id so the subject-aware MoG prior treats
-    # them independently rather than pooling them all under one "unknown" subject.
     subj_filled = metadata["subject_id"].astype(str).copy()
     missing_mask = metadata["subject_id"].isna()
     subj_filled[missing_mask] = "__indep_" + metadata.index[missing_mask].astype(str)
     metadata["subject_idx"] = pd.Categorical(subj_filled).codes
 
-    # age_cat_n — categorical age_category (conditions EncoderUZ)
-    metadata["age_cat_label"] = metadata["age_category"].fillna("unknown").astype(str)
-    metadata["age_cat_idx"]   = pd.Categorical(metadata["age_cat_label"]).codes
+    # age_cat_n — age category (optional conditioning variable)
+    age_cats = metadata["age_category"].fillna("unknown").astype(str)
+    metadata["age_cat_label"] = age_cats
+    metadata["age_cat_idx"]   = pd.Categorical(age_cats).codes
 
-    n_samples  = int(metadata["sample_idx"].nunique())
-    n_batches  = int(metadata["batch_idx"].nunique())
-    n_age_cats = int(metadata["age_cat_idx"].nunique())
+    n_samples   = int(metadata["sample_idx"].nunique())
+    n_batches   = int(metadata["batch_idx"].nunique())
+    n_age_cats  = int(metadata["age_cat_idx"].nunique())
 
     print(f"Observations (N):           {len(abundance)}")
     print(f"Taxa (G):                   {G}")
     print(f"Disease groups (K_s):       {n_samples}")
     print(f"Study batches  (K_b):       {n_batches}")
-    print(f"Age categories (K_age):     {n_age_cats}")
+    print(f"Age categories (K_a):       {n_age_cats}")
 
     return dict(
-        X         = abundance.values.astype(np.float32),
-        s_n       = metadata["sample_idx"].values.astype(np.int64),
-        b_n       = metadata["batch_idx"].values.astype(np.int64),
-        subj_n    = metadata["subject_idx"].values.astype(np.int64),
-        age_cat_n = metadata["age_cat_idx"].values.astype(np.int64),
+        X          = abundance.values.astype(np.float32),
+        s_n        = metadata["sample_idx"].values.astype(np.int64),
+        b_n        = metadata["batch_idx"].values.astype(np.int64),
+        subj_n     = metadata["subject_idx"].values.astype(np.int64),
+        age_cat_n  = metadata["age_cat_idx"].values.astype(np.int64),
         taxa_info  = taxa_info,
         taxa       = selected_taxa,
         abundance  = abundance,

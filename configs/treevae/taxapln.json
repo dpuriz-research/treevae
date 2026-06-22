@@ -1,0 +1,30 @@
+{
+  "loader": "cmd",
+  "data_dir": "curatedMetagenomicData_output",
+  "tree_path": "assets/metaphlan3_tree.nwk",
+  "body_site": "stool",
+  "min_prevalence": 0.15,
+  "count_depth": 100000,
+  "seed": 42,
+
+  "include_studies": [
+    "WirbelJ_2018", "KosticAD_2015", "RubelMA_2020", "ZhuF_2020",
+    "ZellerG_2014", "YachidaS_2019", "YuJ_2015", "NielsenHB_2014",
+    "HMP_2019_ibdmdb"
+  ],
+  "_comment_studies": "The 9 curatedMetagenomicData cohorts benchmarked in TaxaPLN (arXiv 2507.03588). batch = study_name, so the generators are conditional on study and can augment any of them. Used for the cross-study (leave-one-study-out) generalization experiment.",
+
+  "latent_dim": 16,
+  "hidden": 128,
+  "n_layers": 2,
+
+  "epochs": 300,
+  "batch_size": 256,
+  "lr": 2e-3,
+  "val_frac": 0.15,
+  "patience": 40,
+  "kl_warmup": 20,
+  "beta": 1.0,
+
+  "out_dir": "outputs/treevae/taxapln"
+}

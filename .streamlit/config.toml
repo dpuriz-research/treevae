@@ -1,0 +1,11 @@
+# Streamlit defaults for the TreeRatioVAE EDA dashboard.
+[server]
+headless = true
+address = "localhost"
+port = 8501
+
+[browser]
+gatherUsageStats = false
+
+[theme]
+base = "light"

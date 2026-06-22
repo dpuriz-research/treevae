@@ -1,0 +1,377 @@
+\documentclass{beamer}
+
+\usepackage[
+backend=biber,
+style=numeric,
+sorting=ynt
+]{biblatex}
+\addbibresource{resources.bib}
+
+\usetheme{metropolis}
+\usecolortheme{beaver}
+\setbeamersize{text margin left=3mm,text margin right=3mm}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage[framemethod=TikZ]{mdframed}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{booktabs}
+\newcommand{\argmin}{\mathop{\rm argmin}}
+\newcommand{\argmax}{\mathop{\rm argmax}}
+\newcommand{\lnorm}[2]{\|{#1} \|_{{#2}}}
+\newcommand{\indc}[1]{{\mathbf{1}_{\left\{{#1}\right\}}}}
+\newcommand{\norm}[1]{\|{#1} \|}
+\newcommand{\hf}{{1/2}}
+\newcommand{\wh}{\widehat}
+\newcommand{\wt}{\widetilde}
+\newcommand{\Norm}[1]{\|{#1} \|}
+\newcommand{\Fnorm}[1]{\lnorm{#1}{\rm F}}
+\newcommand{\fnorm}[1]{\|#1\|_{\rm F}}
+\newcommand{\opnorm}[1]{\|#1\|_{\rm op}}
+\newcommand{\nnorm}[1]{\|#1\|_{\rm *}}
+\newcommand{\Prob}{\mathbb{P}}
+\newcommand{\Expect}{\mathbb{E}}
+\newcommand{\Span}{{\rm span}}
+\newcommand{\rank}{\mathop{\sf rank}}
+\newcommand{\Tr}{\mathop{\sf Tr}}
+\newcommand{\diag}{\mathop{\text{diag}}}
+\newcommand{\supp}{{\rm supp}}
+\newcommand{\iprod}[2]{\left \langle #1, #2 \right\rangle}
+\newcommand{\pth}[1]{\left( #1 \right)}
+\newcommand{\qth}[1]{\left[ #1 \right]}
+\newcommand{\sth}[1]{\left\{ #1 \right\}}
+\newcommand{\calL}{\mathcal{L}}
+\newcommand{\TV}{{\sf TV}}
+
+\usepackage{tikz}
+\usetikzlibrary{fit}
+\usetikzlibrary{arrows.meta, calc, positioning, backgrounds}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{bm}
+\usepackage{subcaption}
+\renewcommand*{\bibfont}{\scriptsize}
+
+\definecolor{maroon}{HTML}{800000}
+\definecolor{slidebg}{HTML}{FAFAFA}
+
+% ── project-specific macros ──────────────────────────────────
+\newcommand{\un}{u_n}
+\newcommand{\zn}{z_n}
+\newcommand{\xn}{x_n}
+\newcommand{\hn}{h_n}
+\newcommand{\sn}{s_n}
+\newcommand{\bn}{b_n}
+\newcommand{\DM}{\mathrm{DM}}
+\newcommand{\Dir}{\mathrm{Dir}}
+\newcommand{\Mult}{\mathrm{Mult}}
+\newcommand{\NB}{\mathrm{NB}}
+\newcommand{\Bern}{\mathrm{Bern}}
+\newcommand{\KL}{\mathrm{KL}}
+\newcommand{\guz}{g_\theta^{u \to z}}
+\newcommand{\gzh}{g_\theta^{z \to h}}
+
+\title{Hierarchical VAE for Microbiome Composition}
+\subtitle{Adapting MrVI to curatedMetagenomicData}
+\author{Daniel Purizhansky}
+\institute{}
+\date{May 2026}
+
+% ═══════════════════════════════════════════════════════════
+\begin{document}
+
+\frame{\titlepage}
+\begin{frame}{Intro}
+  \begin{itemize}
+    \item \textbf{Shotgun metagenomics}: sequence all DNA in a stool sample;
+      reads are mapped to a reference database to estimate the
+      \emph{relative abundance} $y_{ng} = x_{ng}/\!\sum_{g'} x_{ng'}$
+      of each microbial species $g$ in sample $n$
+    \item \textbf{curatedMetagenomicData (cMD)}: $>$22k uniformly
+      processed stool samples from 86 studies across 38 countries;
+      species-level MetaPhlAn profiles, rich clinical metadata
+    \item Two covariates per sample:
+      \begin{itemize}\small
+        \item $\sn$ \textbf{(target)}: disease status, age category,
+          gender, antibiotic use --- the axis we want to ask
+          counterfactual questions about
+        \item $\bn$ \textbf{(nuisance)}: study of origin --- technical
+          batch we want to remove
+      \end{itemize}
+    \item \textbf{Scientific interest}: how does the microbiome change
+      with disease?
+  \end{itemize}
+\end{frame}
+% ───────────────────────────────────────────────────────────
+\begin{frame}{Question of Interest}
+  \begin{block}{}
+    \centering\large
+    \emph{What is lost --- and what must change --- when adapting\\
+    MrVI's hierarchical VAE from single-cell genomics to metagenomics,\\
+    and which design choices best preserve counterfactual validity?}
+  \end{block}
+
+  \medskip
+  \textbf{Three axes of investigation:}
+  \begin{enumerate}
+    \item \textbf{Likelihood family} --- NB violates the simplex; do DM,
+      Hurdle-DM, PLN, or tree-binomial (LTN) better capture compositional
+      structure?
+    \item \textbf{Conditioning mechanism} --- FiLM, linear, or
+      single-head cross-attention for both the sample-modulation
+      $\guz$ and batch-correction $\gzh$ mappings
+    \item \textbf{Target covariate $\sn$} --- disease, age, gender, or
+      antibiotic use; which axis admits valid
+      counterfactuals $z_n^{(s')}$?
+  \end{enumerate}
+\end{frame}
+
+% ───────────────────────────────────────────────────────────
+\begin{frame}{Why Metagenomics Is Different}
+  \begin{columns}
+    \begin{column}{0.50\textwidth}
+      \textbf{scRNA-seq (MrVI)}
+      \begin{itemize}\small
+        \item Thousands of cells per subject
+        \item Multi-resolution stratification over cell types
+        \item NB counts with library-size offset
+        \item Per-cell encoder $q(u|x)$
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.50\textwidth}
+      \textbf{Metagenomics (this work)}
+      \begin{itemize}\small
+        \item \textbf{One observation per subject} ---
+          multi-resolution collapses
+        \item Relative abundance: $y_{ng}=x_{ng}/\!\sum_{g'}x_{ng'}$,
+          lives on the simplex $\Delta^{G-1}$
+        \item \textbf{Structural zeros} $\neq$ sampling zeros
+        \item NB places no mass constraint on $\sum_g x_{ng}$
+          $\Rightarrow$ DM/Hurdle/PLN/LTN required
+      \end{itemize}
+    \end{column}
+  \end{columns}
+
+  \medskip
+  \textbf{Related work}
+  \begin{itemize}\small
+    \item \emph{MaAsLin3, ANCOM-BC}: linear DA; no latent structure,
+      no counterfactuals
+    \item \emph{TaxaPLN}: PLN-VAE on cMD for
+      augmentation, not counterfactuals
+    \item \emph{LTN}: tree-binomial decomposition
+  \end{itemize}
+\end{frame}
+\begin{frame}{Taxonomy Tree (149 taxa, prevalence $\geq$15\%)}
+  \begin{center}
+    \includegraphics[width=0.55\textwidth]{taxonomy_tree_filtered.png}
+  \end{center}
+  {\small Circular cladogram pruned to the $G{=}149$ selected taxa;
+  tips coloured by phylum.}
+\end{frame}
+% ───────────────────────────────────────────────────────────
+\begin{frame}{Generative Model}
+  \vspace{-2mm}
+  \begin{align}
+    u_n &\sim \mathcal{N}(0,\,I_{L_u}) \\
+    z_n &= u_n + \guz(u_n,\,s_n) \\
+    h_n &= \mathrm{softmax}\!\bigl(A_{zh}[z_n+\gzh(z_n,\bn)]+\gamma_{zh}\bigr) \\
+    x_n &\sim F(N_n,\,h_n,\,\theta_{\rm obs})
+  \end{align}
+
+  \textbf{Encoder}: $q_\phi(u_n\!\mid\!x_n,s_n)=\mathcal{N}(\mu_\phi,\mathrm{diag}(\sigma^2_\phi))$
+
+  \smallskip
+  \textbf{Counterfactual}: fix $u_n$, swap $s\!\to\!s'$:\;
+  $z_n^{(s')}=u_n+\guz(u_n,s')$.
+
+  \smallskip
+  {\small\textbf{Longitudinal (MoE)}: cMD includes repeated-measure studies.
+  Visits share one $u_j$ drawn from a random expert;
+  each $\log p$ is weighted by $1/T_j^{\rm batch}$ to prevent gradient
+  amplification. $z_{j,t}$ still varies if $s_n$ changes across visits.}
+\end{frame}
+
+% ───────────────────────────────────────────────────────────
+\begin{frame}{ELBO \& Training Objective}
+  $z_n$ is deterministic given $(u_n,s_n)$, so the objective (matching MrVI) is:
+  \[
+    \mathcal{L} =
+    \underbrace{\Expect_{q_\phi}[\log p_\theta(x_n\mid z_n,b_n)]}_{\text{(i) reconstruction}}
+    -\underbrace{\KL(q_\phi(u_n\mid x_n,s_n)\|p(u_n))}_{\text{(ii) KL}}
+    -\underbrace{c\,\Expect[\|z_n-u_n\|_2^2]}_{\text{(iii) shift penalty}}
+  \]
+
+  \begin{itemize}
+    \item[\textbf{(ii)}] $\kappa_t=\min(1,t/T_{\rm warmup})$ linear warm-up
+      keeps $u_n$ near prior early in training
+    \item[\textbf{(iii)}] $c=0.5\kappa_t$ --- penalises large
+      label-induced shifts $z_n^{(s')}-u_n$
+  \end{itemize}
+
+  \medskip
+  {\small\textbf{MoE modification}: $u_j$ shared per longitudinal subject;
+  each $\log p$ weighted by $1/T_j^{\rm batch}$;
+  LTN reconstruction normalised by $n_{\rm nodes}$ (gradient-scale fix).}
+
+  \medskip
+  \textbf{Training}: Adam, cosine lr$=2{\times}10^{-3}$,
+  patience$=40$, 85/15 split, 400 epochs.
+\end{frame}
+
+% ───────────────────────────────────────────────────────────
+\begin{frame}{Likelihood Families (Axis 1)}
+  Five choices of $F$ targeting different aspects of microbiome data:
+
+  \medskip
+  \begin{align*}
+    \text{DM:}\;&\log p=\log\mathrm{DirMult}(x_n;\,h_n\phi) \\
+    \text{NB:}\;&\log p=\textstyle\sum_g\log\NB(x_{ng};\,N_nh_{ng},r_g) \\
+    \text{Hurdle-DM:}\;&\log p=\mathrm{BCE}(\mathrm{gate})+\log\DM(\text{present}) \\
+    \text{LTN:}\;&\log p=\tfrac{1}{n_{\rm nodes}}\textstyle\sum_A\log\mathrm{Bin}(y_L;\,y_P,\,\sigma(\psi_A)) \\
+    \text{TaxaPLN:}\;&\log p=\textstyle\sum_g\log\mathrm{Pois}(x_{ng};\,N_n\exp(\psi_{ng}))
+  \end{align*}
+
+  \smallskip
+  {\small NB violates the simplex ($\sum_g x_{ng}\neq N_n$ in general);
+  Hurdle-DM and LTN explicitly model structural zeros;
+  TaxaPLN borrows PLN-Tree's hierarchical Poisson-lognormal structure.}
+\end{frame}
+
+% ───────────────────────────────────────────────────────────
+\begin{frame}{Conditioning Mechanisms (Axis 2)}
+  Same mechanism applied to \emph{both} $\guz$ (sample, $s_n$) and
+  $\gzh$ (batch, $b_n$):
+
+  \medskip
+  {\small
+  \begin{tabular}{@{}l@{\hspace{6pt}}l@{\hspace{6pt}}l@{}}
+    \toprule
+    Name & Correction $g(v,\,c)$ & Character \\
+    \midrule
+    \textbf{FiLM} &
+      $\gamma(c)\odot\mathrm{LN}(v)+\beta(c)$ &
+      Scale/shift; $v$-dependent \\
+    \textbf{Linear} &
+      $W_c\,e(c)$ &
+      Fixed offset; $v$-independent \\
+    \textbf{XAttn1} &
+      $\mathrm{StdCrossAttn}(\mathrm{LN}(v),\,e_c)$ &
+      Single-head; $v$-dependent \\
+    \bottomrule
+  \end{tabular}}
+
+  \medskip
+  \begin{itemize}\small
+    \item \textbf{XAttn1}: standard single-head cross-attention
+      ($e_c$ as keys/values, $v$ as queries) --- closest to
+      the original MrVI attention block
+    \item \textbf{FiLM vs.\ Linear}: FiLM modulates \emph{existing}
+      directions of $v$; linear adds a fixed label-specific vector
+      regardless of $v$
+  \end{itemize}
+\end{frame}
+
+% ───────────────────────────────────────────────────────────
+\begin{frame}{Data \& Experimental Design}
+  \textbf{curatedMetagenomicData}: $>$22k stool samples,
+  species-level shotgun, uniform pipeline
+
+  \begin{columns}
+    \begin{column}{0.50\textwidth}
+      \textbf{Preprocessing (all choices defended)}
+      \begin{itemize}\small
+        \item Prevalence $\geq$15\%: $G{=}149$ taxa
+        \item $\geq$50 obs per study (removes 17 studies)
+        \item $\geq$50 obs per $s_n$ group
+        \item Taxonomy binary tree from
+          \texttt{taxonomy.parquet}
+          (2315 leaves, strictly binary, verified)
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \textbf{Axis 3: $s_n$ candidates}
+      {\small
+      \begin{tabular}{@{}l@{\hspace{3pt}}r@{\hspace{3pt}}r@{\hspace{3pt}}r@{}}
+        \toprule
+        $s_n$ & grps & C2ST($u$) & C2ST($z$) \\
+        \midrule
+        Disease      & 26 & 4.0\%  & 13.5\% \\
+        Age category & 5  & 20.0\% & 64.5\% \\
+        Gender       & 3  & 33.3\% & 74.9\% \\
+        Antibiotics  & 3  & 33.4\% & 44.2\% \\
+        \bottomrule
+      \end{tabular}}
+      \smallskip
+
+      {\footnotesize C2ST($u$)$\approx$chance in all cases\\
+      ($\Rightarrow$ label normalised from $u_n$)\\
+      Age/gender: strongest $z$ signal}
+    \end{column}
+  \end{columns}
+
+  \medskip
+  \textbf{60 total runs}: 5 model families
+  $\times$ 3 mechanisms $\times$ 4 $s_n$ choices
+\end{frame}
+
+% ───────────────────────────────────────────────────────────
+
+% ───────────────────────────────────────────────────────────
+\begin{frame}{Results: Disentanglement (Axis 3)}
+  \begin{columns}
+    \begin{column}{0.52\textwidth}
+      {\footnotesize Age C2ST (5 groups, chance$=20\%$).
+      Larger negative gap $\Rightarrow$ better disentanglement.}
+
+      \medskip
+      {\small
+      \begin{tabular}{@{}l@{\hspace{5pt}}r@{\hspace{5pt}}r@{\hspace{5pt}}r@{}}
+        \toprule
+        Model & $u$ & $z$ & gap \\
+        \midrule
+        \textbf{LTN-XAttn1}    & \textbf{16.7} & \textbf{83.6} & $\mathbf{-66.9}$ \\
+        MrVI-NB-Lin            & 21.4 & 87.7 & $-66.3$ \\
+        Hurdle-v2-XAttn1       & 24.1 & 87.0 & $-62.9$ \\
+        MrVI-Dir-XAttn1        & 19.7 & 77.8 & $-58.1$ \\
+        \bottomrule
+      \end{tabular}}
+
+      \medskip
+      {\footnotesize
+      \textbf{LTN-XAttn1 wins:} tree-binomial likelihood concentrates
+      the age signal in $z_n$ while $u_n$ stays at chance.
+      The phylogenetic structure that DM / NB / PLN ignore appears
+      to be the disentangling factor.}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \includegraphics[width=\textwidth]{umap_age_ltn_v1_xattn1.png}
+
+      {\tiny LTN-XAttn1: $u_n$ (left) mixes age groups,
+      $z_n$ (right) separates them.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ───────────────────────────────────────────────────────────
+\begin{frame}{Results: Generative Quality (Axis 1)}
+  \begin{center}
+    \includegraphics[width=0.95\textwidth]{entropy_boxplots.png}
+  \end{center}
+
+  \vspace{-2mm}
+  {\footnotesize Unconditional samples ($z\!\sim\!\mathcal{N}(0,I)$).
+  Red dashed line: real-data median (Shannon$=2.67$, Simpson$=0.88$).
+  \textbf{TaxaPLN} alone overlaps the real-data line on both metrics;
+  Poisson-lognormal's heavy tail produces dominant-taxon structure
+  that DM / NB / Hurdle wash out.
+  \textbf{LTN} is second closest --- the tree-binomial decomposition
+  concentrates probability via successive binary splits.}
+\end{frame}
+
+% ───────────────────────────────────────────────────────────
+
+
+\end{document}

@@ -1,0 +1,37 @@
+{
+  "data_dir": "curatedMetagenomicData_output",
+  "tree_path": "assets/metaphlan3_tree.nwk",
+  "body_site": "stool",
+
+  "_comment_cohort": "validated cohort: 15% GLOBAL prevalence (over all retained samples) + drop studies with <50 participants; no manual study exclusions.",
+  "min_prevalence": 0.15,
+  "min_study_participants": 50,
+  "exclude_studies": [],
+  "count_depth": 100000,
+  "seed": 42,
+
+  "_comment_batch": "STANDARD = batch as a FIXED effect: a learned per-batch FiLM embedding conditions both encoder and decoder (and the presence gate). The encoder reads batch, so the latent is NOT debatched and re_mode='zero' is a no-op. re_dim is unused in fixed mode (kept for random_effect). Switch to 'random_effect' for a debatched encoder + pooled r_b ~ N(0, tau^2).",
+  "batch_mode": "fixed",
+  "re_dim": 16,
+
+  "_comment_covariates": "TWO INDEPENDENT conditioning covariates, each with its OWN conditioner: (1) batch_col -> b_n, conditioned by 'batch_mode' (fixed=FiLM embedding in encoder+decoder+gate | random_effect=pooled r_b); (2) label_col -> s_n, conditioned by 'uz_type' (the u->z MrVI module). So e.g. study_name via FiLM AND disease via MLP = batch_col='study_name', batch_mode='fixed', label_col='disease', uz_type='mlp'.",
+  "batch_col": "study_name",
+  "label_col": "disease",
+
+  "_comment_uz_type": "s_n (label_col) conditioner: 'film' (FiLM on label embedding) | 'linear' | 'mlp' (ResNet-MLP on [u; label emb]) | 'attention' | 'xattn1' | 'mhattn'. Identity when the covariate has a single level.",
+  "uz_type": "film",
+
+  "latent_dim": 16,
+  "hidden": 128,
+  "n_layers": 2,
+
+  "epochs": 300,
+  "batch_size": 256,
+  "lr": 2e-3,
+  "val_frac": 0.15,
+  "patience": 40,
+  "kl_warmup": 20,
+  "beta": 1.0,
+
+  "out_dir": "outputs/treevae/default"
+}

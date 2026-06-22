@@ -10,8 +10,9 @@ dist/
 downloads/
 eggs/
 .eggs/
-lib/
-lib64/
+# NOTE: scope to repo root so dashboard/lib/ (real source) is NOT ignored.
+/lib/
+/lib64/
 parts/
 sdist/
 var/
@@ -41,6 +42,13 @@ ENV/
 outputs/
 data/large_files/
 
+# Large datasets — too big for git/cloud; fetch separately (see dashboard/README.md)
+curatedMetagenomicData_output/
+hmc_data/
+
+# Archived prior project (pre tree-ratio-VAE rebuild)
+archive/
+
 # Model artifacts
 *.pt
 *.pth
@@ -56,12 +64,14 @@ data/large_files/
 .DS_Store
 Thumbs.db
 
-# LaTeX artifacts
+# LaTeX build artifacts (keep .tex source tracked)
 *.aux
 *.nav
 *.out
 *.snm
 *.toc
 *.vrb
-*.tex
+*.fls
+*.fdb_latexmk
+*.synctex.gz
 models_overview.*
