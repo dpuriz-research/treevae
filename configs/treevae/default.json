@@ -21,6 +21,10 @@
   "_comment_uz_type": "s_n (label_col) conditioner: 'film' (FiLM on label embedding) | 'linear' | 'mlp' (ResNet-MLP on [u; label emb]) | 'attention' | 'xattn1' | 'mhattn'. Identity when the covariate has a single level.",
   "uz_type": "film",
 
+  "_comment_zu_prior": "eps=z-z_base prior N(0, exp(zu_prior_scale)), added to the ELBO as kl_z (mirrors mrvi's pz_scale). FIXED at 0.0 (std=1) by default, matching mrvi's learn_z_u_prior_scale=False default -- a LEARNED scale lets eps and the prior shrink to 0 together (kl_z->-inf), an unbounded degenerate optimum invisible to an eps/prior ratio check. Only set learn_zu_prior_scale=true deliberately.",
+  "zu_prior_scale": 0.0,
+  "learn_zu_prior_scale": false,
+
   "latent_dim": 16,
   "hidden": 128,
   "n_layers": 2,

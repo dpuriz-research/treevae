@@ -12,7 +12,12 @@ artifacts produced by `experiments/`.
 | **Trees** | The MetaPhlAn3 species tree pruned to the prevalent cMD stool taxa, or the HMC genus taxonomy tree — rendered as an interactive Plotly cladogram. |
 | **Training curves** | Discovers every `training_history.csv` under `outputs/`. Overlay any metric across runs, log-scale toggle, final-epoch table. |
 | **Evaluation plots** | Browses every folder of PNGs under `outputs/` (e.g. per-disease / per-batch panels), with a filename filter (= "view by batch") and CSV preview. |
-| **PCoA (Bray-Curtis)** | Ordination by batch — *combined* (one plot coloured by study/region/disease) or *separate* (one panel per batch). Subsample-capped because Bray-Curtis is O(N²). |
+| **PCoA (Bray-Curtis)** | Ordination by batch — *combined* (one plot) or *separate* (one panel per batch). Filter by **any metadata column** (disease, antibiotic use, country, …) and by **disease one-hot** (OR over individual diseases). Colour by a column or highlight a single disease (has/no). Subsample-capped because Bray-Curtis is O(N²). |
+
+**Multi-disease handling:** the cMD `disease` column holds semicolon-separated
+combos (`CAD;T2D`, `ascites;cirrhosis;hepatitis`). `io.multilabel_onehot` splits
+these so a sample contributes to *every* disease it carries — used by the PCoA
+disease filter/colour and by the EDA "split multi-label" toggle on the disease bar.
 
 ## Run locally
 

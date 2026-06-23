@@ -149,16 +149,23 @@ $PY experiments/evaluate_treevae.py --run outputs/treevae/default \
     effect + MLP for disease = `batch_mode="fixed"`, `uz_type="mlp"`. `uz_type` is saved
     in the checkpoint so eval/inference rebuild the right module.
 - **z/u penalty (MrVI-faithful, prevents s_n collapse):** following YosefLab/mrvi
-  `_module.py`, the s_n effect `eps = z − z_base` carries a prior `N(0, exp(pz_scale))`
-  with a **learned** per-dim log-scale `pz_scale` (empirical Bayes), and the penalty
-  `kl_z = −log p(eps)` is **added to the ELBO** under the same β/kl_warmup as `kl_u`
-  (`loss = recon + β·(kl_u + kl_re + kl_z)`, see `model.uz_z_and_penalty`). Because the
-  prior scale is learned, eps is regularised **toward its prior, not toward 0** — at
-  convergence `E[‖eps‖²] ≈ Σexp(2·pz_scale)` (ratio ≈ 1), so the disease signal does
-  not collapse. Tracked per epoch as `zu_penalty` (E[‖eps‖²]), `zu_prior` (the prior
-  level) and `kl_z`; both appear in `training_curve.png`. Diagnose at convergence with
+  `_module.py`, the s_n effect `eps = z − z_base` carries a prior `N(0, exp(pz_scale))`,
+  and the penalty `kl_z = −log p(eps)` is **added to the ELBO** under the same
+  β/kl_warmup as `kl_u` (`loss = recon + β·(kl_u + kl_re + kl_z)`, see
+  `model.uz_z_and_penalty`). `pz_scale` is **FIXED** by default (`zu_prior_scale=0.0`,
+  i.e. std=1; `learn_zu_prior_scale=false`) — this matches mrvi's own default
+  (`learn_z_u_prior_scale=False`). **Do not set `learn_zu_prior_scale=true` casually**:
+  a *learned* scale lets the optimiser shrink eps and the prior toward 0 *together*
+  (as both→0, `−log p(eps)→−∞`, an unbounded free reduction in loss), and the
+  eps/prior ratio stays ≈1 throughout — the ratio alone does not detect this joint
+  collapse, only the absolute magnitude trending down over many epochs does. (This
+  exact failure mode was observed and fixed: with a learned scale, `zu_penalty` and
+  `zu_prior` decayed in lockstep 16→11 over 97 epochs with no floor.) Tracked per
+  epoch as `zu_penalty` (E[‖eps‖²]) and `zu_prior` (Σexp(2·pz_scale), now a flat
+  constant); both appear in `training_curve.png`. Diagnose at convergence with
   `experiments/uz_penalty_plot.py` (per-disease ‖eps‖, disease×disease counterfactual
-  distance, and a collapse verdict).
+  distance, and a collapse verdict) — and check that `zu_penalty` has actually
+  plateaued, not just that the ratio to `zu_prior` is ≈1.
 - **Hurdle gate:** a per-taxon Bernoulli gate π(z, b)=σ(MLP_g(z,b)) (its own FiLM-on-batch
   stack) models presence/absence. Trained with BCE on 1[count>0]; at generation a
   Bernoulli(π) mask zeroes absent taxa before renormalising. This reproduces real

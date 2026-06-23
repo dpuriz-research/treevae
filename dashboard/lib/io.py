@@ -26,8 +26,23 @@ from .paths import CMD_DIR, HMC_DIR
 
 CMD_CAT_COLS = [
     "study_name", "disease", "study_condition", "country", "non_westernized",
-    "age_category", "gender", "body_site", "sequencing_platform",
+    "age_category", "gender", "body_site", "antibiotics_current_use",
+    "sequencing_platform",
 ]
+
+
+def multilabel_onehot(series: pd.Series, sep: str = ";") -> pd.DataFrame:
+    """One-hot encode a (possibly multi-label) categorical column.
+
+    Values like ``'CAD;T2D'`` or ``'ascites;cirrhosis;hepatitis'`` are split on
+    ``sep`` so a sample with several diseases contributes a True to each.  Returns
+    a boolean DataFrame (samples x label) aligned to ``series.index``.
+    """
+    s = (series.fillna("unknown").astype(str)
+         .str.replace(r"\s*;\s*", ";", regex=True).str.strip())
+    oh = s.str.get_dummies(sep=sep)
+    oh.index = series.index
+    return oh.astype(bool)
 
 
 @st.cache_data(show_spinner="Loading cMD metadata…")
@@ -69,6 +84,7 @@ def get_cmd_dataset(body_site: str = "stool",
     ab = ab.div(ab.sum(axis=1), axis=0).fillna(0.0)
     return dict(props=ab, meta=md, batch_col="study_name",
                 cat_cols=[c for c in CMD_CAT_COLS if c in md.columns],
+                disease_col="disease" if "disease" in md.columns else None,
                 taxa=list(ab.columns), name="cMD")
 
 
@@ -139,6 +155,7 @@ def get_hmc_dataset(max_samples: int = 5000,
     meta = md.loc[props.index]
     return dict(props=props, meta=meta, batch_col="project",
                 cat_cols=[c for c in HMC_CAT_COLS if c in meta.columns],
+                disease_col="condition" if "condition" in meta.columns else None,
                 taxa=list(props.columns), name="HMC",
                 n_total_stool=len(keep_samples))
 

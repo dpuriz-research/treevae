@@ -71,10 +71,19 @@ def page_eda():
 
     st.subheader("Metadata distribution")
     col = st.selectbox("Categorical column", ds["cat_cols"], key="eda_cat")
-    vc = df_for_color(ds, col).value_counts().head(30)
+    is_disease = col == ds.get("disease_col")
+    onehot = is_disease and st.checkbox(
+        "Split multi-label diseases (one-hot — 'CAD;T2D' counts for CAD and T2D)",
+        value=is_disease, key="eda_onehot")
+    if onehot:
+        oh = io.multilabel_onehot(meta[col])
+        vc = oh.sum(0).sort_values(ascending=False).head(30)
+        title = f"Samples per {col} (one-hot, top 30)"
+    else:
+        vc = df_for_color(ds, col).value_counts().head(30)
+        title = f"Samples per {col} (top 30)"
     st.plotly_chart(px.bar(x=vc.index.astype(str), y=vc.values,
-                           labels={"x": col, "y": "samples"},
-                           title=f"Samples per {col} (top 30)"),
+                           labels={"x": col, "y": "samples"}, title=title),
                     use_container_width=True)
 
     st.subheader("Taxa prevalence & mean abundance")
@@ -210,19 +219,52 @@ def page_pcoa():
     source, opts, ds = dataset_controls("pcoa")
     props, meta = ds["props"], ds["meta"]
     batch_col = ds["batch_col"]
+    disease_col = ds.get("disease_col")
+    # One-hot of the (multi-label) disease column over the full bundle.
+    oh_full = io.multilabel_onehot(meta[disease_col]) if disease_col else None
 
     batches = meta[batch_col].astype(str).value_counts()
     chosen = st.multiselect(f"{batch_col}s (empty = all, capped)",
                             batches.index.tolist(),
                             default=batches.index[:4].tolist())
-    mode = st.radio("Layout", ["Combined (one ordination)",
-                               "Separate (one panel per batch)"], horizontal=True)
-    color_by = st.selectbox("Colour by", [batch_col] + ds["cat_cols"], key="pcoa_color")
-    cap = st.slider("Max samples (Bray-Curtis is O(N²))", 100, 2500, 800, 100)
 
+    with st.expander("More filters (metadata + disease one-hot)", expanded=True):
+        fcol = st.selectbox("Filter by metadata column", ["(none)"] + ds["cat_cols"],
+                            key="pcoa_filter_col")
+        fvals = []
+        if fcol != "(none)":
+            uniq = sorted(meta[fcol].astype("string").fillna("NA").unique())
+            fvals = st.multiselect(f"Keep {fcol} values (empty = all)", uniq,
+                                   key="pcoa_filter_vals")
+        sel_dis = []
+        if disease_col:
+            sel_dis = st.multiselect(
+                f"Diseases — one-hot OR (col '{disease_col}'; multi-disease samples "
+                "match any selected)", list(oh_full.columns), key="pcoa_dis")
+
+    color_choices = [batch_col] + ds["cat_cols"]
+    if disease_col:
+        color_choices += ["disease (one-hot: highlight one)"]
+    color_by = st.selectbox("Colour by", color_choices, key="pcoa_color")
+    highlight = None
+    if color_by.startswith("disease (one-hot"):
+        highlight = st.selectbox("Highlight disease", list(oh_full.columns),
+                                 key="pcoa_hl")
+
+    cc1, cc2 = st.columns(2)
+    mode = cc1.radio("Layout", ["Combined (one ordination)",
+                                "Separate (one panel per batch)"], horizontal=True)
+    cap = cc2.slider("Max samples (Bray-Curtis is O(N²))", 100, 2500, 800, 100)
+
+    # ── apply filters ─────────────────────────────────────────────────────────
+    keep = np.ones(len(meta), dtype=bool)
     if chosen:
-        sel = meta[batch_col].astype(str).isin(set(chosen))
-        props, meta = props[sel.values], meta[sel.values]
+        keep &= meta[batch_col].astype(str).isin(set(chosen)).values
+    if fcol != "(none)" and fvals:
+        keep &= meta[fcol].astype("string").fillna("NA").isin(set(fvals)).values
+    if sel_dis:
+        keep &= oh_full[sel_dis].any(axis=1).values
+    props, meta = props[keep], meta[keep]
     if len(props) == 0:
         st.warning("No samples for the current selection.")
         return
@@ -230,7 +272,12 @@ def page_pcoa():
         idx = np.random.default_rng(0).choice(len(props), cap, replace=False)
         props, meta = props.iloc[idx], meta.iloc[idx]
 
-    color = meta[color_by].astype("string").fillna("NA").values
+    if highlight is not None:
+        color_by = highlight
+        color = np.where(oh_full.loc[meta.index, highlight].values,
+                         f"has {highlight}", f"no {highlight}")
+    else:
+        color = meta[color_by].astype("string").fillna("NA").values
 
     if mode.startswith("Combined"):
         coords, frac = diversity.pcoa(diversity.bray_curtis_matrix(props.values))

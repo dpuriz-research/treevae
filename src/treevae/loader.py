@@ -67,6 +67,9 @@ def build_model(ckpt: dict, bundle: dict, device=None):
     mtype = ckpt.get("model_type", "tree")
     n_labels = ckpt.get("n_labels", bundle.get("n_labels", 1))
     uz_type  = ckpt.get("uz_type", cfg.get("uz_type", "film"))
+    # FIXED by default (mrvi learn_z_u_prior_scale=False); see model.uz_z_and_penalty.
+    uz_kwargs = dict(zu_prior_scale=cfg.get("zu_prior_scale", 0.0),
+                      learn_zu_prior_scale=cfg.get("learn_zu_prior_scale", False))
     common = dict(K=bundle["K"], n_batches=bundle["n_batches"],
                   count_depth=cfg["count_depth"], n_labels=n_labels)
     tree_cls = {"tree": TreeRatioVAE, "dm_tree": TreeDMVAE}
@@ -77,12 +80,12 @@ def build_model(ckpt: dict, bundle: dict, device=None):
             parent_mask=bundle["parent_mask"], latent_dim=cfg["latent_dim"],
             hidden=cfg["hidden"], n_layers=cfg["n_layers"],
             batch_mode=cfg.get("batch_mode", "fixed"), re_dim=cfg.get("re_dim", 16),
-            uz_type=uz_type, **common)
+            uz_type=uz_type, **uz_kwargs, **common)
     elif mtype in flat_cls:
         model = flat_cls[mtype](
             latent_dim=cfg["latent_dim"], hidden=cfg["hidden"],
             n_layers=cfg["n_layers"], batch_mode=cfg.get("batch_mode", "fixed"),
-            re_dim=cfg.get("re_dim", 16), uz_type=uz_type, **common)
+            re_dim=cfg.get("re_dim", 16), uz_type=uz_type, **uz_kwargs, **common)
     elif mtype == "mbgan":
         model = MBGAN(
             noise_dim=cfg.get("noise_dim", 32), emb_dim=cfg.get("emb_dim", 16),

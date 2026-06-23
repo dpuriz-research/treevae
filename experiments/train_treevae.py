@@ -83,9 +83,16 @@ def plot_history(hist, out_path, title):
     if has_zu:
         tv(axs[3], "zu_penalty", "z/u Penalty  E[‖eps‖²]  (eps=z−z_base)")
         if "val_zu_prior" in h.columns and h.val_zu_prior.abs().max() > 0:
+            fixed = bool(np.isclose(h.val_zu_prior.std(), 0.0))
+            kind = "fixed" if fixed else "learned"
             axs[3].plot(h.epoch, h.val_zu_prior, color="#888", ls="--", lw=1.1,
-                        label="learned prior  Σexp(2·pz_scale)")
+                        label=f"{kind} prior  Σexp(2·pz_scale)")
             axs[3].legend(fontsize=8)
+            if not fixed:
+                axs[3].annotate("CAUTION: learned scale can chase eps→0\n"
+                                 "(ratio≈1 does not rule out joint collapse)",
+                                 xy=(0.03, 0.03), xycoords="axes fraction", ha="left",
+                                 va="bottom", fontsize=7, color="#d62728")
         z0 = float(h["val_zu_penalty"].iloc[-1])
         pr = float(h["val_zu_prior"].iloc[-1]) if "val_zu_prior" in h.columns else float("nan")
         axs[3].annotate(f"final eps²={z0:.2f}\nprior={pr:.2f}  (→prior, not 0)",
@@ -106,6 +113,13 @@ def parse_args():
     p.add_argument("--uz-type",
                    choices=["film", "linear", "mlp", "attention", "xattn1", "mhattn"],
                    default=None, help="override cfg['uz_type']: s_n (label) conditioner")
+    p.add_argument("--zu-prior-scale", type=float, default=None,
+                   help="override cfg['zu_prior_scale']: log-scale of the eps prior "
+                        "N(0, exp(scale)) (mrvi default 0.0 i.e. std=1)")
+    p.add_argument("--learn-zu-prior-scale", action="store_true", default=None,
+                   help="override cfg['learn_zu_prior_scale']: learn pz_scale "
+                        "empirical-Bayes style (mrvi default False — opt-in only; "
+                        "can let eps and the prior collapse to 0 together)")
     p.add_argument("--epochs", type=int, default=None, help="override config")
     p.add_argument("--subsample", type=int, default=None,
                    help="train on a random N-sample subset (smoke test)")
@@ -123,6 +137,10 @@ def main():
         cfg["batch_mode"] = args.batch_mode
     if args.uz_type is not None:
         cfg["uz_type"] = args.uz_type
+    if args.zu_prior_scale is not None:
+        cfg["zu_prior_scale"] = args.zu_prior_scale
+    if args.learn_zu_prior_scale is not None:
+        cfg["learn_zu_prior_scale"] = args.learn_zu_prior_scale
     if args.epochs is not None:
         cfg["epochs"] = args.epochs
     if args.out_dir is not None:
@@ -164,7 +182,9 @@ def main():
                   n_layers=cfg["n_layers"], count_depth=cfg["count_depth"],
                   batch_mode=cfg.get("batch_mode", "fixed"), re_dim=cfg.get("re_dim", 16),
                   n_labels=bundle.get("n_labels", 1),
-                  uz_type=cfg.get("uz_type", "film"))
+                  uz_type=cfg.get("uz_type", "film"),
+                  zu_prior_scale=cfg.get("zu_prior_scale", 0.0),
+                  learn_zu_prior_scale=cfg.get("learn_zu_prior_scale", False))
     if model_type in tree_cls:
         model = tree_cls[model_type](
             n_nodes=bundle["n_nodes"], left_mask=bundle["left_mask"],

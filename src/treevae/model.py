@@ -154,9 +154,17 @@ def uz_z_and_penalty(uz, pz_scale, u, s):
     sample-specific residual, == z - z_base), with prior peps = N(0, exp(pz_scale))
     on eps and penalty ``kl_z = -peps.log_prob(eps).sum(-1)`` (summed over latent
     dims, averaged over cells), added to the ELBO under the same kl_weight as
-    kl_u.  ``pz_scale`` is a LEARNED per-dim log-scale (empirical-Bayes), so the
-    penalty regularises eps without forcing it to zero — this is what keeps the
-    s_n signal from collapsing.
+    kl_u.
+
+    ``pz_scale`` is FIXED by default (mirrors mrvi's ``learn_z_u_prior_scale=False``
+    default — see TreeRatioVAE.__init__): a constant-width N(0, exp(pz_scale)) prior
+    regularises eps toward a fixed scale without forcing it to zero. If pz_scale
+    were instead learned jointly with eps (mrvi's opt-in ``learn_z_u_prior_scale``),
+    the optimiser can shrink the prior scale and eps to 0 together — as scale,eps→0
+    in lockstep, -log_prob(eps;0,scale)→ -inf, an unbounded free reduction in loss.
+    That degenerate joint collapse is invisible to an eps/prior RATIO check (it
+    stays ~1 throughout) and only shows up as both curves drifting to 0 over many
+    epochs. Fixed pz_scale removes this failure mode entirely.
 
     Returns (z, kl_z, eps_sqnorm).  When uz is inactive (None / s is None):
     z = u, kl_z = 0, eps_sqnorm = 0.
@@ -187,6 +195,8 @@ class TreeRatioVAE(nn.Module):
         re_dim:      int = 16,          # random-effect dimension (random_effect mode)
         n_labels:    int = 1,           # disease/target covariate labels (1 = unconditional)
         uz_type:     str = "film",      # s_n (u→z) conditioner: film|linear|mlp|attention|xattn1|mhattn
+        zu_prior_scale:       float = 0.0,   # log-scale of the FIXED eps prior (mrvi default)
+        learn_zu_prior_scale: bool  = False, # opt-in empirical-Bayes; see uz_z_and_penalty
     ):
         super().__init__()
         assert batch_mode in ("fixed", "random_effect")
@@ -213,9 +223,18 @@ class TreeRatioVAE(nn.Module):
         self.uz_type = uz_type
         self.uz = make_uz(uz_type, L=latent_dim, n_samples=n_labels,
                           L_u=latent_dim) if n_labels > 1 else None
-        # learned prior log-scale on eps=z-z_base (MrVI pz_scale); empirical-Bayes
-        # so the z/u penalty regularises without collapsing the s_n signal.
-        self.pz_scale = nn.Parameter(torch.zeros(latent_dim)) if self.uz else None
+        # prior log-scale on eps=z-z_base (mrvi pz_scale). FIXED by default
+        # (mrvi's learn_z_u_prior_scale=False) — see uz_z_and_penalty for why a
+        # LEARNED scale lets eps and the prior collapse to 0 together.
+        self.learn_zu_prior_scale = learn_zu_prior_scale
+        if self.uz is not None:
+            init = torch.full((latent_dim,), float(zu_prior_scale))
+            if learn_zu_prior_scale:
+                self.pz_scale = nn.Parameter(init)
+            else:
+                self.register_buffer("pz_scale", init)
+        else:
+            self.pz_scale = None
 
         # abundance-independent presence gate (does NOT read z)
         self.gate = _PrevalenceGate(K, n_batches, batch_mode, re_dim)
@@ -387,7 +406,7 @@ class FlatVAE(nn.Module):
 
     def __init__(self, K, n_batches, latent_dim=16, hidden=128, n_layers=2,
                  count_depth=100_000, batch_mode="fixed", re_dim=16, n_labels=1,
-                 uz_type="film"):
+                 uz_type="film", zu_prior_scale=0.0, learn_zu_prior_scale=False):
         super().__init__()
         assert batch_mode in ("fixed", "random_effect")
         self.K, self.n_batches = K, n_batches
@@ -405,7 +424,15 @@ class FlatVAE(nn.Module):
 
         self.uz = make_uz(uz_type, L=latent_dim, n_samples=n_labels,
                           L_u=latent_dim) if n_labels > 1 else None
-        self.pz_scale = nn.Parameter(torch.zeros(latent_dim)) if self.uz else None
+        self.learn_zu_prior_scale = learn_zu_prior_scale
+        if self.uz is not None:
+            init = torch.full((latent_dim,), float(zu_prior_scale))
+            if learn_zu_prior_scale:
+                self.pz_scale = nn.Parameter(init)
+            else:
+                self.register_buffer("pz_scale", init)
+        else:
+            self.pz_scale = None
 
         # abundance-independent presence gate (does NOT read z)
         self.gate = _PrevalenceGate(K, n_batches, batch_mode, re_dim)

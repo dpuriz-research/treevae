@@ -332,7 +332,9 @@ def main():
         count_depth=cfg["count_depth"],
         batch_mode=cfg.get("batch_mode", "fixed"), re_dim=cfg.get("re_dim", 16),
         n_labels=ckpt.get("n_labels", bundle.get("n_labels", 1)),
-        uz_type=ckpt.get("uz_type", cfg.get("uz_type", "film"))).to(device)
+        uz_type=ckpt.get("uz_type", cfg.get("uz_type", "film")),
+        zu_prior_scale=cfg.get("zu_prior_scale", 0.0),
+        learn_zu_prior_scale=cfg.get("learn_zu_prior_scale", False)).to(device)
     model.load_state_dict(ckpt["state_dict"])
     model.eval()
 
