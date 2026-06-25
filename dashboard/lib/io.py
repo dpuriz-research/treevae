@@ -31,6 +31,32 @@ CMD_CAT_COLS = [
 ]
 
 
+# Numeric-but-not-quantitative columns (identifiers / accessions) to skip.
+_NUMERIC_ID_BLOCKLIST = {
+    "pmid", "ncbi_accession", "subject_id", "sample_id", "srr", "srs", "srx",
+    "run_accession", "biosample_accession",
+}
+
+
+def numeric_columns(meta: pd.DataFrame, min_frac: float = 0.5,
+                    min_unique: int = 12) -> list:
+    """Names of quantitative (continuous) metadata columns.
+
+    A column qualifies if it is mostly numeric-coercible (≥ ``min_frac`` non-null
+    once coerced) and has ≥ ``min_unique`` distinct values, so small integer
+    code-sets stay categorical.  ID/accession columns are excluded by name.
+    """
+    out = []
+    for c in meta.columns:
+        lc = str(c).lower()
+        if lc in _NUMERIC_ID_BLOCKLIST or lc.endswith("_id"):
+            continue
+        s = pd.to_numeric(meta[c], errors="coerce")
+        if s.notna().mean() >= min_frac and s.nunique() >= min_unique:
+            out.append(c)
+    return out
+
+
 def multilabel_onehot(series: pd.Series, sep: str = ";") -> pd.DataFrame:
     """One-hot encode a (possibly multi-label) categorical column.
 
@@ -49,6 +75,17 @@ def multilabel_onehot(series: pd.Series, sep: str = ";") -> pd.DataFrame:
 def load_cmd_metadata() -> pd.DataFrame:
     md = pd.read_parquet(CMD_DIR / "sample_metadata.parquet")
     return md.set_index("sample_id")
+
+
+@st.cache_data(show_spinner="Loading cMD taxonomy…")
+def cmd_data_families() -> dict:
+    """{taxon_id: family} from cMD taxonomy.parquet, for family-guarded synonyms."""
+    p = CMD_DIR / "taxonomy.parquet"
+    if not p.exists():
+        return {}
+    tx = pd.read_parquet(p, columns=["taxon_id", "family"])
+    return {r.taxon_id: (r.family if isinstance(r.family, str) else "")
+            for r in tx.itertuples()}
 
 
 @st.cache_data(show_spinner="Loading cMD abundance table…")
@@ -84,6 +121,7 @@ def get_cmd_dataset(body_site: str = "stool",
     ab = ab.div(ab.sum(axis=1), axis=0).fillna(0.0)
     return dict(props=ab, meta=md, batch_col="study_name",
                 cat_cols=[c for c in CMD_CAT_COLS if c in md.columns],
+                num_cols=numeric_columns(md),
                 disease_col="disease" if "disease" in md.columns else None,
                 taxa=list(ab.columns), name="cMD")
 
@@ -155,6 +193,7 @@ def get_hmc_dataset(max_samples: int = 5000,
     meta = md.loc[props.index]
     return dict(props=props, meta=meta, batch_col="project",
                 cat_cols=[c for c in HMC_CAT_COLS if c in meta.columns],
+                num_cols=numeric_columns(meta),
                 disease_col="condition" if "condition" in meta.columns else None,
                 taxa=list(props.columns), name="HMC",
                 n_total_stool=len(keep_samples))

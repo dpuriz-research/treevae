@@ -26,7 +26,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
 from treevae import load_bundle, MBGAN   # noqa: E402
-from treevae.logging_utils import setup_logging, log_context   # noqa: E402
+from treevae.logging_utils import setup_logging, log_context, stamp_fig, stamp_df   # noqa: E402
 
 
 def parse_args():
@@ -85,7 +85,7 @@ def main():
         agg = {"d_loss": 0.0, "g_loss": 0.0, "w_est": 0.0, "gp": 0.0}
         nb = 0
         step = 0
-        for _counts, props, b in dl:
+        for _counts, props, b, _s in dl:
             props, b = props.to(device), b.to(device)
             # critic step(s)
             d_loss, diag = model.critic_loss(props, b)
@@ -111,7 +111,7 @@ def main():
                      K=bundle["K"], n_batches=bundle["n_batches"])
     torch.save({"state_dict": model.state_dict(), **ckpt_meta}, out_dir / "model.pt")
     torch.save({"state_dict": model.state_dict(), **ckpt_meta}, out_dir / "best_model.pt")
-    pd.DataFrame(hist).to_csv(out_dir / "training_history.csv", index=False)
+    stamp_df(pd.DataFrame(hist)).to_csv(out_dir / "training_history.csv", index=False)
     print(f"[mbgan] done. saved to {out_dir}")
 
 

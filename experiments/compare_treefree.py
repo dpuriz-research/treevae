@@ -35,7 +35,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
 from treevae import load_bundle, TreeRatioVAE, FlatVAE   # noqa: E402
-from treevae.logging_utils import setup_logging, log_context   # noqa: E402
+from treevae.logging_utils import setup_logging, log_context, stamp_fig, stamp_df   # noqa: E402
 
 try:
     from sklearn.linear_model import LogisticRegression
@@ -246,13 +246,13 @@ def main():
             tree_mean=tv.mean(), flat_mean=fv.mean(),
             tree_std=tv.std(), flat_std=fv.std(), win_rate=wins / len(seeds)))
     agg = pd.DataFrame(rows)
-    agg.to_csv(out_dir / "comparison_seeds.csv", index=False)
+    stamp_df(agg).to_csv(out_dir / "comparison_seeds.csv", index=False)
     # also dump raw per-seed values
     raw = []
     for name in per_seed:
         for sd, d in zip(seeds, per_seed[name]):
             raw.append(dict(model=name, seed=sd, **d))
-    pd.DataFrame(raw).to_csv(out_dir / "comparison_seeds_raw.csv", index=False)
+    stamp_df(pd.DataFrame(raw)).to_csv(out_dir / "comparison_seeds_raw.csv", index=False)
 
     print(f"\n=== Tree VAE vs Tree-free over {len(seeds)} seeds (mean ± std) ===")
     print(agg[["metric", "tree", "tree_free", "tree_wins"]].to_string(index=False))
@@ -270,7 +270,7 @@ def main():
         ax.annotate(w, (xi, 0.02), ha="center", fontsize=8)
     ax.set_title(f"Tree VAE win-rate vs tree-free across {len(seeds)} seeds "
                  f"(green = tree better >50%, dashed = toss-up)")
-    fig.tight_layout(); fig.savefig(out_dir / "compare_winrate.png", dpi=130, bbox_inches="tight")
+    fig.tight_layout(); stamp_fig(fig); fig.savefig(out_dir / "compare_winrate.png", dpi=130, bbox_inches="tight")
 
     # ── plot: mean ± std per metric, paired bars ────────────────────────────────
     fig, ax = plt.subplots(figsize=(12, 5))
@@ -282,7 +282,7 @@ def main():
     ax.set_yscale("symlog", linthresh=1e-2)
     ax.set_title(f"Tree VAE vs Tree-free — metric mean ± std over {len(seeds)} seeds (symlog y)")
     ax.legend()
-    fig.tight_layout(); fig.savefig(out_dir / "compare_metrics.png", dpi=130, bbox_inches="tight")
+    fig.tight_layout(); stamp_fig(fig); fig.savefig(out_dir / "compare_metrics.png", dpi=130, bbox_inches="tight")
 
     print(f"\n[compare] wrote comparison_seeds.csv, comparison_seeds_raw.csv, "
           f"compare_winrate.png, compare_metrics.png to {out_dir}")

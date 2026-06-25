@@ -12,10 +12,10 @@ The prior six-model project lives untouched in `archive/` (gitignored).
 
 ## Pipeline at a glance
 ```
-relative_abundance  ─(stool + tree-reachable taxa + prevalence≥15%)─►  125 taxa
+relative_abundance  ─(stool + tree-reachable taxa + prevalence≥15%)─►  130 taxa
        │                                                                      │
        ▼                                                                      ▼
- Multinomial(depth=100k) → counts          MetaPhlAn3 tree → prune → binary (124 interior nodes)
+ Multinomial(depth=100k) → counts          MetaPhlAn3 tree → prune → binary (129 interior nodes)
        │                                                                      │
        └──────────────► tree-ratio transform ψ̂ (per node log-odds) ◄─────────┘
                                    │
@@ -27,8 +27,9 @@ relative_abundance  ─(stool + tree-reachable taxa + prevalence≥15%)─►  1
 
 ## Source (`src/`)
 - `treevae/` — the model package
-  - `tree.py` — tree-ratio utilities: `get_tree_taxa`, `build_synonym_map`
-    (reconcile renamed species to tree tips), `load_and_prune_tree`,
+  - `tree.py` — tree-ratio utilities: `get_tree_taxa`, `tree_tip_families`,
+    `build_synonym_map` (reconcile renamed species to tree tips),
+    `load_and_prune_tree`,
     `build_transform_matrices`, `ltn_log_likelihood` (forward),
     `empirical_psi` (encoder feature), `tree_ratio_to_proportions` (inverse),
     `sample_counts` (rel-abundance → counts, memory-safe sequential Binomial)
@@ -66,7 +67,7 @@ config's optional `"loader"` key, and every experiment script calls it:
 - `curatedMetagenomicData_output/` — raw tables (`relative_abundance.parquet`,
   `sample_metadata.parquet`, `taxonomy.parquet`). **Do not delete.**
 - `assets/metaphlan3_tree.nwk` — MetaPhlAn3 species tree (tip labels `k__…|s__…`)
-- **Standard cohort:** N≈18,797 stool samples, **K=125 taxa**, **58 study batches**
+- **Standard cohort:** N≈18,797 stool samples, **K=130 taxa**, **58 study batches**
   (after dropping studies with <50 participants).
 - `hmc_data/` — Human Microbiome Compendium (16S). **Do not delete.** Key files:
   `taxonomic_table.csv.gz` (read counts, genus-level taxa as `kingdom.…​.genus`
@@ -93,8 +94,10 @@ config's optional `"loader"` key, and every experiment script calls it:
 1. **Tree-reachable taxa:** keep only data taxa that appear in the tree, by exact
    match *or* synonym (`build_synonym_map` recovers renames, e.g.
    `Bacteroides vulgatus`→`Phocaeicola vulgatus`, `[Eubacterium] rectale`).
+   `build_synonym_map` runs over **all 2,047 abundance columns** (no prevalence
+   filter), so renames are recovered globally; 396 tips are synonym-matched.
 2. **Then most common:** apply the **15% GLOBAL prevalence** threshold (`min_prevalence`,
-   over all retained samples) → K=125. Genuine MAG clusters (`… sp. CAG:…`) stay dropped.
+   over all retained samples) → K=130. Genuine MAG clusters (`… sp. CAG:…`) stay dropped.
 
 ## Common workflows
 ```bash
@@ -151,8 +154,9 @@ $PY experiments/evaluate_treevae.py --run outputs/treevae/default \
 - **z/u penalty (MrVI-faithful, prevents s_n collapse):** following YosefLab/mrvi
   `_module.py`, the s_n effect `eps = z − z_base` carries a prior `N(0, exp(pz_scale))`,
   and the penalty `kl_z = −log p(eps)` is **added to the ELBO** under the same
-  β/kl_warmup as `kl_u` (`loss = recon + β·(kl_u + kl_re + kl_z)`, see
-  `model.uz_z_and_penalty`). `pz_scale` is **FIXED** by default (`zu_prior_scale=0.0`,
+  β/kl_warmup as `kl_u`, plus its own `kl_z_weight` multiplier (default `1.0`):
+  `loss = recon + β·(kl_u + kl_re) + β·kl_z_weight·kl_z` (see `model.uz_z_and_penalty`
+  and `TreeRatioVAE.elbo`). `pz_scale` is **FIXED** by default (`zu_prior_scale=0.0`,
   i.e. std=1; `learn_zu_prior_scale=false`) — this matches mrvi's own default
   (`learn_z_u_prior_scale=False`). **Do not set `learn_zu_prior_scale=true` casually**:
   a *learned* scale lets the optimiser shrink eps and the prior toward 0 *together*
@@ -166,6 +170,21 @@ $PY experiments/evaluate_treevae.py --run outputs/treevae/default \
   `experiments/uz_penalty_plot.py` (per-disease ‖eps‖, disease×disease counterfactual
   distance, and a collapse verdict) — and check that `zu_penalty` has actually
   plateaued, not just that the ratio to `zu_prior` is ≈1.
+  - **`zu_penalty` does NOT plateau within the val_loss early-stopping window** —
+    `configs/treevae/zu_longrun_diagnostic.json` (patience disabled, 400 epochs,
+    `kl_z_weight=1.0`) shows it decaying asymptotically the whole run (16→5.2,
+    decelerating but never flat). `default.json` raises `kl_z_weight` to `5.0` to
+    pull eps toward equilibrium faster, but this does NOT make the val_loss-best
+    checkpoint coincide with a flat `zu_penalty`: `configs/treevae/
+    kl_z_weight5_longrun.json` (same weight, patience disabled) shows val_loss
+    bottoms out at ep~51 (`zu_penalty`≈10.2, still falling fast) while `zu_penalty`
+    only truly flattens by ep~350-400 (≈1.0-1.1) — at the cost of `recon_abund`
+    degrading ~7.6% (overfitting val past ep51). **There is no checkpoint that is
+    simultaneously at the val_loss minimum and the zu_penalty minimum** — they sit
+    at opposite ends of a real reconstruction-vs-eps-convergence tradeoff. Production
+    (`outputs/treevae/default`) intentionally keeps val_loss early-stopping (best
+    reconstruction; `zu_penalty` still descending at the saved checkpoint) rather
+    than training to the late-epoch flat-`zu_penalty` regime.
 - **Hurdle gate:** a per-taxon Bernoulli gate π(z, b)=σ(MLP_g(z,b)) (its own FiLM-on-batch
   stack) models presence/absence. Trained with BCE on 1[count>0]; at generation a
   Bernoulli(π) mask zeroes absent taxa before renormalising. This reproduces real
@@ -177,6 +196,20 @@ $PY experiments/evaluate_treevae.py --run outputs/treevae/default \
 - **Name reconciliation:** the tree tips use the MetaPhlAn3-version species names while
   the data uses current NCBI names; `build_synonym_map` bridges renames so prevalent
   taxa (incl. the most common, e.g. *P. vulgatus*) aren't lost to nomenclature drift.
+  Three stages, each accepting only 1:1 matches: (1) bracket/"Candidatus"-normalised
+  full name; (2) globally-unique exact epithet (genus rename); (3) **family-guarded,
+  gender-aware** reclassification — recovers renames whose epithet changed Latin
+  gender (`Lactobacillus plantarum`→`Lactiplantibacillus plantarum`, `Clostridium
+  clostridioforme`→`Enterocloster clostridioformis`) by matching on (gender-stem,
+  family) using `tree_tip_families` (from the `f__` lineage) and
+  `taxonomy.parquet`'s `family`. The family constraint is essential — a shared
+  epithet alone is coincidence (`Staphylococcus aureus` vs `Agromyces aureus`), not
+  synonymy — so stage 3 never matches across families. Stage 3 recovers 50 renamed
+  species globally; 5 of them clear the 15% stool-prevalence cut and enter the
+  model (K 125→130): *P. massiliensis, A. caecimuris, S. odontolytica, E.
+  clostridioformis, E. lavalensis*. Strain/SGB variants that would collide with an
+  already-matched tip (e.g. `…equolifaciens_1` vs `…equolifaciens`) are left
+  unmatched by design — one tip maps to one taxon.
 
 ## Notes
 - All scripts self-configure `sys.path` (add `src/`).

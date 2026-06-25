@@ -46,6 +46,16 @@ you provide it. Pick one:
 For the full 700 MB HMC table, prefer a pre-reduced parquet — loading the raw gzip
 on a 1 GB instance is unreliable.
 
+### Model overlays + Run control are local-only
+
+The Alpha/Beta "Real vs models" tabs and the **Run control** page need `torch`, the
+`treevae` package, and the `outputs/*/best_model.pt` checkpoints, and Run control
+launches real training/eval subprocesses on the host. None of that belongs on a free
+cloud tier (no GPU, ~1 GB RAM, ephemeral disk), and the features **hide themselves**
+when torch/checkpoints are absent — so a cloud deploy degrades cleanly to data EDA +
+trees + curves + (committed) eval plots. Use these features on a workstation/VM with
+the project env and `outputs/` present.
+
 ## Containerised deploy (Render / Railway / Fly / any VM)
 
 A `Dockerfile` is provided at the repo root:

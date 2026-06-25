@@ -40,7 +40,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 from treevae import load_bundle                              # noqa: E402
 from treevae.loader import build_model                       # noqa: E402
-from treevae.logging_utils import setup_logging, log_context # noqa: E402
+from treevae.logging_utils import setup_logging, log_context, stamp_fig, stamp_df # noqa: E402
 
 import matplotlib
 matplotlib.use("Agg")
@@ -103,6 +103,8 @@ def c2st_auc(real_P, gen_P, seed=0):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--run", required=True)
+    ap.add_argument("--out-dir", default=None,
+                    help="output dir (default <run>/disease_baseline_c2st)")
     ap.add_argument("--diseases", default=None,
                     help="comma-separated disease tokens; default = auto top tokens")
     ap.add_argument("--min-cell", type=int, default=30,
@@ -143,8 +145,8 @@ def main():
     if LogisticRegression is None:
         print("WARNING: sklearn unavailable — C2ST AUC will be NaN")
 
-    out = run / "disease_baseline_c2st"
-    out.mkdir(exist_ok=True)
+    out = Path(args.out_dir) if args.out_dir else run / "disease_baseline_c2st"
+    out.mkdir(parents=True, exist_ok=True)
 
     cell_rows, summ_rows = [], []
 
@@ -235,12 +237,12 @@ def main():
                      f"({len(studies)} studies)", fontsize=12)
         fig.tight_layout()
         safe = disease.replace("/", "_").replace(" ", "_")
-        fig.savefig(out / f"{safe}.png", dpi=120); plt.close(fig)
+        stamp_fig(fig); fig.savefig(out / f"{safe}.png", dpi=120); plt.close(fig)
 
     cells = pd.DataFrame(cell_rows)
-    cells.to_csv(out / "disease_baseline_c2st.csv", index=False)
+    stamp_df(cells).to_csv(out / "disease_baseline_c2st.csv", index=False)
     summ = pd.DataFrame(summ_rows)
-    summ.to_csv(out / "disease_baseline_summary.csv", index=False)
+    stamp_df(summ).to_csv(out / "disease_baseline_summary.csv", index=False)
 
     print("\n=== per (disease, study) ===")
     print(cells.to_string(index=False))

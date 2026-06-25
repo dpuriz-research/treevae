@@ -29,12 +29,14 @@ def _clean_label(name: str) -> str:
 @st.cache_resource(show_spinner="Pruning MetaPhlAn3 tree to cMD taxa…")
 def cmd_tree(min_prevalence: float = 0.15):
     """MetaPhlAn3 species tree pruned to the prevalent stool taxa."""
-    from treevae.tree import (get_tree_taxa, build_synonym_map,
-                              load_and_prune_tree)
+    from treevae.tree import (get_tree_taxa, tree_tip_families,
+                              build_synonym_map, load_and_prune_tree)
     ds = io.get_cmd_dataset(body_site="stool", min_prevalence=min_prevalence)
     data_taxa = ds["taxa"]
     tree_taxa = get_tree_taxa(str(METAPHLAN_TREE))
-    syn = build_synonym_map(tree_taxa, data_taxa)
+    syn = build_synonym_map(tree_taxa, data_taxa,
+                            tree_family=tree_tip_families(str(METAPHLAN_TREE)),
+                            data_family=io.cmd_data_families())
     tree, matched = load_and_prune_tree(str(METAPHLAN_TREE), data_taxa, synonyms=syn)
     return tree, matched
 

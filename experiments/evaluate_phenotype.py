@@ -36,7 +36,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
 from treevae import load_bundle, build_model   # noqa: E402
-from treevae.logging_utils import setup_logging, log_context   # noqa: E402
+from treevae.logging_utils import setup_logging, log_context, stamp_fig, stamp_df   # noqa: E402
 
 try:
     from sklearn.metrics import silhouette_score
@@ -220,9 +220,9 @@ def main():
     scope = "within-study " if args.within_study else ""
     fig.suptitle(f"{pos_name} vs {args.negative} {scope}ordination — real vs synthetic "
                  "(TaxaPLN-style PCoA)", y=1.005, fontsize=14)
-    fig.tight_layout(); fig.savefig(out / "phenotype_pcoa.png", dpi=130, bbox_inches="tight")
+    fig.tight_layout(); stamp_fig(fig); fig.savefig(out / "phenotype_pcoa.png", dpi=130, bbox_inches="tight")
 
-    mdf = pd.DataFrame(metric_rows); mdf.to_csv(out / "phenotype_metrics.csv", index=False)
+    mdf = pd.DataFrame(metric_rows); stamp_df(mdf).to_csv(out / "phenotype_metrics.csv", index=False)
     print("\n=== phenotype preservation ===")
     print("  silhouette: label separation in PCoA-2D (real ref vs synthetic)")
     print("  transfer_acc: real-trained classifier recovers synthetic seeded label (→1 good)")

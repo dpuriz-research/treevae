@@ -37,7 +37,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
 from treevae import load_bundle, TreeRatioVAE   # noqa: E402
-from treevae.logging_utils import setup_logging, log_context   # noqa: E402
+from treevae.logging_utils import setup_logging, log_context, stamp_fig, stamp_df   # noqa: E402
 
 import matplotlib
 matplotlib.use("Agg")
@@ -166,7 +166,7 @@ def debatched_section(model, bundle, out_dir, batches, cap, rng, device):
                  f"DEBATCHED (r_b=0) — by batch\nbatch silhouette={sil_deb:.3f} (lower=mixed)")
     fig.suptitle("Beta diversity (Bray–Curtis PCoA): does debatching remove batch separation?",
                  y=1.02, fontsize=13)
-    fig.tight_layout(); fig.savefig(out_dir / "debatched_beta_compositions.png",
+    fig.tight_layout(); stamp_fig(fig); fig.savefig(out_dir / "debatched_beta_compositions.png",
                                     dpi=130, bbox_inches="tight")
 
     # View 2: u-latent ordination
@@ -179,7 +179,7 @@ def debatched_section(model, bundle, out_dir, batches, cap, rng, device):
     if dis_lab is not None:
         _scatter_cat(ax[1], co_u, dis_lab[ci], "u latent — by disease (biology retained?)")
     fig.suptitle("Debatched latent u (PCA)", y=1.02, fontsize=13)
-    fig.tight_layout(); fig.savefig(out_dir / "debatched_u_latent.png",
+    fig.tight_layout(); stamp_fig(fig); fig.savefig(out_dir / "debatched_u_latent.png",
                                     dpi=130, bbox_inches="tight")
 
     # View 3: alpha diversity per batch on debatched compositions
@@ -197,7 +197,7 @@ def debatched_section(model, bundle, out_dir, batches, cap, rng, device):
         axx.set_xticklabels([s[:14] for s in labs], rotation=40, ha="right", fontsize=8)
         axx.set_ylabel(mtr); axx.set_title(f"debatched {mtr} by batch")
     fig.suptitle("Alpha diversity of debatched compositions (per batch)", y=1.02, fontsize=13)
-    fig.tight_layout(); fig.savefig(out_dir / "debatched_alpha_by_batch.png",
+    fig.tight_layout(); stamp_fig(fig); fig.savefig(out_dir / "debatched_alpha_by_batch.png",
                                     dpi=130, bbox_inches="tight")
 
     print("\n=== debatched mixing (batch silhouette, lower ⇒ batches mixed) ===")
@@ -238,8 +238,8 @@ def plot_batch_effects(model, bundle, out_dir, color_by):
     norms     = np.linalg.norm(re_mean, axis=1)
     co        = pca2(re_mean)
 
-    pd.DataFrame(re_mean, index=studies,
-                 columns=[f"re{j}" for j in range(re_mean.shape[1])]).to_csv(
+    stamp_df(pd.DataFrame(re_mean, index=studies,
+                 columns=[f"re{j}" for j in range(re_mean.shape[1])])).to_csv(
         out_dir / "batch_effects_means.csv")
 
     # keep covariates that exist and have ≥2 distinct values across studies
@@ -276,7 +276,7 @@ def plot_batch_effects(model, bundle, out_dir, color_by):
         ax.axis("off")
     fig.suptitle(f"Batch random-effect posterior means r_b (PCA of {re_mean.shape[1]}D); "
                  f"point size ∝ #samples; learned prior SD τ≈{tau:.2f}", y=1.0, fontsize=12)
-    fig.tight_layout(); fig.savefig(out_dir / "batch_effects_pca.png", dpi=140, bbox_inches="tight")
+    fig.tight_layout(); stamp_fig(fig); fig.savefig(out_dir / "batch_effects_pca.png", dpi=140, bbox_inches="tight")
 
     # ── Ward dendrogram (study names) ──────────────────────────────────────────
     fig, ax = plt.subplots(figsize=(9, max(6, 0.16 * nb)))
@@ -284,7 +284,7 @@ def plot_batch_effects(model, bundle, out_dir, color_by):
     dendrogram(Z, labels=studies, ax=ax, orientation="right", leaf_font_size=6)
     ax.set_title("Hierarchical clustering of studies (Ward on r_b posterior means)")
     ax.set_xlabel("distance")
-    fig.tight_layout(); fig.savefig(out_dir / "batch_effects_dendrogram.png", dpi=140,
+    fig.tight_layout(); stamp_fig(fig); fig.savefig(out_dir / "batch_effects_dendrogram.png", dpi=140,
                                     bbox_inches="tight")
 
     print(f"\n[treevae] batch effects: {nb} studies × {re_mean.shape[1]} dims; "
@@ -334,7 +334,10 @@ def main():
         n_labels=ckpt.get("n_labels", bundle.get("n_labels", 1)),
         uz_type=ckpt.get("uz_type", cfg.get("uz_type", "film")),
         zu_prior_scale=cfg.get("zu_prior_scale", 0.0),
-        learn_zu_prior_scale=cfg.get("learn_zu_prior_scale", False)).to(device)
+        learn_zu_prior_scale=cfg.get("learn_zu_prior_scale", False),
+        kl_z_weight=cfg.get("kl_z_weight", 1.0),
+        psi_explicit_effects=cfg.get("psi_explicit_effects", False),
+        psi_noise_rank=cfg.get("psi_noise_rank", 8)).to(device)
     model.load_state_dict(ckpt["state_dict"])
     model.eval()
 
@@ -409,8 +412,8 @@ def main():
                         Patch(facecolor=GEN_C, alpha=.65, label="generated")],
                loc="upper right", ncol=2)
     fig.suptitle("Alpha diversity by batch (real vs generated)", y=1.0, fontsize=14)
-    fig.tight_layout(); fig.savefig(out_dir / "alpha_by_batch.png", dpi=130, bbox_inches="tight")
-    pd.DataFrame(a_rows).to_csv(out_dir / "alpha_by_batch.csv", index=False)
+    fig.tight_layout(); stamp_fig(fig); fig.savefig(out_dir / "alpha_by_batch.png", dpi=130, bbox_inches="tight")
+    stamp_df(pd.DataFrame(a_rows)).to_csv(out_dir / "alpha_by_batch.csv", index=False)
 
     # ── BETA: one PCoA panel per batch (within-batch real+gen ordination) ──────
     ncol = min(4, len(batches)); nrow = int(np.ceil(len(batches) / ncol))
@@ -439,11 +442,11 @@ def main():
     axes.ravel()[0].legend(fontsize=8, loc="best")
     fig.suptitle("Beta diversity by batch — PCoA (Bray–Curtis), real vs generated", y=1.0,
                  fontsize=14)
-    fig.tight_layout(); fig.savefig(out_dir / "beta_by_batch.png", dpi=130, bbox_inches="tight")
+    fig.tight_layout(); stamp_fig(fig); fig.savefig(out_dir / "beta_by_batch.png", dpi=130, bbox_inches="tight")
 
     # ── BETA summary: per-batch mean BC real–real vs real–gen ──────────────────
     bdf = pd.DataFrame(b_rows)
-    bdf.to_csv(out_dir / "beta_by_batch.csv", index=False)
+    stamp_df(bdf).to_csv(out_dir / "beta_by_batch.csv", index=False)
     x = np.arange(len(bdf))
     fig, ax = plt.subplots(figsize=(max(8, 1.1 * len(bdf)), 4.5))
     ax.bar(x - 0.2, bdf.bc_real_real, 0.4, color=REAL_C, alpha=.75, label="real–real (within real)")
@@ -452,7 +455,7 @@ def main():
     ax.set_ylabel("mean Bray–Curtis")
     ax.set_title("Per-batch Bray–Curtis: real–gen close to real–real ⇒ good match")
     ax.legend()
-    fig.tight_layout(); fig.savefig(out_dir / "beta_summary.png", dpi=130, bbox_inches="tight")
+    fig.tight_layout(); stamp_fig(fig); fig.savefig(out_dir / "beta_summary.png", dpi=130, bbox_inches="tight")
 
     print("\n=== alpha (richness, mean per batch) ===")
     print(pd.DataFrame(a_rows).to_string(index=False))

@@ -38,7 +38,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 from treevae import load_bundle                              # noqa: E402
 from treevae.loader import build_model                       # noqa: E402
-from treevae.logging_utils import setup_logging, log_context # noqa: E402
+from treevae.logging_utils import setup_logging, log_context, stamp_fig, stamp_df # noqa: E402
 
 import matplotlib
 matplotlib.use("Agg")
@@ -75,6 +75,8 @@ def bray_mean(A, B, block=128):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--run", required=True)
+    ap.add_argument("--out-dir", default=None,
+                    help="output dir (default <run>/disease_real_vs_gen)")
     ap.add_argument("--diseases", default=None,
                     help="comma-separated disease tokens; default = auto top tokens")
     ap.add_argument("--min-cell", type=int, default=30,
@@ -118,8 +120,8 @@ def main():
         disease_list = disease_list[:args.max_diseases]
     print(f"diseases evaluated: {disease_list}")
 
-    out = run / "disease_real_vs_gen"
-    out.mkdir(exist_ok=True)
+    out = Path(args.out_dir) if args.out_dir else run / "disease_real_vs_gen"
+    out.mkdir(parents=True, exist_ok=True)
 
     cell_rows, fid_rows = [], []
 
@@ -213,12 +215,12 @@ def main():
                      f"(n={len(PR)}, {len(studies)} studies)", fontsize=13)
         fig.tight_layout()
         safe = disease.replace("/", "_").replace(" ", "_")
-        fig.savefig(out / f"{safe}.png", dpi=120); plt.close(fig)
+        stamp_fig(fig); fig.savefig(out / f"{safe}.png", dpi=120); plt.close(fig)
 
     cells = pd.DataFrame(cell_rows)
-    cells.to_csv(out / "disease_real_vs_gen.csv", index=False)
+    stamp_df(cells).to_csv(out / "disease_real_vs_gen.csv", index=False)
     fid = pd.DataFrame(fid_rows)
-    fid.to_csv(out / "disease_taxon_fidelity.csv", index=False)
+    stamp_df(fid).to_csv(out / "disease_taxon_fidelity.csv", index=False)
 
     print("\n=== per (disease, study) metrics ===")
     print(cells.to_string(index=False))

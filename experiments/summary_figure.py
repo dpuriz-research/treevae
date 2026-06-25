@@ -28,7 +28,7 @@ from matplotlib.patches import Patch
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
-from treevae.logging_utils import setup_logging, log_context   # noqa: E402
+from treevae.logging_utils import setup_logging, log_context, stamp_fig, stamp_df   # noqa: E402
 ORDER = ["tree", "flat", "mbgan"]
 NICE = {"tree": "Tree VAE", "flat": "Tree-free", "mbgan": "MB-GAN"}
 COL = {"tree": "#2ca02c", "flat": "#d62728", "mbgan": "#9467bd"}
@@ -162,7 +162,7 @@ def main():
                  "augmentation utility (row 2), TaxaPLN-aligned", y=1.035, fontsize=14)
     fig.tight_layout()
     out = ROOT / args.out
-    fig.savefig(out, dpi=140, bbox_inches="tight")
+    stamp_fig(fig); fig.savefig(out, dpi=140, bbox_inches="tight")
     print(f"[summary] wrote {out}")
 
 

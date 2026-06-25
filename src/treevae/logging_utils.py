@@ -115,6 +115,25 @@ def log_context(log: logging.Logger, config: dict = None, args: dict = None):
         log.info("args: " + json.dumps(args, default=str))
 
 
+def stamp_fig(fig, fontsize: int = 6):
+    """Add a small 'generated: <timestamp>' caption to a figure's bottom-right
+    corner, so any saved PNG records when it was produced (not just the run's
+    timestamped log file). Call right before fig.savefig(...).
+    """
+    fig.text(0.995, 0.005, f"generated: {datetime.now():%Y-%m-%d %H:%M:%S}",
+             ha="right", va="bottom", fontsize=fontsize, color="#888888")
+    return fig
+
+
+def stamp_df(df):
+    """Return a copy of df with a constant 'generated_at' column, so any saved
+    CSV records when it was produced. Call right before df.to_csv(...).
+    """
+    df = df.copy()
+    df["generated_at"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    return df
+
+
 class Timer:
     """Context manager that logs the wall-time of a block.
 

@@ -69,7 +69,8 @@ def build_model(ckpt: dict, bundle: dict, device=None):
     uz_type  = ckpt.get("uz_type", cfg.get("uz_type", "film"))
     # FIXED by default (mrvi learn_z_u_prior_scale=False); see model.uz_z_and_penalty.
     uz_kwargs = dict(zu_prior_scale=cfg.get("zu_prior_scale", 0.0),
-                      learn_zu_prior_scale=cfg.get("learn_zu_prior_scale", False))
+                      learn_zu_prior_scale=cfg.get("learn_zu_prior_scale", False),
+                      kl_z_weight=cfg.get("kl_z_weight", 1.0))
     common = dict(K=bundle["K"], n_batches=bundle["n_batches"],
                   count_depth=cfg["count_depth"], n_labels=n_labels)
     tree_cls = {"tree": TreeRatioVAE, "dm_tree": TreeDMVAE}
@@ -80,18 +81,23 @@ def build_model(ckpt: dict, bundle: dict, device=None):
             parent_mask=bundle["parent_mask"], latent_dim=cfg["latent_dim"],
             hidden=cfg["hidden"], n_layers=cfg["n_layers"],
             batch_mode=cfg.get("batch_mode", "fixed"), re_dim=cfg.get("re_dim", 16),
-            uz_type=uz_type, **uz_kwargs, **common)
+            uz_type=uz_type,
+            psi_explicit_effects=cfg.get("psi_explicit_effects", False),
+            psi_noise_rank=cfg.get("psi_noise_rank", 8),
+            **uz_kwargs, **common)
     elif mtype in flat_cls:
         model = flat_cls[mtype](
             latent_dim=cfg["latent_dim"], hidden=cfg["hidden"],
             n_layers=cfg["n_layers"], batch_mode=cfg.get("batch_mode", "fixed"),
             re_dim=cfg.get("re_dim", 16), uz_type=uz_type, **uz_kwargs, **common)
     elif mtype == "mbgan":
+        # MB-GAN is label-agnostic (no s_n / u->z), so it does NOT take n_labels.
         model = MBGAN(
             noise_dim=cfg.get("noise_dim", 32), emb_dim=cfg.get("emb_dim", 16),
             hidden=cfg["hidden"], n_layers=cfg["n_layers"],
             gp_lambda=cfg.get("gp_lambda", 10.0), n_critic=cfg.get("n_critic", 5),
-            **common)
+            K=bundle["K"], n_batches=bundle["n_batches"],
+            count_depth=cfg["count_depth"])
     else:
         raise ValueError(f"unknown model_type {mtype!r}")
     # strict=False keeps pre-MrVI-penalty checkpoints (no pz_scale) loadable;

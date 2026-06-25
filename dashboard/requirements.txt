@@ -6,3 +6,10 @@ numpy>=1.23
 pyarrow>=12.0        # parquet I/O for the cMD tables
 ete3>=3.1            # tree parsing (the cgi stub in treevae/tree.py makes it import on 3.13)
 six                  # ete3 dependency
+
+# OPTIONAL — only for the Alpha/Beta "Real vs models" overlays and Run control
+# (generating from checkpoints, launching training/evals). Lazy-imported; the EDA
+# runs fine without them. Install the project env (envs/genai) to get these.
+# torch>=2.1         # model load + generation
+# scipy>=1.10        # KS statistic in the alpha overlay
+# scikit-learn>=1.2  # (used by some eval scripts the Run-control tab launches)

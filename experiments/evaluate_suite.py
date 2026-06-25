@@ -38,7 +38,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
 from treevae import load_bundle, build_model   # noqa: E402
-from treevae.logging_utils import setup_logging, log_context   # noqa: E402
+from treevae.logging_utils import setup_logging, log_context, stamp_fig, stamp_df   # noqa: E402
 
 try:
     from sklearn.linear_model import LogisticRegression
@@ -206,7 +206,7 @@ def main():
               f"C2ST={row['C2ST_acc (→0.5)']:.3f}  shannonKS={row['shannon_KS (↓)']:.3f}")
 
     df = pd.DataFrame(rows)
-    df.to_csv(out / "fidelity_suite.csv", index=False)
+    stamp_df(df).to_csv(out / "fidelity_suite.csv", index=False)
     print("\n=== fidelity suite (TaxaPLN-aligned) ===")
     show = ["model", "shannon_KS (↓)", "simpson_KS (↓)", "richness_err (↓)",
             "zero_frac_gen", "BC_gap (↓)", "Aitchison_gap (↓)", "MMD2_clr (↓)",
@@ -225,7 +225,7 @@ def main():
                     lw=2, color=MODEL_C.get(mt, "k"), label=NICE.get(mt, mt))
         ax.set_title(f"{metric} (real vs generated)"); ax.set_xlabel(metric); ax.legend(fontsize=8)
     fig.suptitle("Alpha diversity distributions", y=1.02, fontsize=13)
-    fig.tight_layout(); fig.savefig(out / "alpha_distributions.png", dpi=130, bbox_inches="tight")
+    fig.tight_layout(); stamp_fig(fig); fig.savefig(out / "alpha_distributions.png", dpi=130, bbox_inches="tight")
 
     # ── FIG 2: beta PCoA (Bray–Curtis), real vs each model ─────────────────────
     nM = len(names)
@@ -240,7 +240,7 @@ def main():
         ax.set_xticks([]); ax.set_yticks([]); ax.set_title(f"{NICE.get(mt, mt)} — PCoA (Bray–Curtis)")
         ax.legend(fontsize=8)
     fig.suptitle("Beta diversity: real vs generated (Bray–Curtis PCoA)", y=1.03, fontsize=13)
-    fig.tight_layout(); fig.savefig(out / "beta_pcoa.png", dpi=130, bbox_inches="tight")
+    fig.tight_layout(); stamp_fig(fig); fig.savefig(out / "beta_pcoa.png", dpi=130, bbox_inches="tight")
 
     # ── FIG 3: key metric bars across models ───────────────────────────────────
     bar_metrics = ["BC_gap (↓)", "Aitchison_gap (↓)", "MMD2_clr (↓)", "richness_err (↓)",
@@ -254,7 +254,7 @@ def main():
         if "→0.5" in mt_metric:
             ax.axhline(0.5, color="k", ls="--", lw=1)
     fig.suptitle("Fidelity metrics across generators (tree vs non-tree)", y=1.0, fontsize=13)
-    fig.tight_layout(); fig.savefig(out / "fidelity_bars.png", dpi=130, bbox_inches="tight")
+    fig.tight_layout(); stamp_fig(fig); fig.savefig(out / "fidelity_bars.png", dpi=130, bbox_inches="tight")
 
     print(f"\n[suite] wrote fidelity_suite.csv, alpha_distributions.png, beta_pcoa.png, "
           f"fidelity_bars.png to {out}")

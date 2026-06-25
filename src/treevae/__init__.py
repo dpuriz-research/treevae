@@ -16,6 +16,7 @@ Public API:
 
 from .tree import (
     get_tree_taxa,
+    tree_tip_families,
     build_synonym_map,
     build_taxonomy_tree,
     load_and_prune_tree,
@@ -34,6 +35,7 @@ from .mbgan import MBGAN
 
 __all__ = [
     "get_tree_taxa",
+    "tree_tip_families",
     "build_synonym_map",
     "build_taxonomy_tree",
     "load_and_prune_tree",

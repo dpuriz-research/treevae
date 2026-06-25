@@ -16,9 +16,9 @@ It combines two ideas:
 ## How it works
 
 ```
-rel. abundance ─(stool + taxa∈tree + prevalence≥15%)→ 125 taxa ─Multinomial(100k)→ counts
+rel. abundance ─(stool + taxa∈tree + prevalence≥15%)→ 130 taxa ─Multinomial(100k)→ counts
                                                                           │
-   MetaPhlAn3 tree → prune → strictly binary (124 interior nodes)        │
+   MetaPhlAn3 tree → prune → strictly binary (129 interior nodes)        │
                                                                           ▼
                        tree-ratio transform: ψ̂ = per-node log-odds   ◄────┘
                                    │
@@ -70,7 +70,7 @@ python experiments/generate_treevae.py --run outputs/treevae/default --mode vamp
 Scripts self-configure `sys.path`, so no `PYTHONPATH` prefix is needed.
 
 ## Data
-N≈20,784 stool samples from `curatedMetagenomicData`, **K=125 taxa** by default:
+N≈20,784 stool samples from `curatedMetagenomicData`, **K=130 taxa** by default:
 taxa are first restricted to those reachable in the MetaPhlAn3 tree (exact match or
 synonym-recovered rename), then the most common are kept via a prevalence threshold
 (`min_prevalence`, default 0.15 — change it in the config), across 85 study batches.

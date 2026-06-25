@@ -24,7 +24,7 @@ import matplotlib.pyplot as plt
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
-from treevae.logging_utils import setup_logging, log_context   # noqa: E402
+from treevae.logging_utils import setup_logging, log_context, stamp_fig, stamp_df   # noqa: E402
 TREE_C, FLAT_C = "#2ca02c", "#d62728"
 
 
@@ -63,7 +63,7 @@ def main():
             row[lab] = f"{v.mean():.4f}±{v.std():.4f}"
         rows.append(row)
     tab = pd.DataFrame(rows)
-    tab.to_csv(out / "summary_2x2.csv", index=False)
+    stamp_df(tab).to_csv(out / "summary_2x2.csv", index=False)
     print(tab.to_string(index=False))
 
     # ── factor effects (averaged win-rate across metrics, oriented by arrow) ─────
@@ -101,7 +101,7 @@ def main():
                loc="upper right", ncol=2)
     fig.suptitle("2×2: batch mode (fixed / random-effect) × likelihood (tree / tree-free) — "
                  "mean ± std over seeds", y=1.0, fontsize=13)
-    fig.tight_layout(); fig.savefig(out / "summary_2x2.png", dpi=130, bbox_inches="tight")
+    fig.tight_layout(); stamp_fig(fig); fig.savefig(out / "summary_2x2.png", dpi=130, bbox_inches="tight")
     print(f"\n[compare] wrote summary_2x2.csv and summary_2x2.png to {out}")
 
 

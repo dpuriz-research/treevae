@@ -237,8 +237,18 @@ def load_and_preprocess(
     # ── Covariates ────────────────────────────────────────────────────────
     metadata = metadata.copy()
 
-    # s_n — label for counterfactual axis (default: disease, configurable via label_col)
-    metadata["sample_label"] = metadata[label_col].fillna("unknown").astype(str)
+    # s_n — label for counterfactual axis (default: disease, configurable via label_col).
+    # label_col None / "none" / "(unconditional)" (or an absent column) => a single
+    # label level, so the u->z module is the identity and generation is unconditional
+    # on s_n (the disease/target covariate is switched off).
+    if label_col in (None, "none", "None", "", "(none)", "(unconditional)"):
+        metadata["sample_label"] = "__all__"
+    elif label_col not in metadata.columns:
+        print(f"label_col {label_col!r} not in metadata — generating unconditionally "
+              "(single label level, u->z module is identity)")
+        metadata["sample_label"] = "__all__"
+    else:
+        metadata["sample_label"] = metadata[label_col].fillna("unknown").astype(str)
     metadata["sample_idx"]   = pd.Categorical(metadata["sample_label"]).codes
 
     # b_n — the FiLM conditioning covariate (MrVI's target covariate s_n).

@@ -43,7 +43,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 from treevae import load_bundle                              # noqa: E402
 from treevae.loader import build_model                       # noqa: E402
-from treevae.logging_utils import setup_logging, log_context # noqa: E402
+from treevae.logging_utils import setup_logging, log_context, stamp_fig, stamp_df # noqa: E402
 
 import matplotlib
 matplotlib.use("Agg")
@@ -59,6 +59,7 @@ except Exception:                                            # pragma: no cover
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--run", required=True)
+    ap.add_argument("--out-dir", default=None, help="output dir (default <run>/uz_penalty)")
     ap.add_argument("--ref", type=int, default=2000,
                     help="reference population size (real-cell u's pushed through uz)")
     ap.add_argument("--top", type=int, default=25,
@@ -118,8 +119,9 @@ def main():
                          eps_std=float(eps_norm[i].std())))
     pen = pd.DataFrame(rows).sort_values("eps_mean", ascending=False).reset_index(drop=True)
 
-    out = run / "uz_penalty"; out.mkdir(exist_ok=True)
-    pen.to_csv(out / "uz_penalty.csv", index=False)
+    out = Path(args.out_dir) if args.out_dir else run / "uz_penalty"
+    out.mkdir(parents=True, exist_ok=True)
+    stamp_df(pen).to_csv(out / "uz_penalty.csv", index=False)
 
     # realised per-sample ||eps|| using each sample's OWN label (for panel b)
     top_labels = [s for s, _ in sorted(lab_count.items(), key=lambda kv: -kv[1])][:args.top]
@@ -151,7 +153,7 @@ def main():
         order = np.arange(T)
     Do = D[np.ix_(order, order)]
     names_o = [top_names[i] for i in order]
-    pd.DataFrame(D, index=top_names, columns=top_names).to_csv(
+    stamp_df(pd.DataFrame(D, index=top_names, columns=top_names)).to_csv(
         out / "uz_counterfactual_dist.csv")
 
     # ── collapse diagnostics: is the s_n signal actually used? ─────────────────
@@ -183,9 +185,9 @@ def main():
     log.info(f"  mean disease×disease counterfactual = {sep:.3f}  "
              f"(separation/effect = {sep_ratio:.3f})")
     log.info(f"  VERDICT: s_n signal is {verdict}")
-    pd.DataFrame([dict(mean_u=mean_u, mean_eps=mean_eps, between_label=between,
+    stamp_df(pd.DataFrame([dict(mean_u=mean_u, mean_eps=mean_eps, between_label=between,
                        counterfactual_sep=sep, sep_ratio=sep_ratio,
-                       between_ratio=btw_ratio, verdict=verdict)]).to_csv(
+                       between_ratio=btw_ratio, verdict=verdict)])).to_csv(
         out / "uz_collapse_check.csv", index=False)
 
     # ── figure ────────────────────────────────────────────────────────────────
@@ -227,7 +229,7 @@ def main():
                  f"(uz_type={uz_type}, ref={len(ref_idx)} cells)  |  "
                  f"s_n signal: {verdict}  (sep/effect={sep_ratio:.3f})", fontsize=13)
     fig.tight_layout(rect=[0, 0, 1, 0.95])
-    fig.savefig(out / "uz_penalty.png", dpi=120); plt.close(fig)
+    stamp_fig(fig); fig.savefig(out / "uz_penalty.png", dpi=120); plt.close(fig)
 
     log.info("top diseases by u→z penalty:\n" +
              pen.head(10)[["disease", "n", "eps_mean", "eps_std"]].to_string(index=False))

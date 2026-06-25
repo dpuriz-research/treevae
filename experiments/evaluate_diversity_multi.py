@@ -31,7 +31,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
 from treevae import load_bundle, build_model   # noqa: E402
-from treevae.logging_utils import setup_logging, log_context   # noqa: E402
+from treevae.logging_utils import setup_logging, log_context, stamp_fig, stamp_df   # noqa: E402
 
 import matplotlib
 matplotlib.use("Agg")
@@ -119,7 +119,7 @@ def main():
             row[f"bc_real_gen_{mt}"] = bray_curtis(rp[ri], gp[gi]).mean()
         beta_rows.append(row)
 
-    bdf = pd.DataFrame(beta_rows); bdf.to_csv(out / "diversity_multi.csv", index=False)
+    bdf = pd.DataFrame(beta_rows); stamp_df(bdf).to_csv(out / "diversity_multi.csv", index=False)
 
     # ── FIG 1: alpha by batch — grouped bars (median ± IQR) ─────────────────────
     metrics = ["richness", "shannon", "simpson"]
@@ -138,7 +138,7 @@ def main():
         ax.set_ylabel(m); ax.set_title(f"{m} by batch (median ± IQR)")
     axes[0].legend(ncol=nser, fontsize=8, loc="upper right")
     fig.suptitle("Alpha diversity by batch — real vs generators", y=1.0, fontsize=14)
-    fig.tight_layout(); fig.savefig(out / "alpha_by_batch_multi.png", dpi=130, bbox_inches="tight")
+    fig.tight_layout(); stamp_fig(fig); fig.savefig(out / "alpha_by_batch_multi.png", dpi=130, bbox_inches="tight")
 
     # ── FIG 2: beta by batch — real–real reference vs real–gen per model ────────
     gen_series = list(models.keys())
@@ -153,7 +153,7 @@ def main():
     ax.set_ylabel("mean Bray–Curtis")
     ax.set_title("Beta diversity by batch — real–gen close to real–real ⇒ good match")
     ax.legend(ncol=nb, fontsize=8)
-    fig.tight_layout(); fig.savefig(out / "beta_by_batch_multi.png", dpi=130, bbox_inches="tight")
+    fig.tight_layout(); stamp_fig(fig); fig.savefig(out / "beta_by_batch_multi.png", dpi=130, bbox_inches="tight")
 
     print("\n=== per-batch mean Bray–Curtis (real–real vs real–gen) ===")
     print(bdf.round(3).to_string(index=False))

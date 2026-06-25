@@ -47,7 +47,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 from treevae import load_bundle                              # noqa: E402
 from treevae.loader import build_model                       # noqa: E402
-from treevae.logging_utils import setup_logging, log_context # noqa: E402
+from treevae.logging_utils import setup_logging, log_context, stamp_fig, stamp_df # noqa: E402
 
 import matplotlib
 matplotlib.use("Agg")
@@ -113,6 +113,7 @@ def sil(X, labels):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--run", required=True, help="run dir with best_model.pt + config")
+    ap.add_argument("--out-dir", default=None, help="output dir (default <run>/ibd_eval)")
     ap.add_argument("--cap", type=int, default=2500,
                     help="max samples for O(n^2) Bray-Curtis/PCoA (subsampled, stratified)")
     ap.add_argument("--top-taxa", type=int, default=25, help="differential taxa to report")
@@ -139,15 +140,15 @@ def main():
     ibd_studies = sorted(md.loc[is_ibd, "study_name"].unique().tolist())
     in_cohort = md["study_name"].isin(ibd_studies).values
 
-    out = run / "ibd_eval"
-    out.mkdir(exist_ok=True)
+    out = Path(args.out_dir) if args.out_dir else run / "ibd_eval"
+    out.mkdir(parents=True, exist_ok=True)
 
     coh = md.loc[in_cohort, ["study_name", "disease"]].copy()
     coh["is_ibd"] = is_ibd[in_cohort]
     cohort_tbl = (coh.groupby("study_name")["is_ibd"]
                   .agg(ibd="sum", total="count")
                   .assign(non_ibd=lambda d: d.total - d.ibd))
-    cohort_tbl.to_csv(out / "ibd_cohort.csv")
+    stamp_df(cohort_tbl).to_csv(out / "ibd_cohort.csv")
     print(f"\nIBD-containing studies ({len(ibd_studies)}); IBD by inclusion match "
           f"on `disease`.contains('IBD'):")
     print(cohort_tbl)
@@ -168,7 +169,7 @@ def main():
     alpha["study"] = study_c
     alpha_summary = (alpha.groupby("is_ibd")[["richness", "shannon"]]
                      .agg(["mean", "median", "std", "count"]))
-    alpha.to_csv(out / "ibd_alpha.csv", index=False)
+    stamp_df(alpha).to_csv(out / "ibd_alpha.csv", index=False)
 
     # alpha figure: pooled box + per-study Shannon
     fig, axes = plt.subplots(1, 3, figsize=(15, 4.5))
@@ -196,7 +197,7 @@ def main():
     ax.set_title("Shannon by study (blue=non-IBD, red=IBD)", fontsize=10)
     fig.suptitle("IBD vs non-IBD — alpha diversity", fontsize=12)
     fig.tight_layout()
-    fig.savefig(out / "ibd_alpha.png", dpi=120); plt.close(fig)
+    stamp_fig(fig); fig.savefig(out / "ibd_alpha.png", dpi=120); plt.close(fig)
 
     # Bray-Curtis PCoA on real proportions (stratified subsample for O(n^2))
     rng = np.random.default_rng(args.seed)
@@ -222,7 +223,7 @@ def main():
     bc_sil_disease = sil(co, ys); bc_sil_study = sil(co, study_c[sub])
     fig.suptitle(f"Real composition  |  disease silhouette={bc_sil_disease:.3f}  "
                  f"study silhouette={bc_sil_study:.3f}", fontsize=11)
-    fig.tight_layout(); fig.savefig(out / "ibd_beta.png", dpi=120); plt.close(fig)
+    fig.tight_layout(); stamp_fig(fig); fig.savefig(out / "ibd_beta.png", dpi=120); plt.close(fig)
 
     # differential taxa (Mann-Whitney on proportions): pooled + within-study mean
     rows = []
@@ -249,7 +250,7 @@ def main():
     diff = pd.DataFrame(rows)
     diff["abs_lfc"] = diff["log2fc_pooled"].abs()
     diff = diff.sort_values("mwu_p").reset_index(drop=True)
-    diff.to_csv(out / "ibd_diff_taxa.csv", index=False)
+    stamp_df(diff).to_csv(out / "ibd_diff_taxa.csv", index=False)
 
     # ═══════════════════════════ 2. LATENT-u SEPARATION ══════════════════════
     with torch.no_grad():
@@ -279,7 +280,7 @@ def main():
     u_sil_disease = sil(cou, ys); u_sil_study = sil(cou, study_c[usub])
     fig.suptitle(f"Debatched latent u  |  disease silhouette={u_sil_disease:.3f}  "
                  f"study silhouette={u_sil_study:.3f} (low=studies mixed)", fontsize=11)
-    fig.tight_layout(); fig.savefig(out / "ibd_latent.png", dpi=120); plt.close(fig)
+    fig.tight_layout(); stamp_fig(fig); fig.savefig(out / "ibd_latent.png", dpi=120); plt.close(fig)
 
     # AUC predicting IBD from u: pooled + within-study
     auc_pooled = logit_auc(u, y, seed=args.seed)
@@ -295,7 +296,7 @@ def main():
                                sil_study_u=np.nan, sil_disease_bray=np.nan,
                                sil_study_bray=np.nan))
     scores = pd.DataFrame(score_rows)
-    scores.to_csv(out / "ibd_latent_scores.csv", index=False)
+    stamp_df(scores).to_csv(out / "ibd_latent_scores.csv", index=False)
 
     # ── summary ───────────────────────────────────────────────────────────────
     print("\n=== alpha diversity (pooled) ===")

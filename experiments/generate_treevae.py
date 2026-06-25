@@ -25,7 +25,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
 from treevae import load_bundle, TreeRatioVAE   # noqa: E402
-from treevae.logging_utils import setup_logging, log_context   # noqa: E402
+from treevae.logging_utils import setup_logging, log_context, stamp_fig, stamp_df   # noqa: E402
 
 import matplotlib
 matplotlib.use("Agg")
@@ -104,7 +104,10 @@ def main():
         n_labels=ckpt.get("n_labels", bundle.get("n_labels", 1)),
         uz_type=ckpt.get("uz_type", cfg.get("uz_type", "film")),
         zu_prior_scale=cfg.get("zu_prior_scale", 0.0),
-        learn_zu_prior_scale=cfg.get("learn_zu_prior_scale", False)).to(device)
+        learn_zu_prior_scale=cfg.get("learn_zu_prior_scale", False),
+        kl_z_weight=cfg.get("kl_z_weight", 1.0),
+        psi_explicit_effects=cfg.get("psi_explicit_effects", False),
+        psi_noise_rank=cfg.get("psi_noise_rank", 8)).to(device)
     model.load_state_dict(ckpt["state_dict"])
     model.eval()
 
@@ -147,9 +150,9 @@ def main():
         ax.legend(fontsize=7)
 
     fig.tight_layout()
-    fig.savefig(out_dir / "pcoa_real_vs_gen.png", dpi=130)
+    stamp_fig(fig); fig.savefig(out_dir / "pcoa_real_vs_gen.png", dpi=130)
     df = pd.DataFrame(rows)
-    df.to_csv(out_dir / "batch_eval.csv", index=False)
+    stamp_df(df).to_csv(out_dir / "batch_eval.csv", index=False)
     print(df.to_string(index=False))
     print(f"\n[treevae] mean MMD²(CLR)={df.mmd2_clr.mean():.4f}  "
           f"mean BC(real,gen)={df.bc_real_gen.mean():.3f}  "

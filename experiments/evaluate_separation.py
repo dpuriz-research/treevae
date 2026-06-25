@@ -35,7 +35,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
 from treevae import load_bundle, build_model   # noqa: E402
-from treevae.logging_utils import setup_logging, log_context   # noqa: E402
+from treevae.logging_utils import setup_logging, log_context, stamp_fig, stamp_df   # noqa: E402
 
 from sklearn.cross_decomposition import PLSRegression
 from sklearn.linear_model import LogisticRegression
@@ -170,7 +170,7 @@ def main():
         ax[1].set_xlabel(f"out-of-fold P({args.positive})"); ax[1].set_title(f"CV score (AUPRC={auprc:.2f})")
     sc = "within-study " if (args.within_study and not multiclass) else ""
     fig.suptitle(f"Supervised separation of samples — {title} {sc}(real)", y=1.02, fontsize=13)
-    fig.tight_layout(); fig.savefig(out / "separation_real.png", dpi=130, bbox_inches="tight")
+    fig.tight_layout(); stamp_fig(fig); fig.savefig(out / "separation_real.png", dpi=130, bbox_inches="tight")
 
     rows = [dict(target=title, model="real_CV", auroc=round(float(auroc), 4),
                  syn_recovered=np.nan)]
@@ -204,9 +204,9 @@ def main():
         ax2.set_xlabel("PLS-DA 1"); ax2.set_yticks([])
         ax2.set_title(f"{NICE.get(mt, mt)}\nsyn recovered: {recovered:.2f}", fontsize=9)
     fig.suptitle(f"Do generators reproduce the {title} separation? (synthetic ✕)", y=1.03, fontsize=12)
-    fig.tight_layout(); fig.savefig(out / "separation_synthetic.png", dpi=130, bbox_inches="tight")
+    fig.tight_layout(); stamp_fig(fig); fig.savefig(out / "separation_synthetic.png", dpi=130, bbox_inches="tight")
 
-    pd.DataFrame(rows).to_csv(out / "separation_metrics.csv", index=False)
+    stamp_df(pd.DataFrame(rows)).to_csv(out / "separation_metrics.csv", index=False)
     print(pd.DataFrame(rows).to_string(index=False))
     print(f"[sep] wrote separation_real.png, separation_synthetic.png, separation_metrics.csv to {out}")
 

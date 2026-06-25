@@ -28,7 +28,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
 from treevae import load_bundle, TreeRatioVAE, FlatVAE, TreeDMVAE, FlatDMVAE   # noqa: E402
-from treevae.logging_utils import setup_logging, log_context, Timer            # noqa: E402
+from treevae.logging_utils import setup_logging, log_context, Timer, stamp_fig, stamp_df            # noqa: E402
 
 
 def plot_history(hist, out_path, title):
@@ -76,6 +76,8 @@ def plot_history(hist, out_path, title):
         axs[2].plot(h.epoch, h.val_kl_re, color="#9467bd", lw=1.2, label="kl_re")
     if "val_kl_z" in h.columns and h.val_kl_z.abs().max() > 0:
         axs[2].plot(h.epoch, h.val_kl_z, color="#d62728", lw=1.2, label="kl_z (eps prior)")
+    if "val_kl_eps" in h.columns and h.val_kl_eps.abs().max() > 0:
+        axs[2].plot(h.epoch, h.val_kl_eps, color="#17becf", lw=1.2, label="kl_eps (psi residual)")
     scale = float(h.val_kl.max()) / max(float(h.beta.max()), 1e-9)
     axs[2].plot(h.epoch, h.beta * scale, color="#888", ls=":", lw=1, label="β (scaled)")
     axs[2].axvline(best_ep, color=BE, ls=":", lw=1.2)
@@ -99,7 +101,7 @@ def plot_history(hist, out_path, title):
                         xy=(0.97, 0.97), xycoords="axes fraction", ha="right", va="top",
                         fontsize=8, bbox=dict(boxstyle="round", fc="w", alpha=.7))
     fig.suptitle(title, fontsize=13); fig.tight_layout(rect=[0, 0, 1, 0.96])
-    fig.savefig(out_path, dpi=120); plt.close(fig)
+    stamp_fig(fig); fig.savefig(out_path, dpi=120); plt.close(fig)
 
 
 def parse_args():
@@ -120,6 +122,10 @@ def parse_args():
                    help="override cfg['learn_zu_prior_scale']: learn pz_scale "
                         "empirical-Bayes style (mrvi default False — opt-in only; "
                         "can let eps and the prior collapse to 0 together)")
+    p.add_argument("--kl-z-weight", type=float, default=None,
+                   help="override cfg['kl_z_weight']: extra multiplier on kl_z on top "
+                        "of beta (default 1.0); >1 strengthens the z/u penalty so eps "
+                        "reaches its equilibrium with fewer epochs")
     p.add_argument("--epochs", type=int, default=None, help="override config")
     p.add_argument("--subsample", type=int, default=None,
                    help="train on a random N-sample subset (smoke test)")
@@ -141,6 +147,8 @@ def main():
         cfg["zu_prior_scale"] = args.zu_prior_scale
     if args.learn_zu_prior_scale is not None:
         cfg["learn_zu_prior_scale"] = args.learn_zu_prior_scale
+    if args.kl_z_weight is not None:
+        cfg["kl_z_weight"] = args.kl_z_weight
     if args.epochs is not None:
         cfg["epochs"] = args.epochs
     if args.out_dir is not None:
@@ -184,11 +192,15 @@ def main():
                   n_labels=bundle.get("n_labels", 1),
                   uz_type=cfg.get("uz_type", "film"),
                   zu_prior_scale=cfg.get("zu_prior_scale", 0.0),
-                  learn_zu_prior_scale=cfg.get("learn_zu_prior_scale", False))
+                  learn_zu_prior_scale=cfg.get("learn_zu_prior_scale", False),
+                  kl_z_weight=cfg.get("kl_z_weight", 1.0))
     if model_type in tree_cls:
         model = tree_cls[model_type](
             n_nodes=bundle["n_nodes"], left_mask=bundle["left_mask"],
-            parent_mask=bundle["parent_mask"], **common).to(device)
+            parent_mask=bundle["parent_mask"],
+            psi_explicit_effects=cfg.get("psi_explicit_effects", False),
+            psi_noise_rank=cfg.get("psi_noise_rank", 8),
+            **common).to(device)
     elif model_type in flat_cls:
         model = flat_cls[model_type](**common).to(device)
     else:
@@ -197,7 +209,8 @@ def main():
     n_params = sum(p.numel() for p in model.parameters())
     log.info(f"model: {model_type}  batch_mode={cfg.get('batch_mode','fixed')} (b_n/{cfg.get('batch_col','study_name')})  "
              f"uz_type={cfg.get('uz_type','film')} (s_n/{cfg.get('label_col','disease')})  "
-             f"params={n_params:,}  latent_dim={cfg['latent_dim']}  hidden={cfg['hidden']}")
+             f"params={n_params:,}  latent_dim={cfg['latent_dim']}  hidden={cfg['hidden']}  "
+             f"psi_explicit_effects={cfg.get('psi_explicit_effects', False)}")
 
     opt   = torch.optim.Adam(model.parameters(), lr=cfg["lr"])
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(
@@ -206,7 +219,8 @@ def main():
     def run_epoch(dl, train: bool, beta: float):
         model.train(train)
         tot = {"loss": 0.0, "recon": 0.0, "recon_abund": 0.0, "recon_pres": 0.0,
-               "kl": 0.0, "kl_re": 0.0, "kl_z": 0.0, "zu_penalty": 0.0, "zu_prior": 0.0}
+               "kl": 0.0, "kl_re": 0.0, "kl_z": 0.0, "kl_eps": 0.0,
+               "zu_penalty": 0.0, "zu_prior": 0.0}
         n   = 0
         for counts, _props, b, s in dl:
             counts, b, s = counts.to(device), b.to(device), s.to(device)
@@ -218,7 +232,9 @@ def main():
                 opt.step()
             bs = counts.shape[0]
             for k in tot:
-                tot[k] += float(diag[k]) * bs
+                # DM models (dm_tree/dm_flat) omit the z/u-penalty diagnostics
+                # (kl_z, zu_penalty, zu_prior); default missing keys to 0.
+                tot[k] += float(diag.get(k, 0.0)) * bs
             n += bs
         return {k: v / n for k, v in tot.items()}
 
@@ -267,7 +283,7 @@ def main():
     torch.save({"left_mask": bundle["left_mask"], "parent_mask": bundle["parent_mask"],
                 "node_order": bundle["node_order"], "taxa": bundle["taxa"]},
                out_dir / "tree_artifacts.pt")
-    pd.DataFrame(hist).to_csv(out_dir / "training_history.csv", index=False)
+    stamp_df(pd.DataFrame(hist)).to_csv(out_dir / "training_history.csv", index=False)
     plot_history(hist, out_dir / "training_curve.png",
                  f"{model_type} ({cfg.get('batch_mode','fixed')}/{cfg.get('uz_type','film')}) "
                  f"— best val {best_val:.0f} @ ep{best_epoch}, {len(hist)} epochs")

@@ -29,7 +29,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
 from treevae import load_bundle, TreeRatioVAE   # noqa: E402
-from treevae.logging_utils import setup_logging, log_context   # noqa: E402
+from treevae.logging_utils import setup_logging, log_context, stamp_fig, stamp_df   # noqa: E402
 
 import matplotlib
 matplotlib.use("Agg")
@@ -94,7 +94,10 @@ def main():
         n_labels=ckpt.get("n_labels", bundle.get("n_labels", 1)),
         uz_type=ckpt.get("uz_type", cfg.get("uz_type", "film")),
         zu_prior_scale=cfg.get("zu_prior_scale", 0.0),
-        learn_zu_prior_scale=cfg.get("learn_zu_prior_scale", False)).to(device)
+        learn_zu_prior_scale=cfg.get("learn_zu_prior_scale", False),
+        kl_z_weight=cfg.get("kl_z_weight", 1.0),
+        psi_explicit_effects=cfg.get("psi_explicit_effects", False),
+        psi_noise_rank=cfg.get("psi_noise_rank", 8)).to(device)
     model.load_state_dict(ckpt["state_dict"]); model.eval()
 
     K = bundle["K"]
@@ -123,7 +126,7 @@ def main():
             prevalence_pearson=float(np.corrcoef(pv, prev_real)[0, 1]),
         ))
     summ = pd.DataFrame(rows)
-    summ.to_csv(out_dir / "sparsity_summary.csv", index=False)
+    stamp_df(summ).to_csv(out_dir / "sparsity_summary.csv", index=False)
     print(summ.round(4).to_string(index=False))
 
     # ── Fig 1: per-taxon prevalence (scatter + sorted spectrum) ─────────────────
@@ -138,7 +141,7 @@ def main():
         ax[1].plot(np.sort(prev(c))[::-1], color=cols[name], lw=2, label=name)
     ax[1].set_xlabel("taxon rank"); ax[1].set_ylabel("prevalence")
     ax[1].set_title("Prevalence spectrum (core → rare)"); ax[1].legend(fontsize=8)
-    fig.tight_layout(); fig.savefig(out_dir / "sparsity_prevalence.png", dpi=130, bbox_inches="tight")
+    fig.tight_layout(); stamp_fig(fig); fig.savefig(out_dir / "sparsity_prevalence.png", dpi=130, bbox_inches="tight")
 
     # ── Fig 2: per-sample richness distribution + zero fraction ─────────────────
     fig, ax = plt.subplots(1, 2, figsize=(12, 5))
@@ -154,7 +157,7 @@ def main():
     ax[1].set_ylabel("fraction of zero entries"); ax[1].set_title("Overall sparsity (zero fraction)")
     for i, z in enumerate(summ["zero_fraction"]):
         ax[1].annotate(f"{z:.2f}", (i, z + 0.01), ha="center", fontsize=9)
-    fig.tight_layout(); fig.savefig(out_dir / "sparsity_richness.png", dpi=130, bbox_inches="tight")
+    fig.tight_layout(); stamp_fig(fig); fig.savefig(out_dir / "sparsity_richness.png", dpi=130, bbox_inches="tight")
 
     print(f"\n[treevae] wrote sparsity_summary.csv, sparsity_prevalence.png, "
           f"sparsity_richness.png to {out_dir}")

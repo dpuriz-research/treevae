@@ -55,6 +55,31 @@ archive/
 *.pkl
 *.joblib
 
+# Secrets / credentials (never commit)
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+secrets.*
+credentials*.json
+.netrc
+id_rsa*
+.streamlit/secrets.toml
+
+# Python tooling caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.nox/
+*.cover
+
 # Temporary files
 *.tmp
 *.log

@@ -93,12 +93,63 @@ def _epithet(key: str) -> str:
     return toks[-1] if toks else ""
 
 
-def build_synonym_map(tree_keys: list, data_taxa: list) -> dict:
+# Gendered terminal morphemes of Latin species epithets.  An *adjectival* epithet
+# changes its ending to agree with the grammatical gender of its genus, so the
+# same species reads e.g. 'clostridioforme' under a neuter genus and
+# 'clostridioformis' under a masc./fem. one.  Stripping the ending to a common
+# stem lets such renames match.  Two-char endings are tried before one-char ones;
+# genitive endings (-ii / -i, "named after person X") are deliberately NOT here
+# because they do not vary with gender.
+_GENDER_SUFFIXES = ("us", "um", "is", "os", "on", "er", "a", "e")
+
+
+def _gender_stem(epithet: str) -> str:
+    """Canonical stem of an epithet, with any gendered terminal morpheme removed.
+
+    ``clostridioforme``/``clostridioformis`` → ``clostridioform``;
+    ``odontolyticus``/``odontolytica`` → ``odontolytic``.  Only strips when the
+    surviving stem is ≥4 chars, so short names are left intact.
+    """
+    for suf in _GENDER_SUFFIXES:
+        if epithet.endswith(suf) and len(epithet) - len(suf) >= 4:
+            return epithet[:-len(suf)]
+    return epithet
+
+
+def _is_binomial(key: str) -> bool:
+    """True for a proper 'Genus species' name, False for MAG/unnamed clusters.
+
+    Excludes metagenome-assembled pseudo-species ('… sp. CAG:241',
+    'Firmicutes bacterium CAG:83', '… sp.') which have no binomial epithet and
+    therefore cannot correspond to a named MetaPhlAn3 tip.
+    """
+    n = _norm_species(key)
+    toks = n.split()
+    if len(toks) < 2:
+        return False
+    if "cag:" in n or " sp." in key.lower() or n.endswith(" sp"):
+        return False
+    return toks[1] not in ("bacterium", "sp.", "sp", "oral", "endosymbiont")
+
+
+def build_synonym_map(tree_keys: list, data_taxa: list,
+                      tree_family: Optional[dict] = None,
+                      data_family: Optional[dict] = None) -> dict:
     """
     Map tree-tip dataset keys (old names) → current data keys for renamed species.
 
     Returns {old_tree_key: data_key}.  Only data taxa with no exact tree match are
     considered, and only unambiguous (1:1) matches are kept.
+
+    If ``tree_family`` ({tree_key: family}) and ``data_family`` ({data_key:
+    family}) are both supplied, a third stage recovers genus *reclassifications*
+    whose epithet stayed the same up to a Latin gender ending (e.g.
+    ``Lactobacillus plantarum`` → ``Lactiplantibacillus plantarum``,
+    ``Clostridium clostridioforme`` → ``Enterocloster clostridioformis``).  That
+    stage is **family-guarded**: a match is accepted only when the data taxon and
+    the candidate tip share a family and are 1:1 within (gender-stem, family).
+    The family constraint is essential — a shared epithet alone is coincidence
+    (``Staphylococcus aureus`` vs ``Agromyces aureus``), not synonymy.
     """
     tree_set, data_set = set(tree_keys), set(data_taxa)
     unmatched = [t for t in data_taxa if t not in tree_set]
@@ -137,8 +188,37 @@ def build_synonym_map(tree_keys: list, data_taxa: list) -> dict:
             syn[cands[0]] = dk
             used.add(cands[0])
 
+    n_stage12 = len(syn)
+
+    # 3) family-guarded, gender-aware reclassification match (optional).
+    #    Keyed on (gender-stem, family); 1:1 within that key on both sides.  This
+    #    recovers renames stage 2 rejects because the epithet is shared across
+    #    several genera (disambiguated by family) and/or its gender ending changed.
+    if tree_family and data_family:
+        recovered = set(syn.values())
+        still = [d for d in unmatched
+                 if d not in recovered and _is_binomial(d) and data_family.get(d)]
+        free = [tk for tk in tree_keys if tk not in data_set and tk not in used]
+
+        tree_gf: dict = defaultdict(list)
+        for tk in free:
+            tree_gf[(_gender_stem(_epithet(tk)), tree_family.get(tk, ""))].append(tk)
+        data_gf: dict = defaultdict(list)
+        for d in still:
+            data_gf[(_gender_stem(_epithet(d)), data_family[d])].append(d)
+
+        for d in sorted(still):
+            gkey = (_gender_stem(_epithet(d)), data_family[d])
+            if len(data_gf.get(gkey, [])) != 1:
+                continue
+            cands = [tk for tk in tree_gf.get(gkey, []) if tk not in used]
+            if len(cands) == 1:
+                syn[cands[0]] = d
+                used.add(cands[0])
+
     log.info(f"Synonym map: recovered {len(syn)} renamed taxa "
-             f"({len(unmatched)} had no exact tree match).")
+             f"(stages 1–2: {n_stage12}; family-guarded stage 3: "
+             f"{len(syn) - n_stage12}; {len(unmatched)} had no exact tree match).")
     return syn
 
 
@@ -330,6 +410,26 @@ def get_tree_taxa(nwk_path: str, synonyms: Optional[dict] = None) -> list:
             keys.append(syn.get(key, key))
     log.info(f"Tree contains {len(keys)} species-level tips.")
     return keys
+
+
+def tree_tip_families(nwk_path) -> dict:
+    """Return {dataset_key: family} for every species tip in a MetaPhlAn3 tree.
+
+    The family is parsed from the tip's lineage (``…|f__Family|…``).  Used by
+    ``build_synonym_map``'s family-guarded stage to disambiguate genus renames.
+    Returns ``{}`` for trees without lineage-encoded tips.
+    """
+    tree = ete3.Tree(str(nwk_path), format=1)
+    fam: dict = {}
+    for leaf in tree.get_leaves():
+        key = _tip_to_dataset_key(leaf.name)
+        if key is None or "|" not in leaf.name:
+            continue
+        for part in leaf.name.split("|"):
+            if part.startswith("f__"):
+                fam[key] = part[3:].replace("_", " ")
+                break
+    return fam
 
 
 # ── Taxonomy binary tree (from taxonomy.parquet) ─────────────────────────────

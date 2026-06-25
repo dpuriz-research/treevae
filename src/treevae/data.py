@@ -22,11 +22,23 @@ from torch.utils.data import Dataset
 from dataset import load_and_preprocess
 from .tree import (
     get_tree_taxa,
+    tree_tip_families,
     build_synonym_map,
     load_and_prune_tree,
     build_transform_matrices,
     sample_counts,
 )
+
+
+def _load_data_families(data_dir) -> dict:
+    """{taxon_id: family} from taxonomy.parquet, for the family-guarded synonym
+    stage.  Returns {} if the file is absent (e.g. non-cMD data sources)."""
+    p = Path(data_dir) / "taxonomy.parquet"
+    if not p.exists():
+        return {}
+    tx = pd.read_parquet(p, columns=["taxon_id", "family"])
+    return {r.taxon_id: (r.family if isinstance(r.family, str) else "")
+            for r in tx.itertuples()}
 
 
 def _parquet_columns(path) -> list:
@@ -101,7 +113,11 @@ def build_dataset(
         Path(data_dir) / "relative_abundance.parquet")
         if c.startswith("species:")]
     tree_taxa = get_tree_taxa(tree_path)                       # old tip names
-    synonyms  = build_synonym_map(tree_taxa, data_cols)        # {old: current}
+    synonyms  = build_synonym_map(                             # {old: current}
+        tree_taxa, data_cols,
+        tree_family=tree_tip_families(tree_path),
+        data_family=_load_data_families(data_dir),
+    )
     reachable = (set(data_cols) & set(tree_taxa)) | set(synonyms.values())
     print(f"[treevae] tree-reachable taxa: {len(reachable)} "
           f"(exact {len(set(data_cols) & set(tree_taxa))} + "

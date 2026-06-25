@@ -42,7 +42,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 from treevae import load_bundle                              # noqa: E402
 from treevae.loader import build_model                       # noqa: E402
-from treevae.logging_utils import setup_logging, log_context # noqa: E402
+from treevae.logging_utils import setup_logging, log_context, stamp_fig, stamp_df # noqa: E402
 
 import matplotlib
 matplotlib.use("Agg")
@@ -72,6 +72,7 @@ def batch_silhouette(X, labels, seed=0, cap=4000):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--run", required=True)
+    ap.add_argument("--out-dir", default=None, help="output dir (default <run>/latent_uz)")
     ap.add_argument("--top-batches", type=int, default=10,
                     help="number of largest study batches to colour")
     ap.add_argument("--cap-per-batch", type=int, default=300,
@@ -145,7 +146,8 @@ def main():
     ]
     sil = pd.DataFrame(sil_rows)
 
-    out = run / "latent_uz"; out.mkdir(exist_ok=True)
+    out = Path(args.out_dir) if args.out_dir else run / "latent_uz"
+    out.mkdir(parents=True, exist_ok=True)
 
     # ── figure: rows u/z, cols real/gen ───────────────────────────────────────
     cmap = plt.get_cmap("tab20")
@@ -178,9 +180,9 @@ def main():
                  "(encoder is batch-free → low silhouette = batch removed from latent)",
                  fontsize=13)
     fig.tight_layout(rect=[0, 0, 0.86, 0.96])
-    fig.savefig(out / "latent_uz.png", dpi=120); plt.close(fig)
+    stamp_fig(fig); fig.savefig(out / "latent_uz.png", dpi=120); plt.close(fig)
 
-    sil.to_csv(out / "latent_uz_silhouette.csv", index=False)
+    stamp_df(sil).to_csv(out / "latent_uz_silhouette.csv", index=False)
     print("\n=== batch silhouette (lower = better mixing) ===")
     print(sil.to_string(index=False))
     print(f"\nwrote {out/'latent_uz.png'} and silhouette csv")

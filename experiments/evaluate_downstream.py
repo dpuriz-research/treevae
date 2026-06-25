@@ -36,7 +36,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
 from treevae import load_bundle, build_model   # noqa: E402
-from treevae.logging_utils import setup_logging, log_context   # noqa: E402
+from treevae.logging_utils import setup_logging, log_context, stamp_fig, stamp_df   # noqa: E402
 
 from sklearn.linear_model import LogisticRegression
 from sklearn.ensemble import RandomForestClassifier, HistGradientBoostingClassifier
@@ -167,11 +167,11 @@ def main():
         print(f"[downstream] repeat {rep+1}/{args.repeats} done")
 
     raw = pd.DataFrame(rows)
-    raw.to_csv(out / "downstream_raw.csv", index=False)
+    stamp_df(raw).to_csv(out / "downstream_raw.csv", index=False)
     summ = (raw.groupby(["classifier", "condition"])["auprc"]
             .agg(["mean", "std"]).reset_index())
     summ["label"] = summ["condition"].map(lambda c: NICE.get(c, c) if c != "none" else "no-aug")
-    summ.to_csv(out / "downstream_summary.csv", index=False)
+    stamp_df(summ).to_csv(out / "downstream_summary.csv", index=False)
 
     # wide table: classifier × condition
     piv = summ.pivot(index="classifier", columns="condition", values="mean")
@@ -203,7 +203,7 @@ def main():
     ax.set_ylabel("AUPRC"); ax.legend(ncol=len(conditions), fontsize=8)
     ax.set_title(f"Downstream augmentation utility — {args.positive} vs {args.negative} "
                  f"(AUPRC, β={args.beta}, {args.folds}×{args.repeats} CV)")
-    fig.tight_layout(); fig.savefig(out / "downstream_auprc.png", dpi=130, bbox_inches="tight")
+    fig.tight_layout(); stamp_fig(fig); fig.savefig(out / "downstream_auprc.png", dpi=130, bbox_inches="tight")
     print(f"\n[downstream] wrote downstream_raw.csv, downstream_summary.csv, "
           f"downstream_auprc.png to {out}")
 

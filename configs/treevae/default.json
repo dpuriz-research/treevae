@@ -25,6 +25,9 @@
   "zu_prior_scale": 0.0,
   "learn_zu_prior_scale": false,
 
+  "_comment_kl_z_weight": "extra multiplier on kl_z on top of beta (model.elbo: loss = recon + beta*(kl_u+kl_re) + beta*kl_z_weight*kl_z). Raised from the implicit 1.0 to make the z/u penalty itself reach a local minimum (zu_penalty plateau) within the early-stopping window on val_loss, instead of asymptoting over hundreds of epochs past it -- see outputs/treevae/zu_longrun_diagnostic for the weight=1.0 decay shape.",
+  "kl_z_weight": 5.0,
+
   "latent_dim": 16,
   "hidden": 128,
   "n_layers": 2,
@@ -33,7 +36,7 @@
   "batch_size": 256,
   "lr": 2e-3,
   "val_frac": 0.15,
-  "patience": 40,
+  "patience": 60,
   "kl_warmup": 20,
   "beta": 1.0,
 
