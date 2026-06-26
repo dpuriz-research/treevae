@@ -15,6 +15,20 @@ two ways to condition on study/sequencing batch:
     is BATCH-FREE, so the latent (called u here) is debatched — batch variation
     is explained away by r_b.  Setting r_b=0 yields batch-corrected outputs.
 
+Encoder conditioning is chosen INDEPENDENTLY of batch_mode by ``enc_cond``:
+
+  enc_cond="batch"  (default, legacy)
+    The encoder reads b_n (FiLM in fixed mode; batch-free MLP in random_effect).
+    Reproduces every pre-existing checkpoint.
+
+  enc_cond="label"  (MrVI-faithful)
+    The encoder FiLM-conditions on the TARGET covariate s_n and NEVER on the
+    nuisance batch b_n — so u is batch-free by construction and batch enters
+    only the decoder + gate.  This mirrors MrVI's _EncoderXU, whose q(u|x,s)
+    conditions on the sample (ConditionalNormalization) but not on batch; batch
+    is a decoder-only nuisance.  Combine with either batch_mode (fixed FiLM or
+    pooled r_b) for the decoder-side batch representation.
+
 Common to both:
   feature  ψ̂ = empirical_psi(counts)                          (B, n_nodes)
   decoder  p(ψ | u, batch)                                    (B, n_nodes)
@@ -101,6 +115,29 @@ class _MLPStack(nn.Module):
 
     def forward(self, x):
         h = self.act(self.norm(self.proj(x)))
+        return h + self.mlp(h)
+
+
+class _LabelFiLMStack(nn.Module):
+    """Linear → FiLM(label index s_n) → GELU → MLP residual.  BATCH-FREE encoder.
+
+    The MrVI-faithful encoder conditioning (``enc_cond="label"``): the posterior
+    q(u | x, s_n) reads the TARGET covariate s_n so u can be disentangled from it
+    — mirroring MrVI's _EncoderXU, which FiLMs (ConditionalNormalization) on the
+    sample — while NEVER seeing the nuisance batch b_n.  Batch is therefore kept
+    out of the latent by construction; it enters only the decoder + gate.  When
+    n_labels==1 this degrades to a plain (label-agnostic) batch-free transform.
+    """
+
+    def __init__(self, d_in, d_hidden, n_labels, n_layers=1):
+        super().__init__()
+        self.proj = nn.Linear(d_in, d_hidden)
+        self.film = ConditionalNormalization(d_hidden, max(n_labels, 1))
+        self.act  = nn.GELU()
+        self.mlp  = MLP(d_hidden, d_hidden, n_hidden=d_hidden, n_layers=n_layers)
+
+    def forward(self, x, s):
+        h = self.act(self.film(self.proj(x), s))
         return h + self.mlp(h)
 
 
@@ -279,6 +316,7 @@ class TreeRatioVAE(nn.Module):
         re_dim:      int = 16,          # random-effect dimension (random_effect mode)
         n_labels:    int = 1,           # disease/target covariate labels (1 = unconditional)
         uz_type:     str = "film",      # s_n (u→z) conditioner: film|linear|mlp|attention|xattn1|mhattn
+        enc_cond:    str = "batch",     # encoder conditioning: "batch" (legacy) | "label" (MrVI-faithful: FiLM on s_n, never b_n)
         zu_prior_scale:       float = 0.0,   # log-scale of the FIXED eps prior (mrvi default)
         learn_zu_prior_scale: bool  = False, # opt-in empirical-Bayes; see uz_z_and_penalty
         kl_z_weight: float = 1.0,       # extra multiplier on kl_z, on top of beta (see elbo)
@@ -289,25 +327,38 @@ class TreeRatioVAE(nn.Module):
     ):
         super().__init__()
         assert batch_mode in ("fixed", "random_effect")
+        assert enc_cond in ("batch", "label")
         self.n_nodes     = n_nodes
         self.K           = K
         self.n_batches   = n_batches
         self.latent_dim  = latent_dim
         self.count_depth = count_depth
         self.batch_mode  = batch_mode
+        self.enc_cond    = enc_cond
         self.n_labels    = n_labels
         self.kl_z_weight = kl_z_weight
 
         self.register_buffer("left_mask",   left_mask.float())
         self.register_buffer("parent_mask", parent_mask.float())
 
+        # decoder (+ random-effect): selected by batch_mode (UNCHANGED).
         if batch_mode == "fixed":
-            self.enc  = _FiLMStack(n_nodes, hidden, n_batches, n_layers)
             self.dec  = _FiLMStack(latent_dim, hidden, n_batches, n_layers)
-        else:  # random_effect: batch-free encoder, RE-FiLM decoder
+        else:  # random_effect: RE-FiLM decoder driven by r_b
             self.re   = _BatchRandomEffect(n_batches, re_dim)
-            self.enc  = _MLPStack(n_nodes, hidden, n_layers)
             self.dec  = _FiLMVecStack(latent_dim, hidden, re_dim, n_layers)
+        # encoder: enc_cond selects the encoder's conditioning covariate.
+        #   "label"  (MrVI-faithful) — FiLM on s_n (target), NEVER b_n, so u is
+        #            batch-free by construction (batch enters only dec/gate),
+        #            mirroring MrVI's _EncoderXU (sample-conditioned, batch-free).
+        #   "batch"  (legacy default) — fixed→FiLM on b_n; random_effect→batch-free
+        #            MLP. Reproduces every pre-existing checkpoint exactly.
+        if enc_cond == "label":
+            self.enc  = _LabelFiLMStack(n_nodes, hidden, n_labels, n_layers)
+        elif batch_mode == "fixed":
+            self.enc  = _FiLMStack(n_nodes, hidden, n_batches, n_layers)
+        else:
+            self.enc  = _MLPStack(n_nodes, hidden, n_layers)
 
         # u→z: disease/target covariate effect (MrVI-style; identity when n_labels<=1)
         self.uz_type = uz_type
@@ -359,12 +410,18 @@ class TreeRatioVAE(nn.Module):
         return z_base + eps
 
     # ── inference (u is the latent; "debatched" in random_effect mode) ─────────
-    def _enc_hidden(self, counts, b):
+    def _enc_hidden(self, counts, b, s=None):
         psi_hat = empirical_psi(counts, self.left_mask, self.parent_mask)
-        return self.enc(psi_hat) if self.batch_mode == "random_effect" else self.enc(psi_hat, b)
+        if self.enc_cond == "label":
+            if s is None:                                  # reference label fallback
+                s = torch.zeros(counts.shape[0], dtype=torch.long, device=counts.device)
+            return self.enc(psi_hat, s)
+        if self.batch_mode == "random_effect":
+            return self.enc(psi_hat)
+        return self.enc(psi_hat, b)
 
-    def encode(self, counts, b):
-        h = self._enc_hidden(counts, b)
+    def encode(self, counts, b, s=None):
+        h = self._enc_hidden(counts, b, s)
         return self.enc_mu(h), self.enc_logvar(h)
 
     @staticmethod
@@ -404,7 +461,7 @@ class TreeRatioVAE(nn.Module):
 
     # ── ELBO ───────────────────────────────────────────────────────────────────
     def elbo(self, counts, b, s=None, beta: float = 1.0, n_train: int = None):
-        h = self._enc_hidden(counts, b)
+        h = self._enc_hidden(counts, b, s)
         mu, logvar = self.enc_mu(h), self.enc_logvar(h)
         u = self.reparam(mu, logvar)
         # MrVI u→z: z=z_base+eps, with eps-prior penalty kl_z (added to the ELBO)
@@ -477,13 +534,17 @@ class TreeRatioVAE(nn.Module):
     # ── generation ─────────────────────────────────────────────────────────────
     @torch.no_grad()
     def generate(self, batch_id, n, mode="prior", vamp_counts=None, vamp_b=None,
-                 return_counts=False, depth=None, apply_gate=True, re_mode="mean",
-                 label_id=None, psi_noise=True):
+                 vamp_s=None, return_counts=False, depth=None, apply_gate=True,
+                 re_mode="mean", label_id=None, psi_noise=True):
         """Generate ``n`` samples conditioned on ``batch_id`` (prior or VAMP z).
 
         label_id: int or None. When set and the model has a disease uz module,
             applies the u→z disease conditioning for the given label index.
             Pass None for unconditional generation.
+        vamp_s: optional per-sample label tensor aligned with vamp_counts. When
+            the encoder is label-conditioned (enc_cond="label"), the VAMP seed is
+            encoded with each reference sample's true s_n; None falls back to the
+            reference label (0).  Ignored for enc_cond="batch".
         In random_effect mode the batch enters via r_b; ``re_mode`` selects its
         value ("mean" = posterior mean for that batch, "sample", or "zero" =
         debatched).  Ignored in fixed mode.
@@ -497,7 +558,9 @@ class TreeRatioVAE(nn.Module):
         if mode == "vamp":
             assert vamp_counts is not None and vamp_b is not None
             idx = torch.randint(0, vamp_counts.shape[0], (n,), device=device)
-            mu, logvar = self.encode(vamp_counts[idx].to(device), vamp_b[idx].to(device))
+            s_enc = vamp_s[idx].to(device) if vamp_s is not None else None
+            mu, logvar = self.encode(vamp_counts[idx].to(device),
+                                     vamp_b[idx].to(device), s_enc)
             u = self.reparam(mu, logvar)
         elif mode == "prior":
             u = torch.randn(n, self.latent_dim, device=device)
@@ -516,9 +579,9 @@ class TreeRatioVAE(nn.Module):
 
     # ── debatched reconstruction + latent (for debatched evaluation) ───────────
     @torch.no_grad()
-    def encode_u(self, counts, b):
+    def encode_u(self, counts, b, s=None):
         """Posterior-mean latent u (debatched representation in random_effect mode)."""
-        mu, _ = self.encode(counts, b)
+        mu, _ = self.encode(counts, b, s)
         return mu
 
     @torch.no_grad()
@@ -530,7 +593,7 @@ class TreeRatioVAE(nn.Module):
         re_mode="zero" gives the batch-corrected (debatched) composition; "mean"
         keeps the sample's own batch effect.
         """
-        h = self._enc_hidden(counts, b)
+        h = self._enc_hidden(counts, b, s)
         u = self.enc_mu(h)
         z = self._apply_uz(u, s)
         eps = None
@@ -560,22 +623,30 @@ class FlatVAE(nn.Module):
     def __init__(self, K, n_batches, latent_dim=16, hidden=128, n_layers=2,
                  count_depth=100_000, batch_mode="fixed", re_dim=16, n_labels=1,
                  uz_type="film", zu_prior_scale=0.0, learn_zu_prior_scale=False,
-                 kl_z_weight=1.0):
+                 kl_z_weight=1.0, enc_cond="batch"):
         super().__init__()
         assert batch_mode in ("fixed", "random_effect")
+        assert enc_cond in ("batch", "label")
         self.K, self.n_batches = K, n_batches
         self.latent_dim, self.count_depth, self.batch_mode = latent_dim, count_depth, batch_mode
+        self.enc_cond = enc_cond
         self.n_labels = n_labels
         self.uz_type = uz_type
         self.kl_z_weight = kl_z_weight
 
+        # decoder (+ random-effect): selected by batch_mode (UNCHANGED)
         if batch_mode == "fixed":
-            self.enc  = _FiLMStack(K, hidden, n_batches, n_layers)
             self.dec  = _FiLMStack(latent_dim, hidden, n_batches, n_layers)
         else:
             self.re   = _BatchRandomEffect(n_batches, re_dim)
-            self.enc  = _MLPStack(K, hidden, n_layers)
             self.dec  = _FiLMVecStack(latent_dim, hidden, re_dim, n_layers)
+        # encoder: enc_cond="label" → FiLM on s_n (batch-free); else legacy
+        if enc_cond == "label":
+            self.enc  = _LabelFiLMStack(K, hidden, n_labels, n_layers)
+        elif batch_mode == "fixed":
+            self.enc  = _FiLMStack(K, hidden, n_batches, n_layers)
+        else:
+            self.enc  = _MLPStack(K, hidden, n_layers)
 
         self.uz = make_uz(uz_type, L=latent_dim, n_samples=n_labels,
                           L_u=latent_dim) if n_labels > 1 else None
@@ -602,9 +673,16 @@ class FlatVAE(nn.Module):
         logp = torch.log(p.clamp_min(eps))
         return logp - logp.mean(-1, keepdim=True)
 
-    def encode(self, counts, b):
+    def encode(self, counts, b, s=None):
         feat = self._clr(counts)
-        h = self.enc(feat) if self.batch_mode == "random_effect" else self.enc(feat, b)
+        if self.enc_cond == "label":
+            if s is None:
+                s = torch.zeros(counts.shape[0], dtype=torch.long, device=counts.device)
+            h = self.enc(feat, s)
+        elif self.batch_mode == "random_effect":
+            h = self.enc(feat)
+        else:
+            h = self.enc(feat, b)
         return self.enc_mu(h), self.enc_logvar(h)
 
     @staticmethod
@@ -630,7 +708,7 @@ class FlatVAE(nn.Module):
         return z_base + eps
 
     def elbo(self, counts, b, s=None, beta=1.0, n_train=None):
-        mu, logvar = self.encode(counts, b)
+        mu, logvar = self.encode(counts, b, s)
         u = self.reparam(mu, logvar)
         z, kl_z, zu_penalty = uz_z_and_penalty(self.uz, self.pz_scale, u, s)
         logits, gate_logits = self.decode(z, b, re_mode="sample")
@@ -674,14 +752,16 @@ class FlatVAE(nn.Module):
 
     @torch.no_grad()
     def generate(self, batch_id, n, mode="prior", vamp_counts=None, vamp_b=None,
-                 return_counts=False, depth=None, apply_gate=True, re_mode="mean",
-                 label_id=None):
+                 vamp_s=None, return_counts=False, depth=None, apply_gate=True,
+                 re_mode="mean", label_id=None):
         device = self.enc_mu.weight.device
         b_tgt  = torch.full((n,), int(batch_id), dtype=torch.long, device=device)
         if mode == "vamp":
             assert vamp_counts is not None and vamp_b is not None
             idx = torch.randint(0, vamp_counts.shape[0], (n,), device=device)
-            mu, logvar = self.encode(vamp_counts[idx].to(device), vamp_b[idx].to(device))
+            s_enc = vamp_s[idx].to(device) if vamp_s is not None else None
+            mu, logvar = self.encode(vamp_counts[idx].to(device),
+                                     vamp_b[idx].to(device), s_enc)
             u = self.reparam(mu, logvar)
         else:
             u = torch.randn(n, self.latent_dim, device=device)
@@ -694,5 +774,5 @@ class FlatVAE(nn.Module):
         return props
 
     @torch.no_grad()
-    def encode_u(self, counts, b):
-        return self.encode(counts, b)[0]
+    def encode_u(self, counts, b, s=None):
+        return self.encode(counts, b, s)[0]

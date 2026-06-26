@@ -57,6 +57,52 @@ def numeric_columns(meta: pd.DataFrame, min_frac: float = 0.5,
     return out
 
 
+# batch-ranking criteria shared by every "pick batches" control in the dashboard
+# (model_comparison_controls + the real-ordination batch multiselect).
+BATCH_SORTS = {"Batch size": "size",
+               "Non-healthy count": "non_healthy",
+               "Non-healthy fraction": "non_healthy_frac"}
+
+
+def is_non_healthy(disease_series: pd.Series) -> pd.Series:
+    """Boolean Series: True where the (possibly multi-label) disease/condition
+    value is anything other than exactly 'healthy' (case-insensitive)."""
+    return ~(disease_series.astype("string").fillna("unknown")
+             .str.strip().str.lower().eq("healthy"))
+
+
+def rank_batches(meta: pd.DataFrame, batch_col: str, disease_col: str | None,
+                 sort_by: str = "size") -> pd.Series:
+    """Per-batch score for ``sort_by``, sorted descending (index = batch value).
+
+    'non_healthy' / 'non_healthy_frac' need a disease column and fall back to
+    'size' when ``disease_col`` is None (e.g. HMC has no per-sample disease info).
+    """
+    cnt = meta[batch_col].astype(str).value_counts()
+    if sort_by == "size" or disease_col is None:
+        return cnt.sort_values(ascending=False)
+    nh = (is_non_healthy(meta[disease_col])
+          .groupby(meta[batch_col].astype(str)).sum().reindex(cnt.index).fillna(0))
+    score = (nh / cnt) if sort_by == "non_healthy_frac" else nh
+    return score.sort_values(ascending=False)
+
+
+def grouped_category_order(values, sep: str = ";") -> list[str]:
+    """Category order for (possibly multi-label) string values that groups
+    combos next to the single-label entries they share a component with.
+
+    Plotly's default legend/axis order is first-appearance in the data, which
+    scatters e.g. 'IGT' away from 'IGT;MS' and 'CAD;T2D' away from 'HF;CAD;T2D'.
+    Sort key = the value's sorted, lower-cased component tuple, so combos sharing
+    a token land adjacent to it. Degenerates to plain alphabetical for ordinary
+    (single-token) categorical columns, so it's safe to apply everywhere.
+    """
+    uniq = pd.unique(pd.Series(values).astype(str))
+    def key(v: str):
+        return tuple(sorted(t.strip().lower() for t in v.split(sep) if t.strip()))
+    return sorted(uniq, key=key)
+
+
 def multilabel_onehot(series: pd.Series, sep: str = ";") -> pd.DataFrame:
     """One-hot encode a (possibly multi-label) categorical column.
 

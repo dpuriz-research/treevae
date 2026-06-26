@@ -140,12 +140,13 @@ def debatched_section(model, bundle, out_dir, batches, cap, rng, device):
     sel       = np.concatenate(sel)
     counts    = counts_all[sel]
     bt        = torch.as_tensor(b_all[sel], dtype=torch.long, device=device)
+    st        = bundle["dataset"].s_n[sel].to(device)   # labels for enc_cond="label"
     study_lab = np.array([str(idx2study.get(int(x), x)) for x in b_all[sel]])
     dis_lab   = disease[sel] if disease is not None else None
 
-    u                  = model.encode_u(counts.to(device), bt).cpu().numpy()
+    u                  = model.encode_u(counts.to(device), bt, st).cpu().numpy()
     deb_props, deb_cnt = model.reconstruct(counts.to(device), bt, re_mode="zero",
-                                           return_counts=True)
+                                           return_counts=True, s=st)
     deb_props, deb_cnt = deb_props.cpu().numpy(), deb_cnt.cpu().numpy()
     real_props         = (counts / counts.sum(1, keepdim=True)).numpy()
 
@@ -333,6 +334,7 @@ def main():
         batch_mode=cfg.get("batch_mode", "fixed"), re_dim=cfg.get("re_dim", 16),
         n_labels=ckpt.get("n_labels", bundle.get("n_labels", 1)),
         uz_type=ckpt.get("uz_type", cfg.get("uz_type", "film")),
+        enc_cond=ckpt.get("enc_cond", cfg.get("enc_cond", "batch")),
         zu_prior_scale=cfg.get("zu_prior_scale", 0.0),
         learn_zu_prior_scale=cfg.get("learn_zu_prior_scale", False),
         kl_z_weight=cfg.get("kl_z_weight", 1.0),
@@ -375,7 +377,7 @@ def main():
         n = len(idx)
         _, gen_c = model.generate(int(bid), n, mode=args.mode,
                                   vamp_counts=counts_all, vamp_b=bundle["b_n"],
-                                  return_counts=True)
+                                  vamp_s=bundle["dataset"].s_n, return_counts=True)
         per_batch[bid] = (real_c, gen_c.cpu().numpy())
     print(f"[treevae] evaluating {len(batches)} batches "
           f"({', '.join(short(b) for b in batches)})")

@@ -115,6 +115,10 @@ def parse_args():
     p.add_argument("--uz-type",
                    choices=["film", "linear", "mlp", "attention", "xattn1", "mhattn"],
                    default=None, help="override cfg['uz_type']: s_n (label) conditioner")
+    p.add_argument("--enc-cond", choices=["batch", "label"], default=None,
+                   help="override cfg['enc_cond']: encoder conditioning. 'batch' "
+                        "(legacy) reads b_n; 'label' (MrVI-faithful) FiLMs on s_n "
+                        "and never b_n (u batch-free; batch enters only dec/gate)")
     p.add_argument("--zu-prior-scale", type=float, default=None,
                    help="override cfg['zu_prior_scale']: log-scale of the eps prior "
                         "N(0, exp(scale)) (mrvi default 0.0 i.e. std=1)")
@@ -143,6 +147,8 @@ def main():
         cfg["batch_mode"] = args.batch_mode
     if args.uz_type is not None:
         cfg["uz_type"] = args.uz_type
+    if args.enc_cond is not None:
+        cfg["enc_cond"] = args.enc_cond
     if args.zu_prior_scale is not None:
         cfg["zu_prior_scale"] = args.zu_prior_scale
     if args.learn_zu_prior_scale is not None:
@@ -194,15 +200,20 @@ def main():
                   zu_prior_scale=cfg.get("zu_prior_scale", 0.0),
                   learn_zu_prior_scale=cfg.get("learn_zu_prior_scale", False),
                   kl_z_weight=cfg.get("kl_z_weight", 1.0))
+    # enc_cond ("batch" legacy | "label" MrVI-faithful) only applies to the
+    # TreeRatioVAE/FlatVAE encoders, not their DM siblings (dm_tree/dm_flat).
+    enc_extra = {"enc_cond": cfg.get("enc_cond", "batch")}
     if model_type in tree_cls:
         model = tree_cls[model_type](
             n_nodes=bundle["n_nodes"], left_mask=bundle["left_mask"],
             parent_mask=bundle["parent_mask"],
             psi_explicit_effects=cfg.get("psi_explicit_effects", False),
             psi_noise_rank=cfg.get("psi_noise_rank", 8),
+            **(enc_extra if model_type == "tree" else {}),
             **common).to(device)
     elif model_type in flat_cls:
-        model = flat_cls[model_type](**common).to(device)
+        model = flat_cls[model_type](
+            **(enc_extra if model_type == "flat" else {}), **common).to(device)
     else:
         raise ValueError(f"cfg['model']={model_type!r} not in train_treevae "
                          "('tree'|'flat'|'dm_tree'|'dm_flat'); use train_mbgan.py for MB-GAN")
@@ -276,7 +287,8 @@ def main():
                      node_order=bundle["node_order"], n_nodes=bundle["n_nodes"],
                      K=bundle["K"], n_batches=bundle["n_batches"],
                      n_labels=bundle.get("n_labels", 1),
-                     uz_type=cfg.get("uz_type", "film"))
+                     uz_type=cfg.get("uz_type", "film"),
+                     enc_cond=cfg.get("enc_cond", "batch"))
     torch.save({"state_dict": model.state_dict(), **ckpt_meta}, out_dir / "model.pt")
     if best_state is not None:
         torch.save({"state_dict": best_state, **ckpt_meta}, out_dir / "best_model.pt")
@@ -294,9 +306,11 @@ def main():
     model.eval()
     full_dl = DataLoader(bundle["dataset"], batch_size=cfg["batch_size"])
     mus = []
+    enc_s = model_type in ("tree", "flat")     # DM encode() takes only (counts, b)
     with torch.no_grad():
-        for counts, _p, b, _s in full_dl:
-            mu, _ = model.encode(counts.to(device), b.to(device))
+        for counts, _p, b, s in full_dl:
+            mu, _ = (model.encode(counts.to(device), b.to(device), s.to(device))
+                     if enc_s else model.encode(counts.to(device), b.to(device)))
             mus.append(mu.cpu().numpy())
     z = np.concatenate(mus, 0)
     pd.DataFrame(z, columns=[f"z{i}" for i in range(z.shape[1])]).to_parquet(

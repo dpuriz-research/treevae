@@ -79,6 +79,15 @@ def find_model_runs(_outputs: str = str(OUTPUTS_DIR)) -> list[dict]:
     return out
 
 
+def run_source(ref_run: str) -> str:
+    """The 'source' (cfg['loader'], e.g. 'cmd'/'hmc') of a run path, for scoping
+    filter presets per data source. Falls back to 'cmd' if not found."""
+    for r in find_model_runs():
+        if r["path"] == ref_run:
+            return r["source"]
+    return "cmd"
+
+
 # ── bundle / model construction (heavy, cached as resources) ───────────────────
 @st.cache_resource(show_spinner="Building data + tree bundle from checkpoint…")
 def _bundle(ref_run: str):
@@ -105,17 +114,42 @@ def _model(run: str, ref_run: str):
 
 # ── batches ────────────────────────────────────────────────────────────────────
 @st.cache_data(show_spinner=False)
-def top_batches(ref_run: str, n: int) -> list[tuple[int, str, int]]:
-    """(batch_idx, batch_label, count) for the n largest batches of the cohort."""
+def batch_sort_options(ref_run: str) -> list[str]:
+    """BATCH_SORTS labels available for this cohort.
+
+    'Non-healthy *' needs a per-sample 'disease' column, absent for some
+    sources (e.g. HMC, where disease/condition is only known per-project).
+    """
+    from . import io
     _, bundle = _bundle(ref_run)
-    b = bundle["b_n"].numpy()
+    md = bundle["metadata"]
+    return list(io.BATCH_SORTS) if "disease" in md.columns else ["Batch size"]
+
+
+@st.cache_data(show_spinner=False)
+def top_batches(ref_run: str, n: int, sort_by: str = "size"
+                ) -> list[tuple[int, str, int]]:
+    """(batch_idx, batch_label, count) for the n batches ranked by ``sort_by``.
+
+    sort_by: 'size' (most samples, default) | 'non_healthy' (most non-healthy
+    samples) | 'non_healthy_frac' (highest non-healthy fraction) — the latter
+    two need a 'disease' column and silently fall back to 'size' without one.
+    """
+    from . import io
+    _, bundle = _bundle(ref_run)
     md = bundle["metadata"]
     idx2lab = (md.groupby("batch_idx")["batch_label"].first().to_dict()
                if "batch_label" in md.columns else {})
-    uniq, cnt = np.unique(b, return_counts=True)
-    order = np.argsort(cnt)[::-1][:n]
-    return [(int(uniq[i]), str(idx2lab.get(int(uniq[i]), uniq[i])), int(cnt[i]))
-            for i in order]
+    cnt = md.groupby("batch_idx").size()
+
+    if sort_by in ("non_healthy", "non_healthy_frac") and "disease" in md.columns:
+        nh = io.is_non_healthy(md["disease"]).groupby(md["batch_idx"]).sum()
+        score = (nh / cnt) if sort_by == "non_healthy_frac" else nh
+    else:
+        score = cnt
+
+    order = score.sort_values(ascending=False).index[:n]
+    return [(int(bi), str(idx2lab.get(int(bi), bi)), int(cnt[bi])) for bi in order]
 
 
 # ── cohort metadata + filtering (for the Real-vs-models filter UIs) ────────────

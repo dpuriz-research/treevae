@@ -103,6 +103,7 @@ def main():
         batch_mode=cfg.get("batch_mode", "fixed"), re_dim=cfg.get("re_dim", 16),
         n_labels=ckpt.get("n_labels", bundle.get("n_labels", 1)),
         uz_type=ckpt.get("uz_type", cfg.get("uz_type", "film")),
+        enc_cond=ckpt.get("enc_cond", cfg.get("enc_cond", "batch")),
         zu_prior_scale=cfg.get("zu_prior_scale", 0.0),
         learn_zu_prior_scale=cfg.get("learn_zu_prior_scale", False),
         kl_z_weight=cfg.get("kl_z_weight", 1.0),
@@ -115,6 +116,7 @@ def main():
     props   = ds.props.numpy()                 # (N, K) real relative abundances
     counts  = ds.counts                         # (N, K) for VAMP encoding
     b_n     = bundle["b_n"]
+    s_n     = ds.s_n                            # (N,) labels for label-conditioned encoder
 
     # pick the largest batches
     uniq, cnt = np.unique(b_n.numpy(), return_counts=True)
@@ -127,7 +129,7 @@ def main():
         real = props[mask]
         n_gen = min(args.n_per_batch, max(real.shape[0], 50))
         gp = model.generate(int(bid), n_gen, mode=args.mode,
-                            vamp_counts=counts, vamp_b=b_n).cpu().numpy()
+                            vamp_counts=counts, vamp_b=b_n, vamp_s=s_n).cpu().numpy()
 
         Xr, Xg = clr(real), clr(gp)
         mmd = rbf_mmd2(Xr, Xg)

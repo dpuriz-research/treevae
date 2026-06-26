@@ -41,12 +41,6 @@ def bray_curtis_matrix(P: np.ndarray) -> np.ndarray:
     return squareform(pdist(P, metric="braycurtis"))
 
 
-def euclidean_matrix(P: np.ndarray) -> np.ndarray:
-    """Dense Euclidean distance matrix on the raw proportions (N x N). O(N^2) mem."""
-    P = np.asarray(P, dtype=float)
-    return squareform(pdist(P, metric="euclidean"))
-
-
 def aitchison_matrix(P: np.ndarray, pseudo: float = 1e-6) -> np.ndarray:
     """Aitchison distance = Euclidean on the CLR-transformed proportions (N x N).
 
@@ -63,7 +57,6 @@ def aitchison_matrix(P: np.ndarray, pseudo: float = 1e-6) -> np.ndarray:
 # distance-metric registry used by the Beta-diversity tab.
 DISTANCES = {
     "Bray-Curtis": bray_curtis_matrix,
-    "Euclidean": euclidean_matrix,
     "Aitchison (CLR-Euclidean)": aitchison_matrix,
 }
 

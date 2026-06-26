@@ -21,7 +21,7 @@ import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
 
-from lib import diversity, io, jobs, models, runs, trees
+from lib import colors, diversity, filters, io, jobs, models, runs, trees
 from lib.paths import ROOT
 
 st.set_page_config(page_title="TreeRatioVAE EDA", layout="wide",
@@ -130,6 +130,41 @@ def model_filter_spec(ref: str, key: str, batch_ids=None) -> dict:
                 key=f"{key}_mfdis")
     return dict(filter_col=fcol, filter_vals=tuple(fvals),
                 filter_dis=tuple(sel_dis))
+
+
+def preset_controls(source: str, key: str, widget_keys: list[str]) -> None:
+    """Save / load / delete a named, on-disk filter preset for this page.
+
+    A preset snapshots the current value of every ``widget_keys`` entry in
+    ``st.session_state`` (whatever this page's filter + batch-selection widgets
+    use) and restores them verbatim on load. Presets are scoped to ``source``
+    (cmd/hmc have different filter columns/values, so they don't mix).
+
+    Must be called BEFORE the widgets in ``widget_keys`` are instantiated this
+    run, so a "Load" can seed their session_state in time for the rerun it
+    triggers to pick up (Streamlit only honours a widget's own ``value=``/
+    ``default=`` when no session_state entry yet exists for its key).
+    """
+    names = filters.list_presets(source)
+    with st.expander("💾 Saved filters", expanded=False):
+        c1, c2, c3 = st.columns([2, 1, 1])
+        pick = c1.selectbox("Load a saved filter", ["(none)"] + names,
+                            key=f"{key}_preset_pick")
+        if c2.button("Load", key=f"{key}_preset_load", disabled=pick == "(none)"):
+            for k, v in filters.load_preset(source, pick).items():
+                st.session_state[k] = v
+            st.rerun()
+        if c3.button("Delete", key=f"{key}_preset_del", disabled=pick == "(none)"):
+            filters.delete_preset(source, pick)
+            st.rerun()
+        nc1, nc2 = st.columns([3, 1])
+        new_name = nc1.text_input("Save current filters as", key=f"{key}_preset_name")
+        if nc2.button("Save", key=f"{key}_preset_save") and new_name.strip():
+            spec = {wk: st.session_state[wk] for wk in widget_keys
+                    if wk in st.session_state}
+            filters.save_preset(source, new_name.strip(), spec)
+            st.success(f"Saved **{new_name.strip()}** ({len(spec)} settings).")
+            st.rerun()
 
 
 def quant_columns(ds: dict, meta: pd.DataFrame) -> list[str]:
@@ -302,13 +337,20 @@ def model_comparison_controls(key: str):
                    "bundle takes ~30 s, then it's cached).")
         return None
 
-    c1, c2, c3 = st.columns(3)
+    ref = name2run[picked[0]]["path"]   # reference cohort = first picked model
+    sort_opts = models.batch_sort_options(ref)
+
+    c0, c1, c2, c3 = st.columns(4)
+    sort_lab = c0.selectbox("Sort batches by", sort_opts, key=f"{key}_sortby",
+                            help="Rank batches by size or (cMD only) how many "
+                                 "non-healthy samples they contain, then take "
+                                 "the top N below.")
     top_n = c1.slider("Top batches", 2, 16, 6, key=f"{key}_topn")
     cap = c2.slider("Cap / batch", 50, 600, 300, 50, key=f"{key}_cap")
     seed = c3.number_input("Seed", 0, 9999, 0, key=f"{key}_seed")
-    ref = name2run[picked[0]]["path"]   # reference cohort = first picked model
     return dict(ref=ref, runs=[(n, name2run[n]) for n in picked],
-                top_n=int(top_n), cap=int(cap), seed=int(seed))
+                top_n=int(top_n), sort_by=io.BATCH_SORTS[sort_lab],
+                cap=int(cap), seed=int(seed))
 
 
 # ── Section: Alpha diversity ──────────────────────────────────────────────────
@@ -349,8 +391,11 @@ def page_alpha():
         if not cfg:
             return
         batch_ids = tuple(b for b, _, _ in
-                          models.top_batches(cfg["ref"], cfg["top_n"]))
+                          models.top_batches(cfg["ref"], cfg["top_n"], cfg["sort_by"]))
         fkw = model_filter_spec(cfg["ref"], "alpha", batch_ids)
+        preset_controls(models.run_source(cfg["ref"]), "alpha", [
+            "alpha_sortby", "alpha_topn", "alpha_cap", "alpha_seed",
+            "alpha_mfcol", "alpha_mfvals", "alpha_mfdis"])
         metric = st.selectbox("Metric", ALPHA_METRICS, key="alpha_cmp_metric")
         try:
             real_c, _, _ = models.real_pooled(cfg["ref"], batch_ids, cfg["cap"],
@@ -366,15 +411,30 @@ def page_alpha():
             st.error(f"Generation failed: {e}")
             return
 
-        fig = go.Figure()
-        for i, (lab, vals) in enumerate(series.items()):
-            is_real = lab == "real"
-            fig.add_trace(go.Histogram(
-                x=vals, name=lab, histnorm="probability density",
-                opacity=0.55 if is_real else 0.45, nbinsx=40,
-                marker_color=models.REAL_COLOR if is_real else None))
-        fig.update_layout(barmode="overlay", title=f"{metric}: real vs generated",
-                          xaxis_title=metric, yaxis_title="density")
+        disp = st.radio("Display", ["Overlay (same plot)", "Separate plots"],
+                       horizontal=True, key="alpha_cmp_layout")
+        if disp.startswith("Overlay"):
+            fig = go.Figure()
+            for i, (lab, vals) in enumerate(series.items()):
+                is_real = lab == "real"
+                fig.add_trace(go.Histogram(
+                    x=vals, name=lab, histnorm="probability density",
+                    opacity=0.55 if is_real else 0.45, nbinsx=40,
+                    marker_color=models.REAL_COLOR if is_real else None))
+            fig.update_layout(barmode="overlay", title=f"{metric}: real vs generated",
+                              xaxis_title=metric, yaxis_title="density")
+        else:
+            from plotly.subplots import make_subplots
+            labels = list(series)
+            fig = make_subplots(rows=1, cols=len(labels), subplot_titles=labels,
+                                shared_yaxes=True)
+            for i, lab in enumerate(labels, start=1):
+                is_real = lab == "real"
+                fig.add_trace(go.Histogram(
+                    x=series[lab], histnorm="probability density", nbinsx=40,
+                    marker_color=models.REAL_COLOR if is_real else None,
+                    showlegend=False), row=1, col=i)
+            fig.update_layout(title=f"{metric}: real vs generated (separate)")
         st.plotly_chart(fig, use_container_width=True)
 
         # summary table: mean ± KS statistic vs real
@@ -445,8 +505,11 @@ def page_sparsity():
         if not cfg:
             return
         batch_ids = tuple(b for b, _, _ in
-                          models.top_batches(cfg["ref"], cfg["top_n"]))
+                          models.top_batches(cfg["ref"], cfg["top_n"], cfg["sort_by"]))
         fkw = model_filter_spec(cfg["ref"], "sparsity", batch_ids)
+        preset_controls(models.run_source(cfg["ref"]), "sparsity", [
+            "sparsity_sortby", "sparsity_topn", "sparsity_cap", "sparsity_seed",
+            "sparsity_mfcol", "sparsity_mfvals", "sparsity_mfdis"])
         gate_on = st.checkbox("Apply hurdle gate to generated samples", value=True,
                               key="sparsity_gate")
         try:
@@ -481,21 +544,50 @@ def page_sparsity():
                           yaxis_title="generated prevalence")
         st.plotly_chart(fig, use_container_width=True)
 
-        fig2 = go.Figure()
-        for name, C in sets.items():
-            fig2.add_scatter(y=np.sort(diversity.taxon_prevalence(C))[::-1],
-                             mode="lines", name=name)
-        fig2.update_layout(title="Prevalence spectrum (core → rare)",
-                           xaxis_title="taxon rank", yaxis_title="prevalence")
+        disp = st.radio("Display", ["Overlay (same plot)", "Separate plots"],
+                       horizontal=True, key="sparsity_cmp_layout")
+        prevs = {name: diversity.taxon_prevalence(C) for name, C in sets.items()}
+        if disp.startswith("Overlay"):
+            fig2 = go.Figure()
+            for name, pv in prevs.items():
+                fig2.add_scatter(y=np.sort(pv)[::-1], mode="lines", name=name)
+            fig2.update_layout(title="Prevalence spectrum (core → rare)",
+                               xaxis_title="taxon rank", yaxis_title="prevalence")
+        else:
+            from plotly.subplots import make_subplots
+            others = [n for n in prevs if n != "real"]
+            fig2 = make_subplots(rows=1, cols=max(len(others), 1),
+                                 subplot_titles=others, shared_yaxes=True)
+            for i, name in enumerate(others, start=1):
+                fig2.add_trace(go.Scatter(
+                    y=np.sort(prevs["real"])[::-1], mode="lines", name="real",
+                    line=dict(color=models.REAL_COLOR, dash="dash"),
+                    showlegend=(i == 1)), row=1, col=i)
+                fig2.add_trace(go.Scatter(
+                    y=np.sort(prevs[name])[::-1], mode="lines", name=name,
+                    showlegend=False), row=1, col=i)
+            fig2.update_layout(title="Prevalence spectrum (core → rare) — separate "
+                                     "(dashed = real)")
         st.plotly_chart(fig2, use_container_width=True)
 
-        fig3 = go.Figure()
-        for name, C in sets.items():
-            rich = (np.asarray(C) > 0).sum(1)
-            fig3.add_trace(go.Violin(y=rich, name=name, box_visible=True,
-                                     meanline_visible=True))
-        fig3.update_layout(title="Per-sample richness (#non-zero taxa)",
-                           yaxis_title="richness")
+        richness = {name: (np.asarray(C) > 0).sum(1) for name, C in sets.items()}
+        if disp.startswith("Overlay"):
+            fig3 = go.Figure()
+            for name, rich in richness.items():
+                fig3.add_trace(go.Violin(y=rich, name=name, box_visible=True,
+                                         meanline_visible=True))
+            fig3.update_layout(title="Per-sample richness (#non-zero taxa)",
+                               yaxis_title="richness")
+        else:
+            from plotly.subplots import make_subplots
+            labels = list(richness)
+            fig3 = make_subplots(rows=1, cols=len(labels), subplot_titles=labels,
+                                 shared_yaxes=True)
+            for i, name in enumerate(labels, start=1):
+                fig3.add_trace(go.Violin(y=richness[name], name=name,
+                                         box_visible=True, meanline_visible=True,
+                                         showlegend=False), row=1, col=i)
+            fig3.update_layout(title="Per-sample richness (#non-zero taxa) — separate")
         st.plotly_chart(fig3, use_container_width=True)
 
 
@@ -523,10 +615,21 @@ def _beta_real(metric: str):
     disease_col = ds.get("disease_col")
     oh_full = io.multilabel_onehot(meta[disease_col]) if disease_col else None
 
-    batches = meta[batch_col].astype(str).value_counts()
+    preset_controls(source, "beta_real", [
+        "beta_batch_sortby", "beta_batch_topn", "beta_batches",
+        "beta_filter_col", "beta_filter_vals", "beta_dis"])
+
+    sort_opts = list(io.BATCH_SORTS) if disease_col else ["Batch size"]
+    sc1, sc2 = st.columns(2)
+    sort_lab = sc1.selectbox("Sort batches by", sort_opts, key="beta_batch_sortby",
+                             help="Controls the order of the picker below and its "
+                                  "default top-N selection.")
+    default_n = sc2.slider("Default top N", 1, 16, 4, key="beta_batch_topn")
+    ranked = io.rank_batches(meta, batch_col, disease_col, io.BATCH_SORTS[sort_lab])
     chosen = st.multiselect(f"{batch_col}s (empty = all, capped)",
-                            batches.index.tolist(),
-                            default=batches.index[:4].tolist(), key="beta_batches")
+                            ranked.index.tolist(),
+                            default=ranked.index[:default_n].tolist(),
+                            key="beta_batches")
 
     with st.expander("More filters (metadata + disease one-hot)", expanded=False):
         fcol = st.selectbox("Filter by metadata column", ["(none)"] + ds["cat_cols"],
@@ -545,11 +648,17 @@ def _beta_real(metric: str):
     color_choices = [batch_col] + ds["cat_cols"]
     if disease_col:
         color_choices += ["disease (one-hot: highlight one)"]
-    color_by = st.selectbox("Colour by", color_choices, key="beta_color")
+    cb1, cb2 = st.columns([2, 1])
+    color_by = cb1.selectbox("Colour by", color_choices, key="beta_color")
     highlight = None
     if color_by.startswith("disease (one-hot"):
         highlight = st.selectbox("Highlight disease", list(oh_full.columns),
                                  key="beta_hl")
+    batch_hue = (color_by != batch_col and cb2.checkbox(
+        "Shade by batch", value=False, key="beta_batchhue",
+        help="Hue = batch, shade = the selected variable's value, so same-batch "
+             "points stay one colour family (e.g. shades of red) instead of the "
+             "plain discrete palette."))
 
     cc1, cc2 = st.columns(2)
     mode = cc1.radio("Layout", ["Combined (one ordination)",
@@ -580,11 +689,23 @@ def _beta_real(metric: str):
     else:
         color = meta[color_by].astype("string").fillna("NA").values
 
+    if batch_hue:
+        legend_col = f"{batch_col} · {color_by}"
+        plot_color, cmap, order = colors.batch_shade_colors(
+            meta[batch_col].astype(str).values, color)
+    else:
+        legend_col, plot_color, cmap = color_by, color, None
+        order = io.grouped_category_order(color)
+    scatter_kwargs = dict(category_orders={legend_col: order})
+    if cmap is not None:
+        scatter_kwargs["color_discrete_map"] = cmap
+
     if mode.startswith("Combined"):
         coords, frac = diversity.pcoa(_dist(props.values, metric))
         plot = pd.DataFrame({"PCo1": coords[:, 0], "PCo2": coords[:, 1],
-                             color_by: color})
-        fig = px.scatter(plot, x="PCo1", y="PCo2", color=color_by,
+                             legend_col: plot_color})
+        fig = px.scatter(plot, x="PCo1", y="PCo2", color=legend_col,
+                         **scatter_kwargs,
                          title=f"PCoA ({metric}) — {len(plot)} samples",
                          labels={"PCo1": f"PCo1 ({frac[0]*100:.1f}%)",
                                  "PCo2": f"PCo2 ({frac[1]*100:.1f}%)"})
@@ -600,12 +721,13 @@ def _beta_real(metric: str):
             coords, _ = diversity.pcoa(_dist(props.values[m], metric))
             frames.append(pd.DataFrame({"PCo1": coords[:, 0], "PCo2": coords[:, 1],
                                         "batch": bv,
-                                        color_by: np.asarray(color)[m]}))
+                                        legend_col: np.asarray(plot_color)[m]}))
         if not frames:
             st.warning("Each batch needs ≥3 samples for a panel.")
             return
         plot = pd.concat(frames, ignore_index=True)
-        fig = px.scatter(plot, x="PCo1", y="PCo2", color=color_by,
+        fig = px.scatter(plot, x="PCo1", y="PCo2", color=legend_col,
+                         **scatter_kwargs,
                          facet_col="batch", facet_col_wrap=3,
                          title=f"Per-batch PCoA ({metric})")
         fig.update_traces(marker=dict(size=5, opacity=0.75))
@@ -621,8 +743,11 @@ def _beta_models(metric: str):
     cfg = model_comparison_controls("beta")
     if not cfg:
         return
-    batch_ids = tuple(b for b, _, _ in models.top_batches(cfg["ref"], cfg["top_n"]))
+    batch_ids = tuple(b for b, _, _ in models.top_batches(cfg["ref"], cfg["top_n"], cfg["sort_by"]))
     fkw = model_filter_spec(cfg["ref"], "beta", batch_ids)
+    preset_controls(models.run_source(cfg["ref"]), "beta_models", [
+        "beta_sortby", "beta_topn", "beta_cap", "beta_seed",
+        "beta_mfcol", "beta_mfvals", "beta_mfdis"])
     md_all = models.cohort_metadata(cfg["ref"])
     cat_cols = [c for c in (io.CMD_CAT_COLS + io.HMC_CAT_COLS) if c in md_all.columns]
 
@@ -642,6 +767,12 @@ def _beta_models(metric: str):
     combined = layout.startswith("Combined")
     is_batch = colour_by == "batch"
     by_attr = colour_by not in ("real vs generated",)
+    split = st.checkbox(
+        "Show real and generated as separate panels (vs overlaid in one)",
+        value=False, key="beta_cmp_split",
+        help="Off = real + generated points share the same panel (current "
+             "behaviour). On = each gets its own panel, so dense overlapping "
+             "point clouds don't obscure each other.")
 
     rng = np.random.default_rng(cfg["seed"])
     REAL_MAX, GEN_MAX = (300, 200) if combined else (500, 500)   # bound O(N^2)/O(N^3)
@@ -706,13 +837,22 @@ def _beta_models(metric: str):
         df = {"PCo1": coords[:, 0], "PCo2": coords[:, 1], "source": source}
         if is_batch:                               # colour by batch, symbol by source
             df["batch"] = np.concatenate([real_lab] + [gb for _, _, gb in gens])
-            fig = px.scatter(df, x="PCo1", y="PCo2", color="batch", symbol="source",
+            fig = px.scatter(df, x="PCo1", y="PCo2", color="batch",
+                             symbol=None if split else "source",
+                             facet_col="source" if split else None,
+                             facet_col_wrap=3 if split else None,
+                             category_orders={"batch": io.grouped_category_order(df["batch"])},
                              title=f"PCoA ({metric}) — shared ordination, by batch")
         else:
             fig = px.scatter(df, x="PCo1", y="PCo2", color="source",
+                             facet_col="source" if split else None,
+                             facet_col_wrap=3 if split else None,
                              color_discrete_map={"real": models.REAL_COLOR},
+                             category_orders={"source": io.grouped_category_order(df["source"])},
                              title=f"PCoA ({metric}) — all models + real (shared)")
         fig.update_traces(marker=dict(size=5, opacity=0.5))
+        if split:
+            fig.update_yaxes(matches="y").update_xaxes(matches="x")
         st.plotly_chart(fig, use_container_width=True)
         nr = len(real_p)
         rr = D[:nr, :nr][np.triu_indices(nr, 1)].mean()
@@ -752,11 +892,19 @@ def _beta_models(metric: str):
     plot = pd.concat(frames, ignore_index=True)
     cmap = ({"generated": "#bbbbbb"} if (by_attr and not is_batch)
             else {"real": models.REAL_COLOR, "generated": "#d62728"})
-    fig = px.scatter(plot, x="PCo1", y="PCo2", color="colour",
-                     symbol="kind" if by_attr else None,
-                     facet_col="model", facet_col_wrap=3, color_discrete_map=cmap,
-                     title=f"PCoA ({metric}) — real vs generated"
-                           + (f" (coloured by {colour_by})" if by_attr else ""))
+    if split:
+        fig = px.scatter(plot, x="PCo1", y="PCo2", color="colour",
+                         category_orders={"colour": io.grouped_category_order(plot["colour"])},
+                         facet_col="kind", facet_row="model", color_discrete_map=cmap,
+                         title=f"PCoA ({metric}) — real vs generated, separate panels"
+                               + (f" (coloured by {colour_by})" if by_attr else ""))
+    else:
+        fig = px.scatter(plot, x="PCo1", y="PCo2", color="colour",
+                         symbol="kind" if by_attr else None,
+                         category_orders={"colour": io.grouped_category_order(plot["colour"])},
+                         facet_col="model", facet_col_wrap=3, color_discrete_map=cmap,
+                         title=f"PCoA ({metric}) — real vs generated"
+                               + (f" (coloured by {colour_by})" if by_attr else ""))
     fig.update_traces(marker=dict(size=5, opacity=0.6))
     fig.update_yaxes(matches=None).update_xaxes(matches=None)
     st.plotly_chart(fig, use_container_width=True)
