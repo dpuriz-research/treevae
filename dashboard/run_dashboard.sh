@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Launch the TreeRatioVAE EDA dashboard locally.
+# Launch cmd_eda locally.
 #   ./dashboard/run_dashboard.sh            # default port 8501
 #   PORT=8600 ./dashboard/run_dashboard.sh  # custom port
 set -euo pipefail

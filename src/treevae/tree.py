@@ -14,6 +14,8 @@ Handles:
   - Count sampling:      sample_counts (rel-abundance → integer counts, TaxaPLN)
 """
 
+from __future__ import annotations
+
 import logging
 import re
 from collections import deque, defaultdict
@@ -21,8 +23,13 @@ from pathlib import Path
 from typing import Optional
 
 import numpy as np
-import torch
-import torch.nn.functional as F
+
+try:
+    import torch
+    import torch.nn.functional as F
+except ImportError:  # tree parsing/rendering can run in model-free deployments
+    torch = None
+    F = None
 
 try:
     import sys as _sys
@@ -41,6 +48,14 @@ except ImportError:
     )
 
 log = logging.getLogger(__name__)
+
+
+def _require_torch() -> None:
+    if torch is None or F is None:
+        raise ImportError(
+            "torch is required for tree-ratio tensor utilities. "
+            "Install torch to train/evaluate models."
+        )
 
 
 # ── Name conversion ───────────────────────────────────────────────────────────
@@ -471,6 +486,19 @@ def load_taxonomy_tree(nwk_path: str, taxa_path: str) -> tuple:
 
 # ── Tree loading and pruning ──────────────────────────────────────────────────
 
+def _build_ds_key_to_tip(tree, synonyms: Optional[dict] = None) -> dict:
+    """{dataset_key: tip_name} for every species tip in an already-loaded tree,
+    with synonym reconciliation applied (renamed tips are keyed under their
+    current data name). Shared by load_and_prune_tree and build_rank_levels."""
+    syn: dict = synonyms or {}
+    out: dict = {}
+    for leaf in tree.get_leaves():
+        base = _tip_to_dataset_key(leaf.name)
+        if base is not None:
+            out[syn.get(base, base)] = leaf.name
+    return out
+
+
 def load_and_prune_tree(
     nwk_path: str,
     taxa_names: list,
@@ -496,13 +524,7 @@ def load_and_prune_tree(
     """
     syn  = synonyms or {}
     tree = ete3.Tree(str(nwk_path), format=1)
-
-    # Build mapping: dataset_key → tip_name (applying synonyms for renamed tips)
-    ds_key_to_tip: dict[str, str] = {}
-    for leaf in tree.get_leaves():
-        base = _tip_to_dataset_key(leaf.name)
-        if base is not None:
-            ds_key_to_tip[syn.get(base, base)] = leaf.name
+    ds_key_to_tip = _build_ds_key_to_tip(tree, syn)
 
     # Intersect requested taxa with tree tips (preserve order of taxa_names)
     matched = [t for t in taxa_names if t in ds_key_to_tip]
@@ -585,6 +607,7 @@ def build_transform_matrices(
                   parent_mask[i, j] = 1 iff leaf j is anywhere in the subtree of node i
     node_order  : list[str] of length n_nodes — interior node labels (BFS order)
     """
+    _require_torch()
     K = len(taxa_names)
     taxon_idx = {name: i for i, name in enumerate(taxa_names)}
 
@@ -645,13 +668,17 @@ def ltn_log_likelihood(
     parent_mask: torch.Tensor,  # (n_nodes, K)
 ) -> torch.Tensor:              # (B,)
     """
-    Binomial log-likelihood summed over all interior tree nodes.
+    Binomial log-likelihood averaged over active interior tree nodes.
 
-      log p(x | ψ) = Σ_A [ y_left(A)·log σ(ψ(A)) + y_right(A)·log σ(−ψ(A)) ]
+      log p(x | ψ) = |A_active|^{-1}
+          Σ_A [ y_left(A)·log σ(ψ(A)) + y_right(A)·log σ(−ψ(A)) ]
 
     Nodes where y_parent(A) = 0 (no counts in that subtree) contribute zero.
     The log C(n, k) combinatorial term is omitted — constant w.r.t. ψ.
+    The active-node normalization matches the project writeup's LTN objective and
+    keeps the tree likelihood on a comparable scale across taxon/tree sizes.
     """
+    _require_torch()
     y_left   = x_abs @ left_mask.t()           # (B, n_nodes)
     y_parent = x_abs @ parent_mask.t()         # (B, n_nodes)
     y_right  = y_parent - y_left
@@ -660,7 +687,8 @@ def ltn_log_likelihood(
 
     # Zero out silent nodes (no counts → no signal, avoid NaN from 0 * -inf)
     active = (y_parent > 0).float()
-    return (log_lik_nodes * active).sum(dim=-1)  # (B,)
+    denom = active.sum(dim=-1).clamp_min(1.0)
+    return (log_lik_nodes * active).sum(dim=-1) / denom  # (B,)
 
 
 # ── Inverse tree-ratio transform (generation) ─────────────────────────────────
@@ -679,6 +707,7 @@ def empirical_psi(
     The add-``smooth`` (Krichevsky–Trofimov style) keeps ψ̂ finite when a node's
     counts are all-left, all-right, or zero.  Used as the encoder input feature.
     """
+    _require_torch()
     y_left   = x_abs @ left_mask.t()                  # (B, n_nodes)
     y_parent = x_abs @ parent_mask.t()                # (B, n_nodes)
     theta    = (y_left + smooth) / (y_parent + 2.0 * smooth)
@@ -702,6 +731,7 @@ def tree_ratio_to_proportions(
     right-membership = parent_mask − left_mask.  The result is a proper simplex
     vector per row (sums to 1 by construction of the binary splits).
     """
+    _require_torch()
     right_mask = parent_mask - left_mask              # (n_nodes, K)
     log_sig     = F.logsigmoid(psi)                   # (B, n_nodes)
     log_sig_neg = F.logsigmoid(-psi)                  # (B, n_nodes)
@@ -722,6 +752,7 @@ def sample_counts(
     batched ops, memory-safe for large B (avoids torch.distributions.Multinomial
     which materialises ``depth`` categorical samples per row).
     """
+    _require_torch()
     p = proportions.clamp_min(0)
     p = p / p.sum(dim=-1, keepdim=True)
     B, K = p.shape
@@ -735,3 +766,216 @@ def sample_counts(
         remaining = remaining - c
     counts[:, K - 1] = remaining
     return counts
+
+
+# ── PLN-Tree rank-level structure & likelihood (TaxaPLN, arXiv 2507.03588) ─────
+#
+# Distinct from the LTN machinery above: instead of a single strictly-binary tree
+# of interior nodes, TaxaPLN organises taxa into taxonomic RANK levels (kingdom..
+# species), each parent's count split among a (possibly >2-way) group of children.
+# Reuses the SAME assets/metaphlan3_tree.nwk asset and taxon set as the LTN path,
+# but only needs each tip's pipe-delimited lineage string, not the pruned/binary
+# ete3 topology.
+
+_RANK_PREFIX = {
+    "kingdom": "k__", "phylum": "p__", "class": "c__", "order": "o__",
+    "family": "f__", "genus": "g__", "species": "s__",
+}
+
+
+def tip_lineage(tip_name: str) -> Optional[dict]:
+    """Full 7-rank lineage {rank_name: value} for a MetaPhlAn3 pipe-delimited tip
+    name, e.g. 'k__Bacteria|p__Firmicutes|...|s__Faecalibacterium_prausnitzii'.
+    Generalises tree_tip_families (which extracts only the 'f__' rank) to all 7.
+    Returns None if the tip isn't pipe-delimited or any rank is missing.
+    """
+    if "|" not in tip_name:
+        return None
+    parts = {p[:3]: p[3:].replace("_", " ") for p in tip_name.split("|") if len(p) > 3}
+    lineage = {rank: parts.get(prefix) for rank, prefix in _RANK_PREFIX.items()}
+    if any(v is None for v in lineage.values()):
+        return None
+    return lineage
+
+
+def build_rank_levels(
+    nwk_path: str,
+    taxa_names: list,
+    synonyms: Optional[dict] = None,
+    min_level: str = "phylum",
+) -> dict:
+    """
+    Build the taxonomic rank-level structure for TaxaPLN's hierarchical latent
+    Markov chain: levels l=0..L-1 from ``min_level`` down to species, each level's
+    nodes grouped under their level-(l-1) parent.
+
+    Unlike load_and_prune_tree (which prunes/binarises the ete3 topology for the
+    LTN binary tree-ratio transform), this only needs each tip's full
+    pipe-delimited MetaPhlAn3 lineage string — no pruning, no resolve_polytomy
+    (a bare ete3.Tree load is <1s vs. ~30s for the pruned/binarised tree).
+
+    Parameters
+    ----------
+    nwk_path   : path to the .nwk Newick file (same asset as load_and_prune_tree)
+    taxa_names : dataset column names, length K, SPECIES-level order — must match
+                 the counts/b_n column order used elsewhere (i.e. already filtered
+                 through load_and_prune_tree's matched-taxa list upstream)
+    synonyms   : optional {old_tree_key: data_key}, as returned by build_synonym_map
+    min_level  : coarsest rank kept as level 0 (drops ranks above it). Default
+                 "phylum" drops "kingdom", which is ~degenerate for a stool cohort
+                 (almost everything is Bacteria).
+
+    Returns
+    -------
+    dict with:
+      levels      : list[list] length L — level l's node identities (tuples of
+                    lineage values from min_level..rank_l). Level L-1 (species) is
+                    guaranteed to equal taxa_names order.
+      membership  : list[FloatTensor] length L — membership[l] is (K_l, K); 1 if
+                    leaf taxon j descends from level-l node i (generalises
+                    parent_mask's semantics from per-tree-node to per-rank-level).
+                    membership[L-1] is eye(K).
+      parent_idx  : list length L — parent_idx[0] is None (root has no parent);
+                    for l>=1, a LongTensor (K_l,) giving each level-l node's
+                    parent's index within level l-1.
+      K_per_level : list[int] length L
+      rank_names  : list[str] length L — canonical rank name per level
+    """
+    _require_torch()
+    ranks = list(_RANK_PREFIX.keys())
+    if min_level not in ranks:
+        raise ValueError(f"min_level must be one of {ranks}, got {min_level!r}")
+    active_ranks = ranks[ranks.index(min_level):]
+    L = len(active_ranks)
+
+    tree = ete3.Tree(str(nwk_path), format=1)
+    ds_key_to_tip = _build_ds_key_to_tip(tree, synonyms)
+
+    K = len(taxa_names)
+    paths = []  # length K; paths[j] = tuple of length L, taxon j's full path
+    for t in taxa_names:
+        tip = ds_key_to_tip.get(t)
+        if tip is None:
+            raise ValueError(
+                f"Taxon {t!r} not found in tree tips — build_rank_levels expects "
+                "taxa_names already filtered through load_and_prune_tree's "
+                "matched-taxa list.")
+        lineage = tip_lineage(tip)
+        if lineage is None:
+            raise ValueError(f"Tip {tip!r} (taxon {t!r}) has no parseable "
+                              "pipe-delimited MetaPhlAn3 lineage.")
+        paths.append(tuple(lineage[r] for r in active_ranks))
+
+    levels: list = [None] * L
+    membership: list = [None] * L
+    parent_idx: list = [None] * L
+    index_of_level: list = [None] * L
+
+    for l in range(L):
+        node_id_of_taxon = [paths[j][:l + 1] for j in range(K)]
+        if l == L - 1:
+            level_nodes = node_id_of_taxon           # species level: taxa_names order
+        else:
+            level_nodes = sorted(set(node_id_of_taxon))
+        levels[l] = level_nodes
+        index_of = {nid: i for i, nid in enumerate(level_nodes)}
+        index_of_level[l] = index_of
+        K_l = len(level_nodes)
+
+        mem = torch.zeros(K_l, K, dtype=torch.float32)
+        for j in range(K):
+            mem[index_of[node_id_of_taxon[j]], j] = 1.0
+        membership[l] = mem
+
+        if l == 0:
+            parent_idx[l] = None
+        else:
+            prev_index_of = index_of_level[l - 1]
+            pidx = torch.zeros(K_l, dtype=torch.long)
+            for nid, i in index_of.items():
+                pidx[i] = prev_index_of[nid[:-1]]
+            parent_idx[l] = pidx
+
+    if len(set(levels[-1])) != K:
+        raise RuntimeError(
+            f"{K - len(set(levels[-1]))} duplicate species-level lineage paths — "
+            "two different taxa resolved to the same tree lineage.")
+
+    log.info(f"Built rank levels ({min_level}→species): L={L} levels, "
+             f"sizes={[len(lv) for lv in levels]}.")
+    return dict(
+        levels=levels,
+        membership=membership,
+        parent_idx=parent_idx,
+        K_per_level=[len(lv) for lv in levels],
+        rank_names=list(active_ranks),
+    )
+
+
+def segment_log_softmax(
+    z:         torch.Tensor,  # (B, K_l)
+    group_idx: torch.Tensor,  # (K_l,) long, values in [0, n_groups)
+    n_groups:  int,
+) -> torch.Tensor:            # (B, K_l) — log-softmax computed WITHIN each group
+    """
+    Log-softmax of ``z`` computed separately within each sibling group defined by
+    ``group_idx`` (e.g. all level-(l+1) nodes sharing the same level-l parent).
+    Numerically stable via scatter-reduce max-subtraction + scatter-add logsumexp
+    — the grouped analogue of F.log_softmax's stability trick.
+    """
+    _require_torch()
+    B = z.shape[0]
+    idx = group_idx.unsqueeze(0).expand(B, -1)
+    group_max = z.new_full((B, n_groups), float("-inf"))
+    group_max.scatter_reduce_(1, idx, z, reduce="amax", include_self=True)
+    z_shift = z - group_max.gather(1, idx)
+    group_sumexp = z.new_zeros(B, n_groups)
+    group_sumexp.scatter_add_(1, idx, z_shift.exp())
+    log_denom = group_sumexp.clamp_min(1e-30).log().gather(1, idx)
+    return z_shift - log_denom
+
+
+def poisson_root_loglik(
+    x0: torch.Tensor,  # (B, K_0) observed counts at the root rank level
+    z0: torch.Tensor,  # (B, K_0) latent log-rate at the root rank level
+) -> torch.Tensor:     # (B,)
+    """
+    Poisson log-likelihood at the root rank level (TaxaPLN, arXiv 2507.03588):
+    X_k^0 | Z_k^0 ~ Poisson(exp(Z_k^0)). Drops the log(X!) normalising constant
+    (constant w.r.t. the parameters), matching ltn_log_likelihood's convention.
+    Averaged (not summed) over the K_0 root nodes, for scale-comparability across
+    different min_level/L choices.
+
+    z0 is clamped before exp() -- realistic root-level log-rates are at most
+    ~log(count_depth) (<=~12 for depth=100,000), so a generous clamp at 20 only
+    guards against training-instability blowup (an unconstrained NN output down
+    an exponential link is a standard overflow risk for Poisson-family models),
+    never affects normal training.
+    """
+    _require_torch()
+    return (x0 * z0 - z0.clamp(max=20.0).exp()).mean(dim=-1)
+
+
+def multinomial_level_loglik(
+    x_l:        torch.Tensor,  # (B, K_l) observed counts at level l
+    z_l:        torch.Tensor,  # (B, K_l) latent logits at level l
+    parent_idx: torch.Tensor,  # (K_l,) long — level-l node's parent index in level l-1
+    x_parent:   torch.Tensor,  # (B, K_{l-1}) observed counts at level l-1
+) -> torch.Tensor:             # (B,)
+    """
+    Multinomial log-likelihood for one PLN-Tree level transition (TaxaPLN, arXiv
+    2507.03588): each parent's count is split among its children via
+    Multinomial(X_parent, softmax(Z_children)), softmax computed WITHIN each
+    sibling group (segment_log_softmax). Drops the multinomial normalising
+    constant and averages over active (nonzero-parent) nodes, mirroring
+    ltn_log_likelihood's active-node-averaging convention.
+    """
+    _require_torch()
+    n_groups = x_parent.shape[-1]
+    log_p  = segment_log_softmax(z_l, parent_idx, n_groups)   # (B, K_l)
+    term   = x_l * log_p                                      # (B, K_l)
+    parent_total = x_parent.gather(
+        1, parent_idx.unsqueeze(0).expand(x_l.shape[0], -1))  # (B, K_l)
+    active = (parent_total > 0).float()
+    denom  = active.sum(dim=-1).clamp_min(1.0)
+    return (term * active).sum(dim=-1) / denom

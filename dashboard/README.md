@@ -1,4 +1,4 @@
-# TreeRatioVAE EDA Dashboard
+# cmd_eda
 
 A local [Streamlit](https://streamlit.io) app for exploratory analysis of the two
 microbiome data sources used by this project, plus the trees and training/eval
@@ -14,6 +14,22 @@ pip install -r dashboard/requirements.txt          # one-time
 
 `PY=/path/to/python ./dashboard/run_dashboard.sh` to pick an interpreter,
 `PORT=8600 ./dashboard/run_dashboard.sh` to change the port.
+
+### Model-free build (for sharing without exposing trained checkpoints)
+
+`./dashboard/run_dashboard_model_free.sh` runs the identical data-exploration
+features (Data EDA, Trees, Alpha/Beta diversity, Sparsity, C2ST on real data) with
+every trained-model feature removed: no "Real vs models" tabs, and the
+Latent/Training curves/Evaluation plots/Run control pages don't exist in the
+sidebar at all. It sets `DASHBOARD_MODEL_FREE=1`, which (a) hides those UI
+elements in `app.py` and (b) makes `lib/paths.py` point `OUTPUTS_DIR` at a path
+that never exists, so checkpoints/training curves/eval images are unreadable at
+the filesystem level too — not just hidden. Same flags as the regular script
+(`PY=`, `PORT=`), plus `HOST=0.0.0.0` if you need it reachable beyond localhost.
+
+`DASHBOARD_CMD_ONLY=1` additionally restricts the data-source picker to cMD only
+(drops HMC) — used for the public cloud deployment, where `hmc_data/` (~739M)
+isn't committed to git.
 
 Open the printed URL in a browser. Every page lives behind the **radio list in the
 left sidebar** — click a section name to switch pages; the page body re-renders but
@@ -86,7 +102,7 @@ navigate away; status persists across dashboard reruns):
   failed), with a log tail per job. Refresh manually or clear finished jobs.
 
 **Model overlays + Run control need torch.** The Alpha/Beta/Sparsity "Real vs
-models" tabs and Run control import `torch` + the `treevae` package and read the
+models" tabs and Run control import `torch` + the model package and read the
 `outputs/` checkpoints. They are **gracefully hidden** if torch isn't installed, so
 the rest of the EDA still runs on the lightweight dependency set.
 

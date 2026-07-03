@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import sys
 from pathlib import Path
 
@@ -18,3 +19,13 @@ HMC_DIR = ROOT / "hmc_data"
 ASSETS_DIR = ROOT / "assets"
 OUTPUTS_DIR = ROOT / "outputs"
 METAPHLAN_TREE = ASSETS_DIR / "metaphlan3_tree.nwk"
+
+# Model-free hardening (see dashboard/run_dashboard_model_free.sh): every
+# checkpoint/training-curve/eval-image/job lookup in lib/models.py, lib/runs.py
+# and lib/jobs.py resolves through OUTPUTS_DIR, and each already no-ops on a
+# missing directory. Pointing it at a path that can never exist means those
+# trained-model artifacts stay unreadable at the filesystem level even if a
+# future code change reintroduces a UI path to them — not just hidden in
+# app.py — which matters once this build is reachable over the network.
+if os.environ.get("DASHBOARD_MODEL_FREE", "0") == "1":
+    OUTPUTS_DIR = ROOT / ".model_free_blocked_outputs"

@@ -6,10 +6,14 @@ numpy>=1.23
 pyarrow>=12.0        # parquet I/O for the cMD tables
 ete3>=3.1            # tree parsing (the cgi stub in treevae/tree.py makes it import on 3.13)
 six                  # ete3 dependency
+scipy>=1.10          # lib/diversity.py imports this unconditionally (pdist/squareform
+                     # for Beta-diversity distances) — NOT optional, the app fails to
+                     # even import without it, regardless of model-overlay usage.
 
 # OPTIONAL — only for the Alpha/Beta "Real vs models" overlays and Run control
-# (generating from checkpoints, launching training/evals). Lazy-imported; the EDA
-# runs fine without them. Install the project env (envs/genai) to get these.
+# (generating from checkpoints, launching training/evals), plus the C2ST tab's
+# classifier (gracefully degrades to an error message in that tab if absent).
+# Lazy-imported; the rest of the EDA runs fine without them. Install the project
+# env (envs/genai) to get these.
 # torch>=2.1         # model load + generation
-# scipy>=1.10        # KS statistic in the alpha overlay
-# scikit-learn>=1.2  # (used by some eval scripts the Run-control tab launches)
+# scikit-learn>=1.2  # C2ST classifier + some eval scripts the Run-control tab launches

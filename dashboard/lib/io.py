@@ -16,11 +16,16 @@ exposed through :func:`get_dataset`, which returns a uniform bundle:
 
 from __future__ import annotations
 
+import os
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
+import pyarrow as pa
+import pyarrow.parquet as pq
 import streamlit as st
 
-from .paths import CMD_DIR, HMC_DIR
+from .paths import CMD_DIR, HMC_DIR, OUTPUTS_DIR
 
 # ── curatedMetagenomicData ────────────────────────────────────────────────────
 
@@ -188,11 +193,73 @@ def load_hmc_metadata() -> pd.DataFrame:
     return md.set_index("sample")
 
 
-@st.cache_data(show_spinner="Loading HMC abundance (chunked subsample)…")
-def get_hmc_dataset(max_samples: int = 5000,
-                    min_prevalence: float = 0.15,
-                    stool_only: bool = True,
-                    seed: int = 42) -> dict:
+# Local mirror of taxonomic_table.csv.gz in Parquet — a columnar re-read is
+# roughly an order of magnitude faster than re-parsing the ~168k x 4,681
+# gzipped CSV every time (measured ~69s for a full CSV scan on this box vs a
+# few seconds from Parquet). The table is grouped by project (the first 20k
+# rows cover only ~46 of ~482 projects), so a representative sample genuinely
+# needs to scan close to the whole file — the fix is making that scan fast,
+# not skipping it.
+_HMC_CACHE_DIR = OUTPUTS_DIR / ".dashboard_cache"
+
+
+def _hmc_parquet_path() -> Path:
+    return _HMC_CACHE_DIR / "hmc_taxonomic_table.parquet"
+
+
+def _ensure_hmc_parquet() -> Path:
+    """Build the Parquet mirror if missing or older than the source CSV.
+
+    Chunked read -> chunked write (never holds more than one ~20k-row chunk
+    in memory), same memory-safe philosophy as the training-side HMC loader
+    (see ``src/treevae/hmc.py``). One-time cost (~1 min); every load after
+    this reads from the fast mirror instead.
+    """
+    src = HMC_DIR / "taxonomic_table.csv.gz"
+    dst = _hmc_parquet_path()
+    if dst.exists() and dst.stat().st_mtime >= src.stat().st_mtime:
+        return dst
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    tmp = dst.with_suffix(f".{os.getpid()}.tmp")
+    bar = st.progress(0.0, text="Converting HMC table to Parquet (one-time)…")
+    writer = None
+    try:
+        rows_done = 0
+        for chunk in pd.read_csv(src, compression="gzip", chunksize=20_000):
+            chunk = chunk.drop(columns=[c for c in chunk.columns
+                                        if c.startswith("Unnamed")], errors="ignore")
+            taxa_cols = [c for c in chunk.columns if c != "sample"]
+            chunk[taxa_cols] = chunk[taxa_cols].astype(np.float32)
+            table = pa.Table.from_pandas(chunk, preserve_index=False)
+            if writer is None:
+                writer = pq.ParquetWriter(str(tmp), table.schema, compression="snappy")
+            writer.write_table(table)
+            rows_done += len(chunk)
+            bar.progress(min(rows_done / 168_464, 0.99),
+                        text=f"Converting HMC table to Parquet… {rows_done:,} rows")
+    finally:
+        if writer is not None:
+            writer.close()
+    tmp.replace(dst)                       # atomic on the same filesystem
+    bar.empty()
+    return dst
+
+
+@st.cache_data(show_spinner="Loading HMC counts (subsample)…")
+def _hmc_raw_subsample(max_samples: int, stool_only: bool, seed: int
+                       ) -> tuple[pd.DataFrame, int]:
+    """The expensive part of the HMC loader — cached INDEPENDENTLY of
+    ``min_prevalence`` so tweaking the prevalence slider (the control most
+    used) reuses this instead of re-scanning the source table on every tweak.
+
+    Randomly picks up to ``max_samples`` eligible sample IDs (pass 1, a
+    single cheap column read), then reads only the matching rows out of the
+    Parquet mirror (pass 2, stopping once every chosen ID is found) — memory
+    stays bounded to ~max_samples rows throughout, and the random draw spans
+    the WHOLE eligible pool (not just the first chunks), so the sample stays
+    representative across all ~482 projects. Returns (raw counts DataFrame
+    indexed by sample, n_total_stool_eligible).
+    """
     md = load_hmc_metadata()
     if stool_only and "sample_type" in md.columns:
         st_mask = md["sample_type"].fillna("").str.lower().str.contains("stool")
@@ -200,31 +267,36 @@ def get_hmc_dataset(max_samples: int = 5000,
     else:
         keep_samples = set(md.index)
 
-    rng = np.random.default_rng(seed)
-    path = HMC_DIR / "taxonomic_table.csv.gz"
-    chunks, total_seen, kept = [], 0, 0
-    # Two-stage subsample: keep a per-chunk random fraction, hard-cap at the end.
-    frac = min(1.0, (max_samples * 2.0) / 168_000)
-    for chunk in pd.read_csv(path, compression="gzip", chunksize=20_000):
-        chunk = chunk.drop(columns=[c for c in chunk.columns
-                                    if c.startswith("Unnamed")], errors="ignore")
-        chunk = chunk[chunk["sample"].isin(keep_samples)]
-        total_seen += len(chunk)
-        if len(chunk) == 0:
-            continue
-        mask = rng.random(len(chunk)) < frac
-        sel = chunk[mask]
-        if len(sel):
-            chunks.append(sel)
-            kept += len(sel)
-        if kept >= max_samples * 3:
-            break
-
-    if not chunks:
+    path = _ensure_hmc_parquet()
+    ids = pd.read_parquet(path, columns=["sample"])["sample"]
+    eligible = ids[ids.isin(keep_samples)]
+    if eligible.empty:
         raise RuntimeError("No HMC samples matched the stool filter.")
-    df = pd.concat(chunks, ignore_index=True).set_index("sample")
-    if len(df) > max_samples:
-        df = df.sample(n=max_samples, random_state=seed)
+    rng = np.random.default_rng(seed)
+    n = min(max_samples, len(eligible))
+    chosen = set(rng.choice(eligible.to_numpy(), size=n, replace=False))
+
+    pf = pq.ParquetFile(path)
+    blocks, found = [], 0
+    for batch in pf.iter_batches(batch_size=20_000):
+        chunk = batch.to_pandas()
+        sel = chunk[chunk["sample"].isin(chosen)]
+        if len(sel):
+            blocks.append(sel)
+            found += len(sel)
+        if found >= n:
+            break
+    df = pd.concat(blocks, ignore_index=True).set_index("sample")
+    return df, len(keep_samples)
+
+
+@st.cache_data(show_spinner="Building HMC dataset…")
+def get_hmc_dataset(max_samples: int = 5000,
+                    min_prevalence: float = 0.15,
+                    stool_only: bool = True,
+                    seed: int = 42) -> dict:
+    md = load_hmc_metadata()
+    df, n_total_stool = _hmc_raw_subsample(max_samples, stool_only, seed)
 
     taxa_cols = [c for c in df.columns if c != "sample"]
     counts = df[taxa_cols].astype(np.float32).fillna(0.0)
@@ -242,7 +314,7 @@ def get_hmc_dataset(max_samples: int = 5000,
                 num_cols=numeric_columns(meta),
                 disease_col="condition" if "condition" in meta.columns else None,
                 taxa=list(props.columns), name="HMC",
-                n_total_stool=len(keep_samples))
+                n_total_stool=n_total_stool)
 
 
 # ── Uniform entry point ───────────────────────────────────────────────────────

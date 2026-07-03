@@ -22,10 +22,25 @@ from pathlib import Path
 from .paths import OUTPUTS_DIR, ROOT
 
 JOBS_DIR = OUTPUTS_DIR / ".dashboard_jobs"
+# derived run configs the dashboard writes go in a SUBDIR, so the job-meta glob
+# (JOBS_DIR/*.json, non-recursive) never mistakes a model config for a job.
+CFG_DIR = JOBS_DIR / "cfgs"
 
 
 def _ensure() -> None:
     JOBS_DIR.mkdir(parents=True, exist_ok=True)
+
+
+def new_cfg_path(stem: str) -> Path:
+    """Path under CFG_DIR for a dashboard-written run config (kept OUT of the
+    job-meta glob).  Caller writes the JSON; returns the path to pass as --config."""
+    CFG_DIR.mkdir(parents=True, exist_ok=True)
+    return CFG_DIR / f"{stem}.json"
+
+
+def _is_job_meta(meta) -> bool:
+    """True iff a parsed *.json is a job sidecar (vs a stray/legacy config file)."""
+    return isinstance(meta, dict) and {"pid", "cmd", "label"} <= meta.keys()
 
 
 def _meta_path(job_id: str) -> Path:
@@ -79,6 +94,7 @@ def _pid_alive(pid: int) -> bool:
 def status(job_id: str) -> dict:
     """Refresh + return job metadata: status in {running, done, failed, stopped}."""
     meta = json.loads(_meta_path(job_id).read_text())
+    meta["job_id"] = job_id          # authoritative from the filename stem
     rcf = _rc_path(job_id)
     if rcf.exists():
         try:
@@ -102,10 +118,12 @@ def list_jobs() -> list[dict]:
     out = []
     for mp in JOBS_DIR.glob("*.json"):
         try:
+            if not _is_job_meta(json.loads(mp.read_text())):
+                continue                 # skip stray configs / non-job JSON
             out.append(status(mp.stem))
         except Exception:
             continue
-    return sorted(out, key=lambda m: m["job_id"], reverse=True)
+    return sorted(out, key=lambda m: m.get("job_id", ""), reverse=True)
 
 
 def tail_log(job_id: str, n: int = 200) -> str:
