@@ -2375,7 +2375,7 @@ PAGES = {
     "Run control": page_runs,
 }
 # these pages exist only to browse/launch trained-model artifacts (checkpoints,
-# training curves, eval images, job control) — drop them entirely in model-free
+# training curves, eval images, job control) — drop them entirely in public
 # mode rather than just hiding the "Real vs models" tabs above.
 MODEL_ONLY_PAGES = ("Latent (u/z)", "Training curves", "Evaluation plots",
                     "Run control")
@@ -2384,6 +2384,6 @@ if MODEL_FREE:
 
 st.sidebar.title("cmd_eda")
 choice = st.sidebar.radio("Section", list(PAGES))
-st.sidebar.caption("Model-free · cMD + HMC" if MODEL_FREE
+st.sidebar.caption("Public · cMD + HMC" if MODEL_FREE
                    else "Local dashboard · cMD + HMC")
 PAGES[choice]()

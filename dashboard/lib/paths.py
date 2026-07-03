@@ -20,7 +20,7 @@ ASSETS_DIR = ROOT / "assets"
 OUTPUTS_DIR = ROOT / "outputs"
 METAPHLAN_TREE = ASSETS_DIR / "metaphlan3_tree.nwk"
 
-# Model-free hardening (see dashboard/run_dashboard_model_free.sh): every
+# Public-mode hardening (see dashboard/run_dashboard_model_free.sh): every
 # checkpoint/training-curve/eval-image/job lookup in lib/models.py, lib/runs.py
 # and lib/jobs.py resolves through OUTPUTS_DIR, and each already no-ops on a
 # missing directory. Pointing it at a path that can never exist means those

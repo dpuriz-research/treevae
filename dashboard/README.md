@@ -15,7 +15,7 @@ pip install -r dashboard/requirements.txt          # one-time
 `PY=/path/to/python ./dashboard/run_dashboard.sh` to pick an interpreter,
 `PORT=8600 ./dashboard/run_dashboard.sh` to change the port.
 
-### Model-free build (for sharing without exposing trained checkpoints)
+### Public-safe build (for sharing without exposing trained checkpoints)
 
 `./dashboard/run_dashboard_model_free.sh` runs the identical data-exploration
 features (Data EDA, Trees, Alpha/Beta diversity, Sparsity, C2ST on real data) with
