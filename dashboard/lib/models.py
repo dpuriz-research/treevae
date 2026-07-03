@@ -20,9 +20,11 @@ from .paths import OUTPUTS_DIR, ROOT
 
 # nice labels + stable colours per model family (mirrors evaluate_suite.py)
 NICE = {"tree": "Tree VAE", "flat": "Tree-free", "mbgan": "MB-GAN",
-        "dm_tree": "DirTree-MN", "dm_flat": "Dir-MN", "re": "Tree VAE (RE)"}
+        "dm_tree": "DirTree-MN", "dm_flat": "Dir-MN", "re": "Tree VAE (RE)",
+        "taxapln": "TaxaPLN", "taxapln_zi": "TaxaPLN (ZI)"}
 COLOR = {"tree": "#2ca02c", "flat": "#d62728", "mbgan": "#9467bd",
-         "dm_tree": "#1f77b4", "dm_flat": "#ff7f0e", "re": "#17becf"}
+         "dm_tree": "#1f77b4", "dm_flat": "#ff7f0e", "re": "#17becf",
+         "taxapln": "#8c564b", "taxapln_zi": "#e377c2"}
 REAL_COLOR = "#3b75af"
 
 
@@ -64,6 +66,7 @@ def find_model_runs(_outputs: str = str(OUTPUTS_DIR)) -> list[dict]:
         except Exception:
             continue
         cfg = ck.get("config", {})
+        mtime = ckpt.stat().st_mtime
         out.append(dict(
             name=str(ckpt.parent.relative_to(root)),
             path=str(ckpt.parent),
@@ -73,10 +76,60 @@ def find_model_runs(_outputs: str = str(OUTPUTS_DIR)) -> list[dict]:
             source=cfg.get("loader", "cmd"),
             label_col=cfg.get("label_col", "disease"),
             batch_col=cfg.get("batch_col", "study_name"),
-            trained_at=datetime.fromtimestamp(ckpt.stat().st_mtime)
-                               .strftime("%Y-%m-%d %H:%M"),
+            mtime=mtime,
+            trained_at=datetime.fromtimestamp(mtime).strftime("%Y-%m-%d %H:%M"),
         ))
+    out.sort(key=lambda r: r["mtime"], reverse=True)
     return out
+
+
+@st.cache_data(show_spinner=False)
+def find_run_dirs(_outputs: str = str(OUTPUTS_DIR)) -> list[dict]:
+    """Every run dir under outputs/ with a best_model.pt — torch-FREE (no checkpoint
+    load), for the management/delete tab. dicts: name, path, trained_at, size_mb."""
+    from datetime import datetime
+    from pathlib import Path
+    root = Path(_outputs)
+    out: list[dict] = []
+    if not root.exists():
+        return out
+    for ckpt in sorted(root.rglob("best_model.pt")):
+        d = ckpt.parent
+        size = sum(f.stat().st_size for f in d.rglob("*")
+                   if f.is_file() and not f.is_symlink())
+        out.append(dict(name=str(d.relative_to(root)), path=str(d),
+                        trained_at=datetime.fromtimestamp(ckpt.stat().st_mtime)
+                                           .strftime("%Y-%m-%d %H:%M"),
+                        size_mb=round(size / 1e6, 1)))
+    out.sort(key=lambda r: r["trained_at"], reverse=True)
+    return out
+
+
+def delete_run(path: str) -> None:
+    """Permanently delete a run directory. Guarded: must be a real directory
+    strictly inside outputs/ (never outputs/ itself, never a symlink — the raw
+    data dir is a symlink under outputs/) that actually looks like a run."""
+    import shutil
+    from pathlib import Path
+    p, out = Path(path).resolve(), OUTPUTS_DIR.resolve()
+    if not p.is_dir() or p.is_symlink():
+        raise ValueError(f"not a deletable directory: {p}")
+    if p == out or not p.is_relative_to(out):
+        raise ValueError(f"refusing to delete outside outputs/: {p}")
+    if not ((p / "best_model.pt").exists() or (p / "training_history.csv").exists()):
+        raise ValueError(f"{p} is not a run dir (no checkpoint / history)")
+    shutil.rmtree(p)
+
+
+def clear_run_caches() -> None:
+    """Drop cached run discovery + per-run bundle/model so freshly trained or
+    deleted runs are picked up on the next render."""
+    for fn in (find_model_runs, find_run_dirs, _bundle, _model,
+               batch_sort_options, top_batches):
+        try:
+            fn.clear()
+        except Exception:
+            pass
 
 
 def run_source(ref_run: str) -> str:
@@ -127,7 +180,7 @@ def batch_sort_options(ref_run: str) -> list[str]:
 
 
 @st.cache_data(show_spinner=False)
-def top_batches(ref_run: str, n: int, sort_by: str = "size"
+def top_batches(ref_run: str, n: int, sort_by: str = "size", min_n: int = 0
                 ) -> list[tuple[int, str, int]]:
     """(batch_idx, batch_label, count) for the n batches ranked by ``sort_by``.
 
@@ -141,6 +194,11 @@ def top_batches(ref_run: str, n: int, sort_by: str = "size"
     idx2lab = (md.groupby("batch_idx")["batch_label"].first().to_dict()
                if "batch_label" in md.columns else {})
     cnt = md.groupby("batch_idx").size()
+    eligible = cnt.index
+    if min_n and min_n > 0:
+        eligible = cnt[cnt >= int(min_n)].index
+        md = md[md["batch_idx"].isin(eligible)]
+        cnt = cnt.reindex(eligible)
 
     if sort_by in ("non_healthy", "non_healthy_frac") and "disease" in md.columns:
         nh = io.is_non_healthy(md["disease"]).groupby(md["batch_idx"]).sum()
@@ -148,7 +206,7 @@ def top_batches(ref_run: str, n: int, sort_by: str = "size"
     else:
         score = cnt
 
-    order = score.sort_values(ascending=False).index[:n]
+    order = score.dropna().sort_values(ascending=False).index[:n]
     return [(int(bi), str(idx2lab.get(int(bi), bi)), int(cnt[bi])) for bi in order]
 
 
@@ -159,16 +217,40 @@ def cohort_metadata(ref_run: str):
     return bundle["metadata"]
 
 
+@st.cache_data(show_spinner=False)
+def cohort_richness(ref_run: str) -> np.ndarray:
+    """Per-sample richness (# non-zero taxa) of the cohort's real counts,
+    positionally aligned with :func:`cohort_metadata` / ``b_n`` — backs the
+    richness range filter in the Real-vs-models tabs' filter expander."""
+    _, bundle = _bundle(ref_run)
+    counts = bundle["dataset"].counts.numpy()
+    return (counts > 0).sum(1)
+
+
 def _cohort_mask(bundle, filter_col: str = "(none)",
-                 filter_vals: tuple = (), filter_dis: tuple = ()) -> np.ndarray:
+                 filter_vals: tuple = (), filter_dis: tuple = (),
+                 richness_range: tuple | None = None,
+                 batch_filters: tuple = (), batch_filters_combine: str = "AND",
+                 batch_min_n: int = 0) -> np.ndarray:
     """Boolean keep-mask over the cohort from a (column, values, diseases) spec.
 
     Same semantics as the dashboard's ``filter_controls``: an AND of the metadata
-    column/value filter and the disease one-hot OR. Rows align with counts / b_n.
+    column/value filter, the disease one-hot OR, and a richness range. Rows
+    align with counts / b_n.
+
+    ``batch_filters`` is a ``tuple[tuple[str, tuple[str, ...]], ...]`` of
+    (column, values) pairs, combined via ``batch_filters_combine`` ("AND" = a
+    batch must have >=1 sample matching EVERY filter's values; "OR" = ANY one
+    filter is enough; disease columns matched via one-hot) — mirroring
+    :func:`app.batch_level_mask` for the model-overlay tabs.
     """
     md = bundle["metadata"]
     keep = np.ones(len(md), dtype=bool)
-    if filter_col and filter_col != "(none)" and filter_vals:
+    if batch_min_n and batch_min_n > 0 and "batch_idx" in md.columns:
+        cnt = md["batch_idx"].astype(int).value_counts()
+        eligible = set(cnt[cnt >= int(batch_min_n)].index)
+        keep &= md["batch_idx"].astype(int).isin(eligible).values
+    if filter_col and filter_col != "(none)" and filter_vals and filter_col in md.columns:
         keep &= md[filter_col].astype("string").fillna("NA").isin(
             set(filter_vals)).values
     if filter_dis and "disease" in md.columns:
@@ -177,6 +259,28 @@ def _cohort_mask(bundle, filter_col: str = "(none)",
         cols = [c for c in filter_dis if c in oh.columns]
         if cols:
             keep &= oh[cols].any(axis=1).values
+    if richness_range is not None:
+        rich = (bundle["dataset"].counts.numpy() > 0).sum(1)
+        keep &= (rich >= richness_range[0]) & (rich <= richness_range[1])
+
+    active = [(c, v) for c, v in (batch_filters or ())
+             if c and c != "(none)" and c in md.columns and v]
+    if active:
+        from . import io
+        per_filter = []
+        for bf_col, bf_vals in active:
+            if bf_col == "disease":
+                oh = io.multilabel_onehot(md[bf_col])
+                cols = [c for c in bf_vals if c in oh.columns]
+                hit = (oh[cols].any(axis=1).values if cols
+                       else np.zeros(len(md), dtype=bool))
+            else:
+                hit = md[bf_col].astype("string").fillna("NA").isin(set(bf_vals)).values
+            eligible = set(md.loc[hit, "batch_idx"].astype(int)) if hit.any() else set()
+            per_filter.append(md["batch_idx"].astype(int).isin(eligible).values)
+        combined = (np.any(per_filter, axis=0) if batch_filters_combine == "OR"
+                   else np.all(per_filter, axis=0))
+        keep &= combined
     return keep
 
 
@@ -184,7 +288,11 @@ def _cohort_mask(bundle, filter_col: str = "(none)",
 @st.cache_data(show_spinner="Sampling real cohort…")
 def real_pooled(ref_run: str, batch_ids: tuple[int, ...], cap: int,
                 seed: int = 0, filter_col: str = "(none)",
-                filter_vals: tuple = (), filter_dis: tuple = ()
+                filter_vals: tuple = (), filter_dis: tuple = (),
+                richness_range: tuple | None = None,
+                batch_filters: tuple = (),
+                batch_filters_combine: str = "AND",
+                batch_min_n: int = 0
                 ) -> tuple[np.ndarray, np.ndarray, list[str]]:
     """Real counts pooled over `batch_ids` (cap per batch) + per-sample batch label.
 
@@ -195,7 +303,8 @@ def real_pooled(ref_run: str, batch_ids: tuple[int, ...], cap: int,
     _, bundle = _bundle(ref_run)
     counts = bundle["dataset"].counts.numpy()
     b = bundle["b_n"].numpy()
-    mask = _cohort_mask(bundle, filter_col, filter_vals, filter_dis)
+    mask = _cohort_mask(bundle, filter_col, filter_vals, filter_dis,
+                        richness_range, batch_filters, batch_filters_combine, batch_min_n)
     md = bundle["metadata"]
     idx2lab = (md.groupby("batch_idx")["batch_label"].first().to_dict()
                if "batch_label" in md.columns else {})
@@ -214,7 +323,11 @@ def real_pooled(ref_run: str, batch_ids: tuple[int, ...], cap: int,
 @st.cache_data(show_spinner=False)
 def real_meta_pooled(ref_run: str, batch_ids: tuple[int, ...], cap: int,
                      seed: int = 0, filter_col: str = "(none)",
-                     filter_vals: tuple = (), filter_dis: tuple = ()):
+                     filter_vals: tuple = (), filter_dis: tuple = (),
+                     richness_range: tuple | None = None,
+                     batch_filters: tuple = (),
+                     batch_filters_combine: str = "AND",
+                     batch_min_n: int = 0):
     """Per-sample metadata of the real samples :func:`real_pooled` returns, same order.
 
     Reproduces real_pooled's exact (seeded) per-batch row selection, so the returned
@@ -223,7 +336,8 @@ def real_meta_pooled(ref_run: str, batch_ids: tuple[int, ...], cap: int,
     """
     _, bundle = _bundle(ref_run)
     b = bundle["b_n"].numpy()
-    mask = _cohort_mask(bundle, filter_col, filter_vals, filter_dis)
+    mask = _cohort_mask(bundle, filter_col, filter_vals, filter_dis,
+                        richness_range, batch_filters, batch_filters_combine, batch_min_n)
     md = bundle["metadata"].reset_index(drop=True)
     rng = np.random.default_rng(seed)
     sel = []
@@ -239,7 +353,11 @@ def real_meta_pooled(ref_run: str, batch_ids: tuple[int, ...], cap: int,
 @st.cache_data(show_spinner="Generating samples…")
 def gen_pooled(run: str, ref_run: str, batch_ids: tuple[int, ...], cap: int,
                seed: int = 0, apply_gate: bool = True, filter_col: str = "(none)",
-               filter_vals: tuple = (), filter_dis: tuple = ()) -> np.ndarray:
+               filter_vals: tuple = (), filter_dis: tuple = (),
+               richness_range: tuple | None = None,
+               batch_filters: tuple = (),
+               batch_filters_combine: str = "AND",
+               batch_min_n: int = 0) -> np.ndarray:
     """Generated counts pooled over `batch_ids`, matched to real per-batch counts.
 
     `apply_gate=False` skips the per-taxon hurdle gate (every model accepts the
@@ -252,8 +370,10 @@ def gen_pooled(run: str, ref_run: str, batch_ids: tuple[int, ...], cap: int,
     model, _ = _model(run, ref_run)
     _, bundle = _bundle(ref_run)
     counts_all, b_all = bundle["dataset"].counts, bundle["b_n"]
+    s_all = bundle["dataset"].s_n
     b = b_all.numpy()
-    mask = _cohort_mask(bundle, filter_col, filter_vals, filter_dis)
+    mask = _cohort_mask(bundle, filter_col, filter_vals, filter_dis,
+                        richness_range, batch_filters, batch_filters_combine, batch_min_n)
     blocks = []
     with torch.no_grad():
         for bid in batch_ids:
@@ -262,6 +382,7 @@ def gen_pooled(run: str, ref_run: str, batch_ids: tuple[int, ...], cap: int,
                 continue
             _, gc = model.generate(int(bid), n, mode="vamp",
                                    vamp_counts=counts_all, vamp_b=b_all,
+                                   vamp_s=s_all,
                                    return_counts=True, apply_gate=apply_gate)
             blocks.append(gc.cpu().numpy())
     return np.concatenate(blocks) if blocks else np.zeros((0, bundle["K"]))
@@ -270,7 +391,11 @@ def gen_pooled(run: str, ref_run: str, batch_ids: tuple[int, ...], cap: int,
 @st.cache_data(show_spinner=False)
 def gen_batch_labels(ref_run: str, batch_ids: tuple[int, ...], cap: int,
                      seed: int = 0, filter_col: str = "(none)",
-                     filter_vals: tuple = (), filter_dis: tuple = ()) -> np.ndarray:
+                     filter_vals: tuple = (), filter_dis: tuple = (),
+                     richness_range: tuple | None = None,
+                     batch_filters: tuple = (),
+                     batch_filters_combine: str = "AND",
+                     batch_min_n: int = 0) -> np.ndarray:
     """Per-sample batch label of the samples :func:`gen_pooled` returns, same order.
 
     Generation is batch-conditional, so each generated sample carries the learned
@@ -280,7 +405,8 @@ def gen_batch_labels(ref_run: str, batch_ids: tuple[int, ...], cap: int,
     """
     _, bundle = _bundle(ref_run)
     b = bundle["b_n"].numpy()
-    mask = _cohort_mask(bundle, filter_col, filter_vals, filter_dis)
+    mask = _cohort_mask(bundle, filter_col, filter_vals, filter_dis,
+                        richness_range, batch_filters, batch_filters_combine, batch_min_n)
     md = bundle["metadata"]
     idx2lab = (md.groupby("batch_idx")["batch_label"].first().to_dict()
                if "batch_label" in md.columns else {})
@@ -297,3 +423,132 @@ def counts_to_props(counts: np.ndarray) -> np.ndarray:
     counts = np.asarray(counts, dtype=float)
     tot = counts.sum(1, keepdims=True)
     return np.divide(counts, tot, out=np.zeros_like(counts), where=tot > 0)
+
+
+# ── estimated u / z latents (real vs generated) ────────────────────────────────
+# dm_tree/dm_flat (TreeDMVAE/FlatDMVAE) subclass TreeRatioVAE/FlatVAE and only
+# override the decoder head — encode_u/_apply_uz are inherited unchanged, so
+# they have the exact same u/z latent pair. MB-GAN has no encoder at all.
+LATENT_MODELS = ("tree", "flat", "dm_tree", "dm_flat")
+
+
+def latent_supported(model_type: str) -> bool:
+    """True for model families with a u/z latent (Tree/Flat VAE + their DM
+    variants); MB-GAN has no encoder-side latent to estimate."""
+    return model_type in LATENT_MODELS
+
+
+def _selected_rows(bundle, batch_ids, cap, seed, filter_col, filter_vals, filter_dis,
+                   richness_range, batch_filters, batch_filters_combine,
+                   batch_min_n):
+    """Concatenated cohort row indices: up to ``cap`` rows per batch (seeded),
+    after the metadata filter — mirrors ``real_pooled``'s selection so the real and
+    generated latents align row-for-row with the rest of the dashboard."""
+    b = bundle["b_n"].numpy()
+    mask = _cohort_mask(bundle, filter_col, filter_vals, filter_dis,
+                        richness_range, batch_filters, batch_filters_combine, batch_min_n)
+    rng = np.random.default_rng(seed)
+    sel = []
+    for bid in batch_ids:
+        rows = np.where((b == bid) & mask)[0]
+        if len(rows) > cap:
+            rows = rng.choice(rows, cap, replace=False)
+        sel.append(rows)
+    return np.concatenate(sel) if sel else np.array([], dtype=int)
+
+
+def _encode_uz(model, counts_np, b_np, s_np):
+    """Estimated (u, z) for a batch of counts under covariates (b, s).
+
+    u = posterior-mean encoder latent (sample-unaware state); z = u + uz(u, s) the
+    target(disease)-aware latent (= u when the model has no label module). Running
+    the *same* encoder on real and on generated counts is what makes both
+    'estimated' and directly comparable.
+    """
+    import torch
+    with torch.no_grad():
+        c = torch.as_tensor(np.asarray(counts_np), dtype=torch.float32)
+        b = torch.as_tensor(np.asarray(b_np),      dtype=torch.long)
+        s = torch.as_tensor(np.asarray(s_np),      dtype=torch.long)
+        u = model.encode_u(c, b, s)
+        z = model._apply_uz(u, s)
+    return u.cpu().numpy(), z.cpu().numpy()
+
+
+@st.cache_data(show_spinner="Encoding real samples → u/z…")
+def latent_real(run: str, ref_run: str, batch_ids: tuple[int, ...], cap: int,
+                seed: int = 0, filter_col: str = "(none)",
+                filter_vals: tuple = (), filter_dis: tuple = (),
+                richness_range: tuple | None = None,
+                batch_filters: tuple = (),
+                batch_filters_combine: str = "AND",
+                batch_min_n: int = 0):
+    """Estimated (u, z) latents of real samples + their aligned metadata.
+
+    Returns (u, z, meta_df); meta_df rows align with u/z so the page can colour by
+    batch / disease / any metadata column.
+    """
+    model, mt = _model(run, ref_run)
+    if not latent_supported(mt):
+        raise ValueError(f"model_type {mt!r} has no u/z latent (MB-GAN only)")
+    _, bundle = _bundle(ref_run)
+    rows = _selected_rows(bundle, batch_ids, cap, seed, filter_col, filter_vals,
+                          filter_dis, richness_range, batch_filters,
+                          batch_filters_combine, batch_min_n)
+    if len(rows) == 0:
+        L = int(model.latent_dim)
+        return np.zeros((0, L)), np.zeros((0, L)), bundle["metadata"].iloc[[]].copy()
+    counts = bundle["dataset"].counts.numpy()[rows]
+    b = bundle["b_n"].numpy()[rows]
+    s = bundle["dataset"].s_n.numpy()[rows]
+    u, z = _encode_uz(model, counts, b, s)
+    md = bundle["metadata"].reset_index(drop=True).iloc[rows].reset_index(drop=True)
+    return u, z, md
+
+
+@st.cache_data(show_spinner="Generating + encoding → u/z…")
+def latent_gen(run: str, ref_run: str, batch_ids: tuple[int, ...], cap: int,
+               seed: int = 0, mode: str = "vamp", filter_col: str = "(none)",
+               filter_vals: tuple = (), filter_dis: tuple = (),
+               richness_range: tuple | None = None,
+               batch_filters: tuple = (),
+               batch_filters_combine: str = "AND",
+               batch_min_n: int = 0):
+    """Estimated (u, z) of GENERATED samples, covariate-matched to the real ones.
+
+    Per batch, generate as many samples as the matched real selection and assign
+    them the SAME (batch, disease) as those real samples, then run the encoder on
+    the *generated* counts → estimated (u, z). Because the covariates match real,
+    the real↔generated overlay isolates generation fidelity in latent space (not a
+    covariate shift). ``mode`` is 'vamp' (seed u by encoding real samples) or
+    'prior' (u ~ N(0, I)).
+    """
+    import torch
+    model, mt = _model(run, ref_run)
+    if not latent_supported(mt):
+        raise ValueError(f"model_type {mt!r} has no u/z latent (MB-GAN only)")
+    _, bundle = _bundle(ref_run)
+    counts_all, b_all = bundle["dataset"].counts, bundle["b_n"]
+    s_all = bundle["dataset"].s_n
+    b_np, s_np = b_all.numpy(), s_all.numpy()
+    rows = _selected_rows(bundle, batch_ids, cap, seed, filter_col, filter_vals,
+                          filter_dis, richness_range, batch_filters,
+                          batch_filters_combine, batch_min_n)
+    u_blocks, z_blocks, sel = [], [], []
+    with torch.no_grad():
+        for bid in batch_ids:
+            rb = rows[b_np[rows] == bid]
+            n = len(rb)
+            if n == 0:
+                continue
+            s_b = s_np[rb]                              # match real disease mix
+            _, gc = model.generate(int(bid), n, mode=mode, vamp_counts=counts_all,
+                                   vamp_b=b_all, vamp_s=s_all, return_counts=True)
+            u_g, z_g = _encode_uz(model, gc.cpu().numpy(),
+                                  np.full(n, int(bid)), s_b)
+            u_blocks.append(u_g); z_blocks.append(z_g); sel.append(rb)
+    if not u_blocks:
+        L = int(model.latent_dim)
+        return np.zeros((0, L)), np.zeros((0, L)), bundle["metadata"].iloc[[]].copy()
+    md = bundle["metadata"].reset_index(drop=True).iloc[np.concatenate(sel)].reset_index(drop=True)
+    return np.vstack(u_blocks), np.vstack(z_blocks), md

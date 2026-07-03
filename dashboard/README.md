@@ -15,6 +15,22 @@ pip install -r dashboard/requirements.txt          # one-time
 `PY=/path/to/python ./dashboard/run_dashboard.sh` to pick an interpreter,
 `PORT=8600 ./dashboard/run_dashboard.sh` to change the port.
 
+### Model-free build (for sharing without exposing trained checkpoints)
+
+`./dashboard/run_dashboard_model_free.sh` runs the identical data-exploration
+features (Data EDA, Trees, Alpha/Beta diversity, Sparsity, C2ST on real data) with
+every trained-model feature removed: no "Real vs models" tabs, and the
+Latent/Training curves/Evaluation plots/Run control pages don't exist in the
+sidebar at all. It sets `DASHBOARD_MODEL_FREE=1`, which (a) hides those UI
+elements in `app.py` and (b) makes `lib/paths.py` point `OUTPUTS_DIR` at a path
+that never exists, so checkpoints/training curves/eval images are unreadable at
+the filesystem level too — not just hidden. Same flags as the regular script
+(`PY=`, `PORT=`), plus `HOST=0.0.0.0` if you need it reachable beyond localhost.
+
+`DASHBOARD_CMD_ONLY=1` additionally restricts the data-source picker to cMD only
+(drops HMC) — used for the public cloud deployment, where `hmc_data/` (~739M)
+isn't committed to git.
+
 Open the printed URL in a browser. Every page lives behind the **radio list in the
 left sidebar** — click a section name to switch pages; the page body re-renders but
 the sidebar stays put. Most controls (selectboxes, sliders, filters) take effect

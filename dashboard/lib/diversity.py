@@ -14,6 +14,14 @@ import pandas as pd
 from scipy.spatial.distance import pdist, squareform
 
 
+def richness(P) -> np.ndarray:
+    """Per-sample richness (# non-zero taxa) from a proportions or counts
+    matrix — the same quantity ``alpha_diversity`` reports, exposed standalone
+    for the richness range filter so callers that don't need the full
+    Shannon/Simpson/Pielou DataFrame can skip that work."""
+    return (np.asarray(P) > 0).sum(1)
+
+
 def alpha_diversity(P: np.ndarray) -> pd.DataFrame:
     """Per-sample richness, Shannon H, Simpson (1-sum p^2), Pielou evenness."""
     c = np.asarray(P, dtype=float)
@@ -41,13 +49,22 @@ def bray_curtis_matrix(P: np.ndarray) -> np.ndarray:
     return squareform(pdist(P, metric="braycurtis"))
 
 
-def aitchison_matrix(P: np.ndarray, pseudo: float = 1e-6) -> np.ndarray:
+def aitchison_matrix(P: np.ndarray, pseudo: float | None = None) -> np.ndarray:
     """Aitchison distance = Euclidean on the CLR-transformed proportions (N x N).
 
-    A multiplicative-replacement pseudocount keeps the log-ratio finite on zeros
-    (same convention as ``experiments/evaluate_suite.py``). O(N^2) memory.
+    Zeros are filled by Aitchison's multiplicative simple-replacement: each zero
+    becomes a small fraction of the smallest *nonzero* value actually present in
+    ``P``, rather than a fixed constant. A fixed eps (the previous default,
+    1e-6) can sit well *above* genuine trace abundances — real cMD data has
+    nonzero values down to ~4e-7 even after the 15%-prevalence filter — so it
+    ends up distorting real small abundances more than it distorts true zeros,
+    and inflates the influence of presence/absence over actual differences in
+    the CLR-Euclidean distance. O(N^2) memory. Pass ``pseudo`` to override.
     """
     P = np.asarray(P, dtype=float)
+    if pseudo is None:
+        nz = P[P > 0]
+        pseudo = 0.65 * nz.min() if nz.size else 1e-6
     Pp = (P + pseudo)
     Pp = Pp / Pp.sum(1, keepdims=True)
     C = clr(Pp, eps=pseudo)
