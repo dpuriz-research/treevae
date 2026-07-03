@@ -115,8 +115,23 @@ def grouped_box(df: pd.DataFrame, y: str, title: str):
 # ── shared dataset controls ───────────────────────────────────────────────────
 def dataset_controls(key: str) -> tuple[str, dict, dict]:
     """Sidebar/inline controls -> (source, opts, loaded bundle)."""
-    label = st.selectbox("Data source", list(SOURCES), key=f"src_{key}")
-    source = SOURCES[label]
+    available = {label: source for label, source in SOURCES.items()
+                 if io.dataset_available(source)}
+    if not available:
+        missing = []
+        for label, source in SOURCES.items():
+            paths = io.missing_data_files(source)
+            if paths:
+                missing.append(f"{label}: " + ", ".join(str(p) for p in paths))
+        st.error("No dashboard data files found.")
+        st.code("\n".join(missing), language="text")
+        st.stop()
+    hidden = [label for label, source in SOURCES.items()
+              if source not in set(available.values())]
+    if hidden:
+        st.caption("Unavailable data source hidden: " + ", ".join(hidden))
+    label = st.selectbox("Data source", list(available), key=f"src_{key}")
+    source = available[label]
     opts: dict = {}
     c1, c2, c3 = st.columns(3)
     with c1:

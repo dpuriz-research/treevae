@@ -183,6 +183,25 @@ HMC_CAT_COLS = ["project", "region", "condition", "sample_type",
                 "library_strategy", "instrument"]
 
 
+CMD_REQUIRED_FILES = ("sample_metadata.parquet", "relative_abundance.parquet")
+HMC_REQUIRED_FILES = ("sample_metadata.tsv", "projects.csv", "taxonomic_table.csv.gz")
+
+
+def missing_data_files(source: str) -> list[Path]:
+    """Required data files missing for a dashboard source."""
+    if source == "cmd":
+        return [CMD_DIR / name for name in CMD_REQUIRED_FILES
+                if not (CMD_DIR / name).exists()]
+    if source == "hmc":
+        return [HMC_DIR / name for name in HMC_REQUIRED_FILES
+                if not (HMC_DIR / name).exists()]
+    raise ValueError(f"unknown source {source!r}")
+
+
+def dataset_available(source: str) -> bool:
+    return not missing_data_files(source)
+
+
 @st.cache_data(show_spinner="Loading HMC metadata…")
 def load_hmc_metadata() -> pd.DataFrame:
     md = pd.read_csv(HMC_DIR / "sample_metadata.tsv", sep="\t")
