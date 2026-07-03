@@ -15,7 +15,7 @@ pip install -r dashboard/requirements.txt          # one-time
 `PY=/path/to/python ./dashboard/run_dashboard.sh` to pick an interpreter,
 `PORT=8600 ./dashboard/run_dashboard.sh` to change the port.
 
-### Model-free build (for sharing without exposing trained checkpoints)
+### Public-safe build (for sharing without exposing trained checkpoints)
 
 `./dashboard/run_dashboard_model_free.sh` runs the identical data-exploration
 features (Data EDA, Trees, Alpha/Beta diversity, Sparsity, C2ST on real data) with
@@ -28,7 +28,7 @@ the filesystem level too — not just hidden. Same flags as the regular script
 (`PY=`, `PORT=`), plus `HOST=0.0.0.0` if you need it reachable beyond localhost.
 
 The cloud/default app is public-safe: `DASHBOARD_MODEL_FREE` and
-`DASHBOARD_CMD_ONLY` default to model-free + cMD-only when unset. The private
+`DASHBOARD_CMD_ONLY` default to public-safe + cMD-only when unset. The private
 launcher (`./dashboard/run_dashboard.sh`) explicitly sets both to `0`, exposing
 model overlays, run control, and HMC on a trusted machine with local data.
 

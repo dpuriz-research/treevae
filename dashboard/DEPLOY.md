@@ -49,7 +49,7 @@ on a 1 GB instance is unreliable.
 ### Public vs private dashboard
 
 When environment variables are unset (as on the public Streamlit Cloud app), the
-dashboard defaults to **model-free + cMD-only**. Model overlays, run control,
+dashboard defaults to **public-safe + cMD-only**. Model overlays, run control,
 training curves, eval artifacts, checkpoints, and HMC are hidden.
 
 For the private dashboard, run `./dashboard/run_dashboard.sh` on a trusted machine

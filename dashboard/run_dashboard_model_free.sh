@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Launch model-free cmd_eda — same data-exploration
+# Launch public-safe cmd_eda — same data-exploration
 # features as run_dashboard.sh (Data EDA, Trees, Alpha/Beta diversity,
 # Sparsity, C2ST on real data), but with every trained-model feature removed:
 # no "Real vs models" tabs, no Latent/Training curves/Evaluation plots/Run
