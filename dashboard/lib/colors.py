@@ -11,11 +11,37 @@ even when colouring by something else. This is opt-in (a checkbox next to the
 from __future__ import annotations
 
 import colorsys
+import hashlib
 
 import numpy as np
 import pandas as pd
 
 _GOLDEN_ANGLE = 0.6180339887498949  # even hue spacing that avoids cycling repeats
+
+
+def _stable_hue(label: str) -> float:
+    """Stable hue in [0, 1) for a category label."""
+    digest = hashlib.sha256(str(label).encode("utf-8")).digest()
+    bucket = int.from_bytes(digest[:8], "big") / 2**64
+    return (bucket + _GOLDEN_ANGLE) % 1.0
+
+
+def stable_discrete_colors(vals, sat: float = 0.62,
+                           light: float = 0.52) -> dict[str, str]:
+    """Deterministic label -> hex colour map.
+
+    Plotly's default discrete colours are assigned by the order of categories in
+    the current data. When a dashboard plot adds more batches, that order can
+    change and existing batches get recoloured. This maps each label directly to
+    a colour, so adding/removing categories leaves the others unchanged.
+    """
+    labels = pd.Series(vals).astype(str).dropna().unique()
+    cmap: dict[str, str] = {}
+    for lab in labels:
+        r, g, b = colorsys.hls_to_rgb(_stable_hue(lab), light, sat)
+        cmap[str(lab)] = "#{:02x}{:02x}{:02x}".format(
+            int(r * 255), int(g * 255), int(b * 255))
+    return cmap
 
 
 def batch_shade_colors(batch_vals, var_vals, sat: float = 0.62
@@ -31,7 +57,7 @@ def batch_shade_colors(batch_vals, var_vals, sat: float = 0.62
     batch_vals = pd.Series(batch_vals).astype(str).values
     var_vals = pd.Series(var_vals).astype(str).values
     batches = sorted(pd.unique(batch_vals))
-    hues = {b: (i * _GOLDEN_ANGLE) % 1.0 for i, b in enumerate(batches)}
+    hues = {b: _stable_hue(b) for b in batches}
 
     color_map: dict[str, str] = {}
     order: list[str] = []
