@@ -1,8 +1,7 @@
-# TreeRatioVAE
+# cmd_eda
 
-A generative model for microbiome relative-abundance data that uses the **MetaPhlAn3
-phylogenetic tree** and the **tree-ratio transform** to generate realistic synthetic
-samples **conditioned on study/sequencing batch**.
+A microbiome EDA and modeling toolkit for curatedMetagenomicData / HMC data,
+including a Streamlit dashboard for hosted exploratory analysis.
 
 It combines two ideas:
 - the **tree-ratio transform** — binomial log-odds splits down the phylogenetic tree
@@ -29,10 +28,10 @@ rel. abundance ─(stool + taxa∈tree + prevalence≥15%)→ 130 taxa ─Multin
 
 ## Project structure
 ```
-src/treevae/        # the model
+src/treevae/        # modeling utilities
   tree.py           # tree-ratio transform + synonym reconciliation + count sampler
   data.py           # build_dataset(): data + tree pipeline
-  model.py          # TreeRatioVAE (FiLM encoder/decoder, ELBO, generate)
+  model.py          # VAE model family (FiLM encoder/decoder, ELBO, generate)
 src/dataset.py      # load_and_preprocess() (stool + prevalence filtering)
 src/components.py   # shared NN blocks (MLP, FiLM)
 experiments/

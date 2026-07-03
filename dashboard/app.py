@@ -25,14 +25,10 @@ import streamlit as st
 from lib import c2st, colors, diversity, filters, io, jobs, models, runs, trees
 from lib.paths import ROOT
 
-# set by dashboard/run_dashboard_model_free.sh to hide every model-comparison /
-# training / checkpoint-management feature, for lab members without trained
-# checkpoints under outputs/ — the default (unset) dashboard is unchanged.
-MODEL_FREE = os.environ.get("DASHBOARD_MODEL_FREE", "0") == "1"
-# set for the public/cloud deployment, where only the small cMD dataset (~19M)
-# is committed — hmc_data/ (~739M) stays out of git per .gitignore, so HMC must
-# not be offered as a data source there.
-CMD_ONLY = os.environ.get("DASHBOARD_CMD_ONLY", "0") == "1"
+# Public/cloud defaults: model-free and cMD-only. The private/local launcher
+# explicitly sets these to 0 to expose model overlays, run control, and HMC.
+MODEL_FREE = os.environ.get("DASHBOARD_MODEL_FREE", "1") != "0"
+CMD_ONLY = os.environ.get("DASHBOARD_CMD_ONLY", "1") != "0"
 
 st.set_page_config(page_title="cmd_eda", layout="wide",
                    initial_sidebar_state="expanded")

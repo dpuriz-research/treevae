@@ -426,7 +426,7 @@ def counts_to_props(counts: np.ndarray) -> np.ndarray:
 
 
 # ── estimated u / z latents (real vs generated) ────────────────────────────────
-# dm_tree/dm_flat (TreeDMVAE/FlatDMVAE) subclass TreeRatioVAE/FlatVAE and only
+# dm_tree/dm_flat (TreeDMVAE/FlatDMVAE) subclass the tree/flat VAE models and only
 # override the decoder head — encode_u/_apply_uz are inherited unchanged, so
 # they have the exact same u/z latent pair. MB-GAN has no encoder at all.
 LATENT_MODELS = ("tree", "flat", "dm_tree", "dm_flat")
