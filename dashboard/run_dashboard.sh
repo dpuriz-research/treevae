@@ -8,6 +8,9 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PY="${PY:-/Users/dpuriz/Applications/miniconda3/envs/genai/bin/python}"
 PORT="${PORT:-8501}"
 
+export DASHBOARD_MODEL_FREE=0
+export DASHBOARD_CMD_ONLY=0
+
 exec "$PY" -m streamlit run "$HERE/app.py" \
     --server.port "$PORT" \
     --server.address localhost \
