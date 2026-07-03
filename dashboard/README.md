@@ -1,4 +1,4 @@
-# TreeRatioVAE EDA Dashboard
+# cmd_eda
 
 A local [Streamlit](https://streamlit.io) app for exploratory analysis of the two
 microbiome data sources used by this project, plus the trees and training/eval
@@ -102,7 +102,7 @@ navigate away; status persists across dashboard reruns):
   failed), with a log tail per job. Refresh manually or clear finished jobs.
 
 **Model overlays + Run control need torch.** The Alpha/Beta/Sparsity "Real vs
-models" tabs and Run control import `torch` + the `treevae` package and read the
+models" tabs and Run control import `torch` + the model package and read the
 `outputs/` checkpoints. They are **gracefully hidden** if torch isn't installed, so
 the rest of the EDA still runs on the lightweight dependency set.
 

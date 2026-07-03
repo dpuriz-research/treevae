@@ -1,4 +1,4 @@
-"""TreeRatioVAE EDA + evaluation dashboard.
+"""cmd_eda dashboard.
 
 Local Streamlit app for exploring the two microbiome sources (curatedMetagenomic-
 Data + Human Microbiome Compendium), viewing the phylogenetic / taxonomic trees on
@@ -34,7 +34,7 @@ MODEL_FREE = os.environ.get("DASHBOARD_MODEL_FREE", "0") == "1"
 # not be offered as a data source there.
 CMD_ONLY = os.environ.get("DASHBOARD_CMD_ONLY", "0") == "1"
 
-st.set_page_config(page_title="TreeRatioVAE EDA", layout="wide",
+st.set_page_config(page_title="cmd_eda", layout="wide",
                    initial_sidebar_state="expanded")
 
 # let a Plotly chart wider than its column scroll horizontally (instead of being
@@ -98,6 +98,18 @@ def show_box(fig, width):
     if width:
         fig.update_layout(width=width)
     st.plotly_chart(fig, use_container_width=(width is None))
+
+
+def grouped_box(df: pd.DataFrame, y: str, title: str):
+    """Boxplot with per-group sample count in hover."""
+    plot_df = df.copy()
+    plot_df["n"] = plot_df.groupby("group")["group"].transform("size").astype(int)
+    fig = px.box(plot_df, x="group", y=y, points=False, custom_data=["n"],
+                 title=title)
+    fig.update_traces(
+        hovertemplate=f"group=%{{x}}<br>{y}=%{{y}}<br>n=%{{customdata[0]}}"
+                      "<extra></extra>")
+    return fig
 
 
 # ── shared dataset controls ───────────────────────────────────────────────────
@@ -546,8 +558,7 @@ def page_eda():
                 df["group"], width = grouped_x(
                     multi_group_values(meta, ngrp_cols).values, "eda_num_grp")
                 df = df.dropna(subset=[ncol])
-                fig = px.box(df, x="group", y=ncol, points=False,
-                             title=f"{ncol} by {n_label}")
+                fig = grouped_box(df, ncol, f"{ncol} by {n_label}")
                 fig.update_xaxes(categoryorder="median descending")
                 if log_x:
                     fig.update_yaxes(type="log")
@@ -586,7 +597,7 @@ def page_eda():
 def model_comparison_controls(key: str):
     """Pick a reference cohort + models to overlay. Returns dict or None."""
     if not models.torch_available():
-        st.info("Model overlays need **torch** + the `treevae` package and the "
+        st.info("Model overlays need **torch**, the model package, and the "
                 "`outputs/` checkpoints — install torch to enable them.")
         return None
     if st.button("🔄 Rescan checkpoints", key=f"{key}_rescan",
@@ -668,8 +679,7 @@ def page_alpha():
                 label = " x ".join(grp_cols)
                 alpha["group"], width = grouped_x(
                     multi_group_values(meta, grp_cols).values, "alpha_grp")
-                fig = px.box(alpha, x="group", y=metric, points=False,
-                             title=f"{metric} by {label}")
+                fig = grouped_box(alpha, metric, f"{metric} by {label}")
                 fig.update_xaxes(categoryorder="median descending")
                 show_box(fig, width)
             else:
@@ -779,11 +789,11 @@ def page_sparsity():
             label = " x ".join(grp_cols)
             df["group"], width = grouped_x(
                 multi_group_values(meta, grp_cols).values, "sparsity_grp")
-            fig1 = px.box(df, x="group", y="zero_fraction", points=False,
-                         title=f"Per-sample zero fraction by {label}")
+            fig1 = grouped_box(df, "zero_fraction",
+                               f"Per-sample zero fraction by {label}")
             fig1.update_xaxes(categoryorder="median descending")
-            fig2 = px.box(df, x="group", y="richness", points=False,
-                         title=f"Per-sample richness by {label}")
+            fig2 = grouped_box(df, "richness",
+                               f"Per-sample richness by {label}")
             fig2.update_xaxes(categoryorder="median descending")
             # stack full-width so each can be wide + horizontally scrollable
             show_box(fig1, width)
@@ -2372,7 +2382,7 @@ MODEL_ONLY_PAGES = ("Latent (u/z)", "Training curves", "Evaluation plots",
 if MODEL_FREE:
     PAGES = {k: v for k, v in PAGES.items() if k not in MODEL_ONLY_PAGES}
 
-st.sidebar.title("TreeRatioVAE EDA")
+st.sidebar.title("cmd_eda")
 choice = st.sidebar.radio("Section", list(PAGES))
 st.sidebar.caption("Model-free · cMD + HMC" if MODEL_FREE
                    else "Local dashboard · cMD + HMC")

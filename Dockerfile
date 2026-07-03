@@ -1,8 +1,8 @@
-# Container for the TreeRatioVAE EDA dashboard.
-# Build:  docker build -t treevae-dash .
+# Container for cmd_eda.
+# Build:  docker build -t cmd_eda .
 # Run:    docker run -p 8501:8501 \
 #           -v "$PWD/curatedMetagenomicData_output:/app/curatedMetagenomicData_output" \
-#           -v "$PWD/hmc_data:/app/hmc_data" treevae-dash
+#           -v "$PWD/hmc_data:/app/hmc_data" cmd_eda
 FROM python:3.11-slim
 
 WORKDIR /app

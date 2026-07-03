@@ -1,18 +1,32 @@
 """Phylogenetic / taxonomic tree loading + interactive Plotly rendering.
 
-Imports go through ``treevae.tree`` (never ``ete3`` directly) because that module
-injects a ``cgi`` stub so ete3 loads on Python 3.13 (cgi was removed).  Trees are
-cached as resources; the Plotly figure is built on demand from a cheap layout.
+Imports load only ``src/treevae/tree.py`` because importing the ``treevae`` package
+initializes model modules that require torch. The tree utility module injects a
+``cgi`` stub so ete3 loads on Python 3.13 (cgi was removed). Trees are cached as
+resources; the Plotly figure is built on demand from a cheap layout.
 """
 
 from __future__ import annotations
+
+import importlib.util
 
 import numpy as np
 import plotly.graph_objects as go
 import streamlit as st
 
 from . import io
-from .paths import METAPHLAN_TREE
+from .paths import METAPHLAN_TREE, SRC
+
+
+@st.cache_resource(show_spinner=False)
+def _tree_utils():
+    path = SRC / "treevae" / "tree.py"
+    spec = importlib.util.spec_from_file_location("_cmd_eda_tree_utils", path)
+    if spec is None or spec.loader is None:
+        raise ImportError(f"Could not load tree utilities from {path}")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
 
 
 def _clean_label(name: str) -> str:
@@ -29,25 +43,26 @@ def _clean_label(name: str) -> str:
 @st.cache_resource(show_spinner="Pruning MetaPhlAn3 tree to cMD taxa…")
 def cmd_tree(min_prevalence: float = 0.15):
     """MetaPhlAn3 species tree pruned to the prevalent stool taxa."""
-    from treevae.tree import (get_tree_taxa, tree_tip_families,
-                              build_synonym_map, load_and_prune_tree)
+    tree_utils = _tree_utils()
     ds = io.get_cmd_dataset(body_site="stool", min_prevalence=min_prevalence)
     data_taxa = ds["taxa"]
-    tree_taxa = get_tree_taxa(str(METAPHLAN_TREE))
-    syn = build_synonym_map(tree_taxa, data_taxa,
-                            tree_family=tree_tip_families(str(METAPHLAN_TREE)),
-                            data_family=io.cmd_data_families())
-    tree, matched = load_and_prune_tree(str(METAPHLAN_TREE), data_taxa, synonyms=syn)
+    tree_taxa = tree_utils.get_tree_taxa(str(METAPHLAN_TREE))
+    syn = tree_utils.build_synonym_map(
+        tree_taxa, data_taxa,
+        tree_family=tree_utils.tree_tip_families(str(METAPHLAN_TREE)),
+        data_family=io.cmd_data_families())
+    tree, matched = tree_utils.load_and_prune_tree(
+        str(METAPHLAN_TREE), data_taxa, synonyms=syn)
     return tree, matched
 
 
 @st.cache_resource(show_spinner="Building HMC taxonomy tree…")
 def hmc_tree(min_prevalence: float = 0.15, max_samples: int = 5000):
     """Genus-level binary taxonomy tree over prevalent HMC genera."""
-    from treevae.tree import build_taxonomy_tree
+    tree_utils = _tree_utils()
     ds = io.get_hmc_dataset(max_samples=max_samples, min_prevalence=min_prevalence)
     taxa = ds["taxa"]
-    tree = build_taxonomy_tree(taxa)
+    tree = tree_utils.build_taxonomy_tree(taxa)
     return tree, taxa
 
 

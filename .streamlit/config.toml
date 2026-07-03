@@ -1,4 +1,4 @@
-# Streamlit defaults for the TreeRatioVAE EDA dashboard.
+# Streamlit defaults for cmd_eda.
 [server]
 headless = true
 address = "localhost"

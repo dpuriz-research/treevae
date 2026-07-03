@@ -49,7 +49,7 @@ on a 1 GB instance is unreliable.
 ### Model overlays + Run control are local-only
 
 The Alpha/Beta "Real vs models" tabs and the **Run control** page need `torch`, the
-`treevae` package, and the `outputs/*/best_model.pt` checkpoints, and Run control
+model package, and the `outputs/*/best_model.pt` checkpoints, and Run control
 launches real training/eval subprocesses on the host. None of that belongs on a free
 cloud tier (no GPU, ~1 GB RAM, ephemeral disk), and the features **hide themselves**
 when torch/checkpoints are absent — so a cloud deploy degrades cleanly to data EDA +
@@ -61,9 +61,9 @@ the project env and `outputs/` present.
 A `Dockerfile` is provided at the repo root:
 
 ```bash
-docker build -t treevae-dash .
+docker build -t cmd_eda .
 docker run -p 8501:8501 -v "$PWD/curatedMetagenomicData_output:/app/curatedMetagenomicData_output" \
-                        -v "$PWD/hmc_data:/app/hmc_data" treevae-dash
+                        -v "$PWD/hmc_data:/app/hmc_data" cmd_eda
 ```
 
 The volume mounts supply the (gitignored) data at runtime.
