@@ -101,23 +101,25 @@ def show_box(fig, width):
 
 
 def grouped_box(df: pd.DataFrame, y: str, title: str):
-    """Boxplot with per-group sample count in hover."""
+    """Boxplot with per-group sample count in the group label/hover."""
     plot_df = df.copy()
-    plot_df["n"] = plot_df.groupby("group")["group"].transform("size").astype(int)
-    fig = px.box(plot_df, x="group", y=y, points=False, custom_data=["n"],
-                 title=title)
+    counts = plot_df["group"].value_counts()
+    plot_df["group_n"] = plot_df["group"].map(
+        lambda g: f"{g}<br>n={int(counts[g]):,}")
+    fig = px.box(plot_df, x="group_n", y=y, points=False, title=title,
+                 labels={"group_n": "group", y: y})
     fig.update_traces(
-        hovertemplate=f"group=%{{x}}<br>{y}=%{{y}}<br>n=%{{customdata[0]}}"
-                      "<extra></extra>")
+        hovertemplate=f"group=%{{x}}<br>{y}=%{{y}}<extra></extra>")
     return fig
 
 
 # ── shared dataset controls ───────────────────────────────────────────────────
 def dataset_controls(key: str) -> tuple[str, dict, dict]:
     """Sidebar/inline controls -> (source, opts, loaded bundle)."""
-    available = {label: source for label, source in SOURCES.items()
-                 if io.dataset_available(source)}
-    if not available:
+    labels = list(SOURCES)
+    available_labels = [label for label, source in SOURCES.items()
+                        if io.dataset_available(source)]
+    if not available_labels:
         missing = []
         for label, source in SOURCES.items():
             paths = io.missing_data_files(source)
@@ -126,12 +128,14 @@ def dataset_controls(key: str) -> tuple[str, dict, dict]:
         st.error("No dashboard data files found.")
         st.code("\n".join(missing), language="text")
         st.stop()
-    hidden = [label for label, source in SOURCES.items()
-              if source not in set(available.values())]
-    if hidden:
-        st.caption("Unavailable data source hidden: " + ", ".join(hidden))
-    label = st.selectbox("Data source", list(available), key=f"src_{key}")
-    source = available[label]
+    default_idx = labels.index(available_labels[0]) if available_labels else 0
+    label = st.selectbox("Data source", labels, index=default_idx, key=f"src_{key}")
+    source = SOURCES[label]
+    missing_paths = io.missing_data_files(source)
+    if missing_paths:
+        st.error(f"{label} data files are not available in this checkout.")
+        st.code("\n".join(str(p) for p in missing_paths), language="text")
+        st.stop()
     opts: dict = {}
     c1, c2, c3 = st.columns(3)
     with c1:
