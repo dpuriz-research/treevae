@@ -25,7 +25,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 import streamlit as st
 
-from .paths import CMD_DIR, HMC_DIR, OUTPUTS_DIR
+from .paths import CMD_DIR, HMC_DIR, OUTPUTS_DIR, ASSETS_DIR
 
 # ── curatedMetagenomicData ────────────────────────────────────────────────────
 
@@ -290,11 +290,63 @@ def _hmc_raw_subsample(max_samples: int, stool_only: bool, seed: int
     return df, len(keep_samples)
 
 
+# Committed compact HMC EDA subsample (assets/hmc_eda/) — lets the public/cloud
+# dashboard serve the model-free Data-EDA / Alpha / Beta / Sparsity pages for HMC
+# without the 739M raw hmc_data/ (gitignored). Built by
+# dashboard/build_hmc_eda_artifact.py.
+_HMC_EDA_ARTIFACT = ASSETS_DIR / "hmc_eda"
+_HMC_RAW_FILES = ("sample_metadata.tsv", "projects.csv", "taxonomic_table.csv.gz")
+
+
+def _hmc_artifact_available() -> bool:
+    return ((_HMC_EDA_ARTIFACT / "props.parquet").exists()
+            and (_HMC_EDA_ARTIFACT / "meta.json").exists())
+
+
+def _hmc_raw_available() -> bool:
+    return all((HMC_DIR / name).exists() for name in _HMC_RAW_FILES)
+
+
+def hmc_available() -> bool:
+    """True if HMC can be served — raw data OR the committed EDA artifact."""
+    return _hmc_raw_available() or _hmc_artifact_available()
+
+
+@st.cache_data(show_spinner="Loading HMC EDA sample…")
+def _hmc_dataset_from_artifact(max_samples: int, min_prevalence: float,
+                               seed: int = 42) -> dict:
+    """Serve the committed compact HMC EDA subsample when the raw table is absent
+    (cloud). Re-applies the prevalence filter (stored at its floor, so sliders can
+    only raise it) and caps to max_samples, mirroring get_hmc_dataset's output."""
+    import json
+    props = pd.read_parquet(_HMC_EDA_ARTIFACT / "props.parquet")
+    meta = pd.read_parquet(_HMC_EDA_ARTIFACT / "meta.parquet")
+    info = json.loads((_HMC_EDA_ARTIFACT / "meta.json").read_text())
+    prev = (props > 0).mean(axis=0)
+    floor = max(float(min_prevalence), float(info.get("min_prevalence_floor", 0.15)))
+    keep = prev[prev >= floor].sort_values(ascending=False).index
+    props = props[keep]
+    props = props[props.sum(axis=1) > 0]
+    props = props.div(props.sum(axis=1), axis=0).fillna(0.0)
+    if len(props) > max_samples:
+        idx = np.random.default_rng(seed).choice(len(props), max_samples, replace=False)
+        props = props.iloc[np.sort(idx)]
+    meta = meta.loc[props.index]
+    return dict(props=props, meta=meta, batch_col=info["batch_col"],
+                cat_cols=[c for c in info["cat_cols"] if c in meta.columns],
+                num_cols=[c for c in info.get("num_cols", []) if c in meta.columns],
+                disease_col=info.get("disease_col"),
+                taxa=list(props.columns), name=info.get("name", "HMC"),
+                n_total_stool=int(info.get("n_total_stool", len(props))))
+
+
 @st.cache_data(show_spinner="Building HMC dataset…")
 def get_hmc_dataset(max_samples: int = 5000,
                     min_prevalence: float = 0.15,
                     stool_only: bool = True,
                     seed: int = 42) -> dict:
+    if not _hmc_raw_available() and _hmc_artifact_available():
+        return _hmc_dataset_from_artifact(max_samples, min_prevalence, seed)
     md = load_hmc_metadata()
     df, n_total_stool = _hmc_raw_subsample(max_samples, stool_only, seed)
 

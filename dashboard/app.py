@@ -41,7 +41,11 @@ st.markdown("<style>div[data-testid='stPlotlyChart']{overflow-x:auto;}</style>",
 SOURCES = {"cMD (curatedMetagenomicData)": "cmd",
            "HMC (Human Microbiome Compendium)": "hmc"}
 if CMD_ONLY:
-    SOURCES = {k: v for k, v in SOURCES.items() if v == "cmd"}
+    # cMD is always offered; HMC only when reachable — in the cloud that means the
+    # committed compact EDA artifact (assets/hmc_eda/), since the raw 739M
+    # hmc_data/ is gitignored. Locally (raw present) HMC stays offered.
+    SOURCES = {k: v for k, v in SOURCES.items()
+               if v == "cmd" or io.hmc_available()}
 
 ALPHA_METRICS = ["richness", "shannon", "simpson", "pielou"]
 
@@ -153,6 +157,22 @@ def multi_group_values(meta: pd.DataFrame, cols: list[str], sep: str = " | ") ->
         part = f"{c}=" + df_for_color(meta, c)
         combo = part if combo is None else combo + sep + part
     return combo
+
+
+def multi_color_labels(md: pd.DataFrame, cols, src: str, n: int,
+                       sep: str = " | ") -> "np.ndarray":
+    """Per-row colour labels for a (possibly multi-variable) 'Colour by' selection.
+    'real vs generated' -> data source ``src``; 'batch' -> batch_label; anything
+    else is a metadata column. Only-source (or empty) gives every row ``src``;
+    multiple metadata columns are composited via :func:`multi_group_values`."""
+    md_cols = ["batch_label" if c == "batch" else c
+               for c in (cols or []) if c != "real vs generated"]
+    md_cols = [c for c in md_cols if c in md.columns]
+    if not md_cols:
+        return np.repeat(src, n)
+    if len(md) == 0:
+        return np.array([], dtype=object)
+    return multi_group_values(md, md_cols, sep).astype("string").fillna("NA").values
 
 
 def download_filter_spec(key: str, spec: dict) -> None:
@@ -1058,13 +1078,19 @@ def _beta_real(metric: str):
     if disease_col:
         color_choices += ["disease (one-hot: highlight one)"]
     cb1, cb2 = st.columns([2, 1])
-    color_by = cb1.selectbox("Colour by", color_choices, key="beta_color")
+    color_by = cb1.multiselect("Colour by", color_choices, default=[batch_col],
+                               key="beta_color",
+                               help="Pick one OR MORE variables — multiple metadata "
+                                    "columns are composited into one colour "
+                                    "(e.g. country × disease).")
+    onehot = any(str(c).startswith("disease (one-hot") for c in color_by)
+    sel_cols = [c for c in color_by if not str(c).startswith("disease (one-hot")]
     highlight = None
-    if color_by.startswith("disease (one-hot"):
+    if onehot and disease_col:
         highlight = st.selectbox("Highlight disease", list(oh_full.columns),
                                  key="beta_hl")
-    hue_col = shade_hue_control(cb2, [batch_col] + ds["cat_cols"], color_by,
-                                "beta_shadehue")
+    hue_col = (shade_hue_control(cb2, [batch_col] + ds["cat_cols"], sel_cols[0],
+                                 "beta_shadehue") if len(sel_cols) == 1 else None)
 
     cc1, cc2 = st.columns(2)
     mode = cc1.radio("Layout", ["Combined (one ordination)",
@@ -1103,18 +1129,22 @@ def _beta_real(metric: str):
     props, meta = root_props.iloc[display_idx], root_meta.iloc[display_idx]
 
     if highlight is not None:
-        color_by = highlight
+        legend_name = highlight
         color = np.where(oh_full.loc[meta.index, highlight].values,
                          f"has {highlight}", f"no {highlight}")
+    elif sel_cols:
+        legend_name = " | ".join(sel_cols)
+        color = multi_group_values(meta, sel_cols).astype("string").fillna("NA").values
     else:
-        color = meta[color_by].astype("string").fillna("NA").values
+        legend_name = "(none)"
+        color = np.repeat("all", len(meta))
 
     if hue_col is not None:
-        legend_col = f"{hue_col} · {color_by}"
+        legend_col = f"{hue_col} · {legend_name}"
         plot_color, cmap, order = colors.batch_shade_colors(
             meta[hue_col].astype(str).values, color)
     else:
-        legend_col, plot_color, cmap = color_by, color, None
+        legend_col, plot_color, cmap = legend_name, color, None
         order = io.grouped_category_order(color)
     scatter_kwargs = dict(category_orders={legend_col: order})
     scatter_kwargs["color_discrete_map"] = (
