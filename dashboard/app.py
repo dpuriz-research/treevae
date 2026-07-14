@@ -2354,7 +2354,7 @@ def page_latent():
     md_all = models.cohort_metadata(cfg["ref"])
     cat_cols = [c for c in (io.CMD_CAT_COLS + io.HMC_CAT_COLS) if c in md_all.columns]
 
-    tab_pca, tab_c2st = st.tabs(["PCA (real vs generated)", "Predict covariate (C2ST)"])
+    tab_pca, tab_c2st = st.tabs(["PCA (real vs generated)", "Predict covariate (classifier test)"])
     with tab_pca:
         _latent_pca_tab(cfg, runs_lat, batch_ids, fkw, md_all, cat_cols)
     with tab_c2st:
@@ -2536,9 +2536,8 @@ def _latent_c2st_tab(cfg, runs_lat, batch_ids, fkw, md_all, cat_cols):
         return
     sizes = {g: int(m.sum()) for g, m in groups.items()}
     st.caption(" · ".join(f"**{g}**: {n} samples" for g, n in sizes.items()))
-    term = c2st_term(len(groups))
     if any(n < 10 for n in sizes.values()):
-        st.warning(f"Need ≥10 samples in every selected group for a stable {term}.")
+        st.warning("Need ≥10 samples in every selected group for a stable classifier test.")
         return
 
     source = models.run_source(cfg["ref"])
@@ -2549,9 +2548,9 @@ def _latent_c2st_tab(cfg, runs_lat, batch_ids, fkw, md_all, cat_cols):
     seed = c2.number_input("Seed", 0, 9999, 0, key="latent_c2st_seed")
 
     if not c2st.available():
-        st.error("scikit-learn is required for C2ST — install it to enable this tab.")
+        st.error("scikit-learn is required for the classifier test — install it to enable this tab.")
         return
-    if st.button(f"Run {term} on u and z", key="latent_c2st_run_btn"):
+    if st.button("Run classifier test on u and z", key="latent_c2st_run_btn"):
         names = list(groups)
         summary_rows = []
         n_runs = len(sel_names)
@@ -2582,13 +2581,14 @@ def _latent_c2st_tab(cfg, runs_lat, batch_ids, fkw, md_all, cat_cols):
                                 progress_cb=_model_loop_progress(
                                     bar, i, n_runs, lab, f"{lname} latent"))
                         except Exception as e:  # noqa: BLE001
-                            st.error(f"{term} failed: {e}")
+                            st.error(f"Classifier test failed: {e}")
                             continue
                         _rk = f"lat{i}_{lname}"
                         if len(names) == 2:
-                            _show_c2st_result(res, names[0], names[1], key=_rk)
+                            _show_c2st_result(res, names[0], names[1], key=_rk,
+                                              term="classifier test")
                         else:
-                            _show_c2st_result(res, key=_rk)
+                            _show_c2st_result(res, key=_rk, term="classifier test")
                         summary_rows.append(dict(
                             run=lab, latent=lname, auc=res["auc_mean"],
                             auc_std=res["auc_std"], accuracy=res["acc_mean"],
@@ -2596,7 +2596,7 @@ def _latent_c2st_tab(cfg, runs_lat, batch_ids, fkw, md_all, cat_cols):
         bar.empty()
         if summary_rows:
             df = pd.DataFrame(summary_rows)
-            st.subheader(f"Key {term} statistics per model — predicting {gcol}")
+            st.subheader(f"Key classifier-test statistics per model — predicting {gcol}")
             tbl = _c2st_stats_table(df)
             st.dataframe(tbl, width="stretch")
             st.download_button("⬇ Download stats (CSV)", tbl.to_csv(),
@@ -2604,7 +2604,7 @@ def _latent_c2st_tab(cfg, runs_lat, batch_ids, fkw, md_all, cat_cols):
             if len(sel_names) > 1:
                 fig = px.bar(df, x="run", y="auc", color="latent", barmode="group",
                             error_y="auc_std",
-                            title=f"{term} AUC predicting {gcol} from u vs z")
+                            title=f"Classifier-test AUC predicting {gcol} from u vs z")
                 fig.add_hline(y=0.5, line_dash="dash", line_color="gray")
                 st.plotly_chart(fig, width="stretch", key="latent_c2st_bar")
 
@@ -2667,30 +2667,23 @@ def mlp_arch_controls(source: str, key: str, n_samples: int | None = None,
                 early_stopping=bool(early_stop))
 
 
-def c2st_term(n_groups: int) -> str:
-    """"C2ST" (classifier TWO-sample test) only literally names the classic
-    2-group case — this repo's own C2ST generalizes to N groups at once via a
-    single multi-class classifier (see :func:`lib.c2st.run_c2st_multi`'s
-    docstring), so calling a 3+ group run "C2ST" misnames it. Follows the same
-    "C<k>ST" pattern for any k (C3ST, C4ST, …); falls back to the classic name
-    below 2 groups (nothing meaningful to test) so callers can use this even
-    before a full group selection exists."""
-    return f"C{n_groups}ST" if n_groups > 2 else "C2ST"
-
-
 def _show_c2st_result(res: dict, label_a: str = "real", label_b: str = "generated",
-                      key: str = ""):
+                      key: str = "", term: str = "C2ST"):
     """Render a C2ST result — a binary comparison (``res`` has 'fpr'/'tpr') gets
     the ROC curve; a >2-group comparison gets an out-of-fold confusion matrix
     + per-class one-vs-rest AUC instead (see :func:`lib.c2st.run_c2st_multi`).
-    Titles use :func:`c2st_term` so a 3+ group run reads "C3ST" etc. instead of
-    the literally-inaccurate "C2ST".
+
+    ``term`` is the name shown in chart titles: "C2ST" for the classic
+    distribution-comparison use (real vs generated, or real group vs group —
+    :func:`_c2st_real`/:func:`_c2st_models`), or "classifier test" for the
+    covariate-prediction-from-latents use (:func:`_latent_c2st_tab`/
+    :func:`_zb_c2st_tab`) — the latter isn't really "comparing two
+    distributions" the way the former is, so it doesn't get the C2ST name.
 
     ``key`` disambiguates this render's chart/table IDs when the caller shows more
     than one result on the same page (e.g. the u vs z latent panels) — required or
     Streamlit raises StreamlitDuplicateElementId."""
     is_binary = "fpr" in res
-    term = "C2ST" if is_binary else c2st_term(len(res["classes"]))
     m1, m2, m3 = st.columns(3)
     m1.metric("Mean AUC (CV)" if is_binary else "Mean macro AUC (CV, one-vs-rest)",
               f"{res['auc_mean']:.3f} ± {res['auc_std']:.3f}")
@@ -2738,8 +2731,8 @@ def _pick_groups(vals: pd.Series, key: str, is_disease: bool
 
     Also offers two quick-picks so you don't have to hand-pick every value:
     "Select all" (every value becomes its own group) and "Pick top N (by
-    count)" (the N largest groups by sample count — e.g. running C2ST across
-    the N biggest batches when grouping by batch, without listing them all).
+    count)" (the N largest groups by sample count — e.g. comparing the N
+    biggest batches when grouping by batch, without listing them all).
     """
     label = "disease token" if is_disease else "value"
     if is_disease:
@@ -2752,7 +2745,7 @@ def _pick_groups(vals: pd.Series, key: str, is_disease: bool
         opts = sorted(counts.index)
 
     if len(opts) < 2:
-        st.info(f"C2ST needs at least 2 {label}s; found {len(opts)}.")
+        st.info(f"Need at least 2 {label}s; found {len(opts)}.")
         return {}
 
     # Both quick-picks must run BEFORE the multiselect below is instantiated —
@@ -2831,9 +2824,8 @@ def _c2st_real():
         return
     sizes = {g: int(m.sum()) for g, m in groups.items()}
     st.caption(" · ".join(f"**{g}**: {n} samples" for g, n in sizes.items()))
-    term = c2st_term(len(groups))   # pairwise mode below always stays "C2ST" per cell
     if any(n < 10 for n in sizes.values()):
-        st.warning(f"Need ≥10 samples in every selected group for a stable {term}.")
+        st.warning("Need ≥10 samples in every selected group for a stable C2ST.")
         return
 
     arch = mlp_arch_controls(source, "c2st_real", n_samples=min(sizes.values()),
@@ -2843,17 +2835,15 @@ def _c2st_real():
     seed = c2.number_input("Seed", 0, 9999, 0, key="c2st_real_seed")
     mode = c3.radio("Across groups", ["Joint (one classifier)", "Pairwise (matrix)"],
                     key="c2st_real_mode",
-                    help=f"Joint = one classifier over ALL selected groups at once "
-                         f"(C2ST for 2 groups, {term} for {len(groups)} — macro AUC + "
-                         "confusion). Pairwise = a separate binary C2ST for every "
+                    help="Joint = one multi-class C2ST over ALL selected groups (macro "
+                         "AUC + confusion). Pairwise = a separate binary C2ST for every "
                          "PAIR → an AUC matrix, so you can compare many batches/choices "
                          "at once and see which are distinguishable from which.")
 
     if not c2st.available():
         st.error("scikit-learn is required for C2ST — install it to enable this tab.")
         return
-    run_label = "C2ST" if mode.startswith("Pairwise") else term
-    if st.button(f"Run {run_label}", key="c2st_real_run"):
+    if st.button("Run C2ST", key="c2st_real_run"):
         X = diversity.clr(props.values)
         Xg = {g: X[m] for g, m in groups.items()}
         names = list(groups)
@@ -2878,7 +2868,7 @@ def _c2st_real():
                                       progress_cb=_fold_progress_cb(bar))
         except Exception as e:  # noqa: BLE001
             bar.empty()
-            st.error(f"{term} failed: {e}")
+            st.error(f"C2ST failed: {e}")
             return
         bar.empty()
         if len(names) == 2:
@@ -3018,9 +3008,8 @@ def _c2st_models():
         if any(n < 10 for n in sizes.values()):
             st.warning("Need ≥10 real samples in every selected group.")
             return
-        term = c2st_term(len(groups))
 
-        if st.button(f"Run group-separation {term} for every model",
+        if st.button("Run group-separation C2ST for every model",
                      key="c2st_models_group_run"):
             Xg_real = {g: real_X[m] for g, m in groups.items()}
             bar = st.progress(0.0, text="Real data…")
@@ -3030,7 +3019,7 @@ def _c2st_models():
                     progress_cb=_fold_progress_cb(bar, "Real data"))
             except Exception as e:  # noqa: BLE001
                 bar.empty()
-                st.error(f"Real {term} failed: {e}")
+                st.error(f"Real C2ST failed: {e}")
                 return
             rows = [dict(dataset="real", auc=res_real["auc_mean"],
                         auc_std=res_real["auc_std"],
@@ -3061,7 +3050,7 @@ def _c2st_models():
             st.dataframe(df.style.format({"auc": "{:.3f}", "auc_std": "{:.3f}"}),
                         width="stretch")
             fig = px.bar(df.reset_index(), x="dataset", y="auc", error_y="auc_std",
-                        title=f"Group-separation {term} AUC by {gcol} "
+                        title=f"Group-separation C2ST AUC by {gcol} "
                               "(real vs each model's generated)")
             fig.add_hline(y=0.5, line_dash="dash", line_color="gray")
             st.plotly_chart(fig, width="stretch")
@@ -3272,7 +3261,7 @@ def page_zb():
         "the decoder already computes internally, so **v ≠ z** — comparing them shows "
         "how far batch moves the latent (typically far larger than the u→z disease "
         "shift). FiLM decoders apply batch in *hidden* space, so there v == z. "
-        "'Predict batch (C2ST)' quantifies batch separability in z vs v.")
+        "'Predict batch (classifier test)' quantifies batch separability in z vs v.")
     cfg = model_comparison_controls("zb")
     if not cfg:
         return
@@ -3290,7 +3279,7 @@ def page_zb():
     fkw = model_filter_spec(cfg["ref"], "zb", batch_ids)
     md_all = models.cohort_metadata(cfg["ref"])
     cat_cols = [c for c in (io.CMD_CAT_COLS + io.HMC_CAT_COLS) if c in md_all.columns]
-    tab_pca, tab_c2st = st.tabs(["PCA (real vs generated)", "Predict batch (C2ST)"])
+    tab_pca, tab_c2st = st.tabs(["PCA (real vs generated)", "Predict batch (classifier test)"])
     with tab_pca:
         _zb_pca_tab(cfg, runs_lat, batch_ids, fkw, cat_cols)
     with tab_c2st:
@@ -3378,7 +3367,7 @@ def _zb_c2st_tab(cfg, runs_lat, batch_ids, fkw, md_all, cat_cols):
                "EASIER from v than from z (v adds the batch residual); a large gap "
                "quantifies how much of batch lives in that residual vs already in z.")
     if not c2st.available():
-        st.error("scikit-learn is required for C2ST.")
+        st.error("scikit-learn is required for the classifier test.")
         return
     run_names = [n for n, _ in runs_lat]
     runs_by_name = dict(runs_lat)
@@ -3415,7 +3404,7 @@ def _zb_c2st_tab(cfg, runs_lat, batch_ids, fkw, md_all, cat_cols):
                              n_samples=min(sizes.values()), n_features=z_r0.shape[1],
                              n_classes=len(groups))
     n_folds = st.slider("CV folds", 2, 10, 5, key="zb_c2st_folds")
-    if st.button("Run C2ST on z and v", key="zb_c2st_btn"):
+    if st.button("Run classifier test on z and v", key="zb_c2st_btn"):
         summary_rows = []
         n_runs = len(sel_names)
         bar = st.progress(0.0, text="Starting…")
@@ -3449,7 +3438,7 @@ def _zb_c2st_tab(cfg, runs_lat, batch_ids, fkw, md_all, cat_cols):
         bar.empty()
         if summary_rows:
             df = pd.DataFrame(summary_rows)
-            st.subheader(f"Key C2ST statistics per model — predicting {gcol}")
+            st.subheader(f"Key classifier-test statistics per model — predicting {gcol}")
             tbl = _c2st_stats_table(df)
             st.dataframe(tbl, width="stretch")
             st.download_button("⬇ Download stats (CSV)", tbl.to_csv(),
@@ -3457,7 +3446,7 @@ def _zb_c2st_tab(cfg, runs_lat, batch_ids, fkw, md_all, cat_cols):
             if len(sel_names) > 1:
                 fig = px.bar(df, x="run", y="auc", color="latent", barmode="group",
                             error_y="auc_std",
-                            title=f"C2ST AUC predicting {gcol} from z vs v")
+                            title=f"Classifier-test AUC predicting {gcol} from z vs v")
                 fig.add_hline(y=0.5, line_dash="dash", line_color="gray")
                 st.plotly_chart(fig, width="stretch", key="zb_c2st_bar")
 
