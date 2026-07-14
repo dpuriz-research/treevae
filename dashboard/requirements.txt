@@ -2,7 +2,15 @@
 streamlit>=1.58
 plotly>=6.0
 pandas>=1.5
-numpy>=1.23
+numpy>=1.23,<2.5     # ceiling matches numba's own pin below (numba 0.66.0
+                     # requires numpy<2.5) — leaving this unbounded let pip/uv
+                     # resolve numpy first (for the other libs' looser pins),
+                     # then numba's C extension raised ImportError from
+                     # numba/__init__.py's _ensure_critical_deps() at actual
+                     # import time since the installed numpy was too new for
+                     # the numba build it had picked (metadata-satisfiable,
+                     # ABI-incompatible) — lib/diversity.py's UMAP probe
+                     # caught that at runtime, but the fix is to not hit it.
 pyarrow>=12.0        # parquet I/O for the cMD tables
 ete3>=3.1            # tree parsing (the cgi stub in treevae/tree.py makes it import on 3.13)
 six                  # ete3 dependency
@@ -10,14 +18,24 @@ scipy>=1.10          # lib/diversity.py imports this unconditionally (pdist/squa
                      # for Beta-diversity distances) — NOT optional, the app fails to
                      # even import without it, regardless of model-overlay usage.
 scikit-learn>=1.2    # Beta-diversity t-SNE + C2ST classifier
+umap-learn>=0.5      # Beta-diversity UMAP
+numba==0.66.0        # umap-learn's own numba>=0.51.2 pin is loose enough that
+                     # pip/uv can backtrack to an ancient, install-incompatible
+                     # version (numba==0.53.1 refuses to install on anything
+                     # past Python 3.9) instead of failing cleanly — pinned
+                     # exactly to a version confirmed to (a) ship a cp314
+                     # wheel and (b) declare numpy<2.5, matching the ceiling
+                     # above, so the resolver can't wander into either failure
+                     # mode again. Bump deliberately (checking PyPI for a
+                     # cp<next> wheel + numpy compat) rather than widening back
+                     # to an unbounded range.
+llvmlite==0.48.0     # numba==0.66.0's own exact pin (llvmlite>=0.48.0,<0.49);
+                     # pinned explicitly for the same backtrack-avoidance reason.
+# lib/diversity.py still probes `import umap` at load time and hides the UMAP
+# radio option if it fails for any reason (e.g. a future cp<next> wheel gap on
+# this exact pin set) — belt-and-suspenders, not a substitute for keeping
+# these pins valid.
 
-# OPTIONAL — lazy-imported, the rest of the EDA runs fine without them (the
-# UMAP radio option and model overlays just don't appear). Install the
-# project env (envs/genai) to get these.
-# umap-learn>=0.5    # Beta-diversity UMAP — NOT pinned above deliberately:
-#                    # its numba dependency lags new CPython releases by
-#                    # months, and pip/uv can backtrack to an ancient
-#                    # install-incompatible numba instead of failing cleanly,
-#                    # which took down the whole app on a cloud host running
-#                    # a Python version numba didn't support yet.
+# OPTIONAL — lazy-imported, the rest of the EDA runs fine without it (model
+# overlays just don't appear). Install the project env (envs/genai) to get this.
 # torch>=2.1         # model load + generation
