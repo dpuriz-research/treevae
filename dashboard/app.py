@@ -3616,10 +3616,17 @@ st.sidebar.title("cmd_eda")
 choice = st.sidebar.radio("Section", list(PAGES))
 st.sidebar.caption("Public · cMD + HMC" if MODEL_FREE
                    else "Local dashboard · cMD + HMC")
-with st.sidebar.expander("Server", expanded=False):
-    armed = st.checkbox("Arm restart", key="restart_arm")
-    if st.button("Restart server", key="restart_server", disabled=not armed,
-                 type="primary"):
-        st.warning("Restarting Streamlit server...")
-        restart_streamlit_server()
+if not MODEL_FREE:
+    # local-only: spawns a replacement process on this same host/port, which
+    # only makes sense when you own the process lifecycle. On a managed host
+    # (e.g. Streamlit Community Cloud's container), os._exit(0) here tears
+    # down the whole container/pid-namespace before the detached child can
+    # take over the port, so the "restart" just kills the session — use the
+    # host's own reboot/redeploy control instead.
+    with st.sidebar.expander("Server", expanded=False):
+        armed = st.checkbox("Arm restart", key="restart_arm")
+        if st.button("Restart server", key="restart_server", disabled=not armed,
+                     type="primary"):
+            st.warning("Restarting Streamlit server...")
+            restart_streamlit_server()
 PAGES[choice]()
