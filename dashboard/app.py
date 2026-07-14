@@ -188,7 +188,7 @@ def show_box(fig, width):
     there are many groups (width set), else fill the container."""
     if width:
         fig.update_layout(width=width)
-    st.plotly_chart(fig, use_container_width=(width is None))
+    st.plotly_chart(fig, width=("stretch" if width is None else "content"))
 
 
 def grouped_box(df: pd.DataFrame, y: str, title: str):
@@ -925,11 +925,11 @@ def page_eda():
     cc1, cc2 = st.columns(2)
     cc1.plotly_chart(px.bar(tax, x="prevalence", y="taxon", orientation="h",
                             title="Prevalence").update_yaxes(autorange="reversed"),
-                     use_container_width=True)
+                     width="stretch")
     cc2.plotly_chart(px.bar(tax, x="mean_abundance", y="taxon", orientation="h",
                             title="Mean relative abundance"
                             ).update_yaxes(autorange="reversed"),
-                     use_container_width=True)
+                     width="stretch")
 
     # alpha diversity is needed for the quantitative-vs-alpha scatter below.
     alpha = diversity.alpha_diversity(props.values)
@@ -980,7 +980,7 @@ def page_eda():
                                    title=f"{ncol} distribution", marginal="box")
                 if log_x:
                     fig.update_xaxes(type="log")
-                st.plotly_chart(fig, use_container_width=True)
+                st.plotly_chart(fig, width="stretch")
 
             st.markdown(f"**Relationship: {ncol} vs alpha diversity**")
             ametric = st.selectbox("Diversity metric", ALPHA_METRICS,
@@ -1001,7 +1001,7 @@ def page_eda():
                                  name="OLS fit", line=dict(color="crimson"))
                 if log_x:
                     fig2.update_xaxes(type="log")
-                st.plotly_chart(fig2, use_container_width=True)
+                st.plotly_chart(fig2, width="stretch")
 
 
 # ── cohort grouping/picking (shared by every model-comparison page + Training
@@ -1188,7 +1188,7 @@ def page_alpha():
             else:
                 fig = px.histogram(alpha, x=metric, nbins=40,
                                    title=f"{metric} distribution")
-                st.plotly_chart(fig, use_container_width=True)
+                st.plotly_chart(fig, width="stretch")
 
     if tab_models is not None:
         with tab_models:
@@ -1251,7 +1251,7 @@ def _alpha_models():
                 showlegend=False), row=i, col=1)
         fig.update_layout(title=f"{metric}: real vs generated (separate)",
                           height=240 * len(labels))
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(fig, width="stretch")
 
     # summary table: mean ± KS statistic vs real
     from scipy.stats import ks_2samp
@@ -1261,7 +1261,7 @@ def _alpha_models():
         rows.append(dict(series=lab, mean=np.mean(vals), std=np.std(vals),
                          **{"KS vs real (↓)": ks}))
     st.dataframe(pd.DataFrame(rows).set_index("series"),
-                 use_container_width=True)
+                 width="stretch")
 
 
 # ── Section: Sparsity (zero-structure) ────────────────────────────────────────
@@ -1308,8 +1308,8 @@ def page_sparsity():
             fig2 = px.histogram(df, x="richness", nbins=40,
                                 title="Per-sample richness")
             c1, c2 = st.columns(2)
-            c1.plotly_chart(fig1, use_container_width=True)
-            c2.plotly_chart(fig2, use_container_width=True)
+            c1.plotly_chart(fig1, width="stretch")
+            c2.plotly_chart(fig2, width="stretch")
 
         st.subheader("Per-taxon prevalence spectrum")
         prev = diversity.taxon_prevalence(counts)
@@ -1317,7 +1317,7 @@ def page_sparsity():
                              "prevalence": np.sort(prev)[::-1]})
         st.plotly_chart(px.line(spec, x="rank", y="prevalence",
                                 title="Prevalence spectrum (core → rare)"),
-                        use_container_width=True)
+                        width="stretch")
 
     if tab_models is not None:
         with tab_models:
@@ -1358,7 +1358,7 @@ def _sparsity_models():
         return
 
     summ = diversity.sparsity_summary(real_c, sets)
-    st.dataframe(summ.set_index("dataset"), use_container_width=True)
+    st.dataframe(summ.set_index("dataset"), width="stretch")
 
     prev_real = diversity.taxon_prevalence(real_c)
     fig = go.Figure()
@@ -1374,7 +1374,7 @@ def _sparsity_models():
     fig.update_layout(title="Per-taxon detection rate vs real",
                       xaxis_title="real prevalence",
                       yaxis_title="generated prevalence")
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(fig, width="stretch")
 
     disp = st.radio("Display", ["Overlay (same plot)", "Separate plots"],
                    horizontal=True, key="sparsity_cmp_layout")
@@ -1400,7 +1400,7 @@ def _sparsity_models():
                 showlegend=False), row=i, col=1)
         fig2.update_layout(title="Prevalence spectrum (core → rare) — separate "
                                  "(dashed = real)", height=240 * max(len(others), 1))
-    st.plotly_chart(fig2, use_container_width=True)
+    st.plotly_chart(fig2, width="stretch")
 
     richness = {name: (np.asarray(C) > 0).sum(1) for name, C in sets.items()}
     if disp.startswith("Overlay"):
@@ -1421,7 +1421,7 @@ def _sparsity_models():
                                      showlegend=False), row=i, col=1)
         fig3.update_layout(title="Per-sample richness (#non-zero taxa) — separate",
                            height=240 * len(labels))
-    st.plotly_chart(fig3, use_container_width=True)
+    st.plotly_chart(fig3, width="stretch")
 
 
 # ── Section: Beta diversity ───────────────────────────────────────────────────
@@ -1673,7 +1673,7 @@ def _beta_real(metric: str, ordination: str):
                          title=f"{ordination} ({metric}) — {len(plot)} samples",
                          labels=_ordination_axis_labels(ordination, frac))
         fig.update_traces(marker=dict(size=6, opacity=0.75))
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
     else:
         bvals = meta[batch_col].astype(str).values
         frames = []
@@ -1715,7 +1715,7 @@ def _beta_real(metric: str, ordination: str):
                          title=f"Per-batch {ordination} ({metric})")
         fig.update_traces(marker=dict(size=5, opacity=0.75))
         fig.update_yaxes(matches=None).update_xaxes(matches=None)
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
 
 
 def _beta_models(metric: str, ordination: str):
@@ -1906,7 +1906,7 @@ def _beta_models(metric: str, ordination: str):
         if split:
             fig.update_yaxes(matches="y").update_xaxes(matches="x")
             fig.update_layout(height=300 * (len(gens) + 1))   # one row per source
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
         nr = len(real_p)
         rr = D[:nr, :nr][np.triu_indices(nr, 1)].mean()
         rows, off = [], nr
@@ -1916,7 +1916,7 @@ def _beta_models(metric: str, ordination: str):
                          f"{metric} real↔gen": D[:nr, off:off + ng].mean(),
                          "gap (↓)": abs(D[:nr, off:off + ng].mean() - rr)})
             off += ng
-        st.dataframe(pd.DataFrame(rows).set_index("model"), use_container_width=True)
+        st.dataframe(pd.DataFrame(rows).set_index("model"), width="stretch")
         return
 
     # ── SEPARATE: one PCoA panel per model ──────────────────────────────────────
@@ -1990,8 +1990,8 @@ def _beta_models(metric: str, ordination: str):
                                + (f" (coloured by {colour_by})" if by_attr else ""))
     fig.update_traces(marker=dict(size=5, opacity=0.6))
     fig.update_yaxes(matches=None).update_xaxes(matches=None)
-    st.plotly_chart(fig, use_container_width=True)
-    st.dataframe(pd.DataFrame(gaps).set_index("model"), use_container_width=True)
+    st.plotly_chart(fig, width="stretch")
+    st.dataframe(pd.DataFrame(gaps).set_index("model"), width="stretch")
 
 
 # ── Section: Trees ────────────────────────────────────────────────────────────
@@ -2051,7 +2051,7 @@ def page_trees():
             return
     st.caption(f"{len(taxa)} leaves · "
                f"{sum(1 for n in tree.traverse() if not n.is_leaf())} interior nodes")
-    st.plotly_chart(trees.tree_figure(tree, title), use_container_width=True)
+    st.plotly_chart(trees.tree_figure(tree, title), width="stretch")
 
 
 # ── Section: Training curves ──────────────────────────────────────────────────
@@ -2108,7 +2108,7 @@ def page_training():
     for n in picked:
         png = Path(by_name[n]["path"]) / "training_curve.png"
         if png.exists():
-            st.image(str(png), caption=n, use_container_width=True)
+            st.image(str(png), caption=n, width="stretch")
 
     histories = {n: runs.load_history(by_name[n]["history"]) for n in picked}
 
@@ -2131,12 +2131,12 @@ def page_training():
     fig = px.line(long, x="epoch", y="value", color="run",
                   line_dash="metric" if len(metrics) > 1 else None,
                   log_y=logy, title="Training history")
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(fig, width="stretch")
 
     st.subheader("Final-epoch metrics")
     summary = pd.DataFrame({n: h.iloc[-1] for n, h in histories.items()}).T
     st.dataframe(summary[[c for c in metrics if c in summary.columns]],
-                 use_container_width=True)
+                 width="stretch")
 
 
 # ── Section: Evaluation plots ─────────────────────────────────────────────────
@@ -2165,14 +2165,14 @@ def page_eval():
     cols = st.columns(ncol)
     for i, p in enumerate(images):
         with cols[i % ncol]:
-            st.image(p, caption=p.split("/")[-1], use_container_width=True)
+            st.image(p, caption=p.split("/")[-1], width="stretch")
 
     csvs = runs.find_csvs(str(runs.OUTPUTS_DIR / chosen["folder"]))
     if csvs:
         st.subheader("CSV summaries in this folder")
         csv = st.selectbox("CSV", csvs, key="eval_csv",
                            format_func=lambda p: Path(p).name)
-        st.dataframe(pd.read_csv(csv), use_container_width=True)
+        st.dataframe(pd.read_csv(csv), width="stretch")
 
 
 # ── Section: Run control (launch training / eval reruns) ──────────────────────
@@ -2384,7 +2384,7 @@ def _jobs_panel():
     table = pd.DataFrame([{"job_id": j["job_id"], "label": j["label"],
                            "status": j["status"], "rc": j.get("returncode"),
                            "started": j["started"]} for j in js])
-    st.dataframe(table, use_container_width=True, hide_index=True)
+    st.dataframe(table, width="stretch", hide_index=True)
 
     jid = st.selectbox("Inspect job", [j["job_id"] for j in js], key="jobs_sel")
     sel = next(j for j in js if j["job_id"] == jid)
@@ -2431,7 +2431,7 @@ def _models_panel():
         "trained": r["trained_at"], "size (MB)": r["size_mb"],
         "notes": MODEL_NOTES.get(meta.get(r["path"], {}).get("model_type"), "—"),
     } for r in rows])
-    st.dataframe(table, use_container_width=True, hide_index=True,
+    st.dataframe(table, width="stretch", hide_index=True,
                 column_config={"notes": st.column_config.TextColumn(width="large")})
 
     st.markdown("**Delete runs** — permanently removes the run directory from disk.")
@@ -2602,7 +2602,7 @@ def _latent_pca_tab(cfg, runs_lat, batch_ids, fkw, md_all, cat_cols):
                     plot, symbol="source" if by_attr else None,
                     **scat)
             fig.update_traces(marker=dict(size=6, opacity=0.6))
-            col.plotly_chart(fig, use_container_width=True)
+            col.plotly_chart(fig, width="stretch")
 
         # fidelity: real↔gen centroid gap vs within-real spread (per latent)
         if len(u_r) and len(u_g):
@@ -2614,7 +2614,7 @@ def _latent_pca_tab(cfg, runs_lat, batch_ids, fkw, md_all, cat_cols):
                              "real↔gen centroid gap": gap,
                              "ratio (↓ better)": gap / max(spread, 1e-9)})
             st.dataframe(pd.DataFrame(rows).set_index("latent"),
-                         use_container_width=True)
+                         width="stretch")
 
 
 def _c2st_stats_table(df: pd.DataFrame) -> pd.DataFrame:
@@ -2744,7 +2744,7 @@ def _latent_c2st_tab(cfg, runs_lat, batch_ids, fkw, md_all, cat_cols):
             df = pd.DataFrame(summary_rows)
             st.subheader(f"Key C2ST statistics per model — predicting {gcol}")
             tbl = _c2st_stats_table(df)
-            st.dataframe(tbl, use_container_width=True)
+            st.dataframe(tbl, width="stretch")
             st.download_button("⬇ Download stats (CSV)", tbl.to_csv(),
                                file_name="c2st_uz_stats.csv", key="latent_c2st_dl")
             if len(sel_names) > 1:
@@ -2752,7 +2752,7 @@ def _latent_c2st_tab(cfg, runs_lat, batch_ids, fkw, md_all, cat_cols):
                             error_y="auc_std",
                             title=f"C2ST AUC predicting {gcol} from u vs z")
                 fig.add_hline(y=0.5, line_dash="dash", line_color="gray")
-                st.plotly_chart(fig, use_container_width=True, key="latent_c2st_bar")
+                st.plotly_chart(fig, width="stretch", key="latent_c2st_bar")
 
 
 # ── Section: C2ST (classifier two-sample test) ─────────────────────────────────
@@ -2838,7 +2838,7 @@ def _show_c2st_result(res: dict, label_a: str = "real", label_b: str = "generate
             title=f"C2ST ROC — {label_a} vs {label_b} "
                   "(0.5 = indistinguishable, 1.0 = fully separable)",
             xaxis_title="False positive rate", yaxis_title="True positive rate")
-        st.plotly_chart(fig, use_container_width=True, key=f"c2st_roc_{key}")
+        st.plotly_chart(fig, width="stretch", key=f"c2st_roc_{key}")
     else:
         classes = res["classes"]
         conf = res["confusion"]
@@ -2848,14 +2848,14 @@ def _show_c2st_result(res: dict, label_a: str = "real", label_b: str = "generate
         fig.update_layout(
             title="Out-of-fold confusion matrix (row-normalised; raw counts shown)",
             xaxis_title="predicted", yaxis_title="actual")
-        st.plotly_chart(fig, use_container_width=True, key=f"c2st_conf_{key}")
+        st.plotly_chart(fig, width="stretch", key=f"c2st_conf_{key}")
         pc = pd.DataFrame({"group": list(res["per_class_auc"]),
                            "one-vs-rest AUC": list(res["per_class_auc"].values())})
-        st.dataframe(pc.set_index("group"), use_container_width=True,
+        st.dataframe(pc.set_index("group"), width="stretch",
                      key=f"c2st_pc_{key}")
     st.dataframe(pd.DataFrame({"fold": range(1, len(res["fold_auc"]) + 1),
                                "AUC": res["fold_auc"], "accuracy": res["fold_acc"]}
-                              ).set_index("fold"), use_container_width=True,
+                              ).set_index("fold"), width="stretch",
                  key=f"c2st_fold_{key}")
 
 
@@ -3031,8 +3031,8 @@ def _show_c2st_pairwise(res: dict, gcol: str):
     fig = px.imshow(df, text_auto=".2f", color_continuous_scale="Reds",
                     zmin=0.5, zmax=1.0, aspect="auto",
                     title="Pairwise C2ST AUC (CLR)")
-    st.plotly_chart(fig, use_container_width=True)
-    st.dataframe(df.style.format("{:.3f}"), use_container_width=True)
+    st.plotly_chart(fig, width="stretch")
+    st.dataframe(df.style.format("{:.3f}"), width="stretch")
 
 
 def _c2st_models():
@@ -3121,11 +3121,11 @@ def _c2st_models():
             df = pd.DataFrame(rows).set_index("model")
             st.dataframe(df.style.format({"auc": "{:.3f}", "auc_std": "{:.3f}",
                                           "accuracy": "{:.3f}"}),
-                        use_container_width=True)
+                        width="stretch")
             fig = px.bar(df.reset_index(), x="model", y="auc", error_y="auc_std",
                         title="Real-vs-generated C2ST AUC (→0.5 = indistinguishable)")
             fig.add_hline(y=0.5, line_dash="dash", line_color="gray")
-            st.plotly_chart(fig, use_container_width=True)
+            st.plotly_chart(fig, width="stretch")
     else:
         cat_cols = [c for c in (io.CMD_CAT_COLS + io.HMC_CAT_COLS)
                    if c in real_meta.columns]
@@ -3187,12 +3187,12 @@ def _c2st_models():
             bar.empty()
             df = pd.DataFrame(rows).set_index("dataset")
             st.dataframe(df.style.format({"auc": "{:.3f}", "auc_std": "{:.3f}"}),
-                        use_container_width=True)
+                        width="stretch")
             fig = px.bar(df.reset_index(), x="dataset", y="auc", error_y="auc_std",
                         title=f"Group-separation C2ST AUC by {gcol} "
                               "(real vs each model's generated)")
             fig.add_hline(y=0.5, line_dash="dash", line_color="gray")
-            st.plotly_chart(fig, use_container_width=True)
+            st.plotly_chart(fig, width="stretch")
 
 
 def page_c2st():
@@ -3284,15 +3284,15 @@ def _show_mmd_matrix(res: dict, n_perm: int):
     st.markdown("**MMD² (lower = closer distributions; 0 = identical)**")
     fig = px.imshow(dfm, text_auto=".3f", color_continuous_scale="Blues",
                     aspect="auto", title="Pairwise RBF MMD² (CLR)")
-    st.plotly_chart(fig, use_container_width=True)
-    st.dataframe(dfm.style.format("{:.4f}"), use_container_width=True)
+    st.plotly_chart(fig, width="stretch")
+    st.dataframe(dfm.style.format("{:.4f}"), width="stretch")
     if n_perm > 0:
         dfp = pd.DataFrame(res["p_value"], index=names, columns=names)
         st.markdown(f"**Permutation p-values** ({n_perm} shuffles; H₀: same "
                     "distribution — small p ⇒ significantly different)")
         figp = px.imshow(dfp, text_auto=".3f", color_continuous_scale="Reds_r",
                          zmin=0, zmax=1, aspect="auto", title="MMD² permutation p-value")
-        st.plotly_chart(figp, use_container_width=True)
+        st.plotly_chart(figp, width="stretch")
 
 
 def _mmd_models():
@@ -3365,10 +3365,10 @@ def _mmd_models():
         df = pd.DataFrame(rows).sort_values("mmd2").set_index("model")
         st.dataframe(df.style.format({"mmd2": "{:.4f}", "p_value": "{:.3f}",
                                       "null_mean": "{:.4f}"}),
-                     use_container_width=True)
+                     width="stretch")
         fig = px.bar(df.reset_index(), x="model", y="mmd2",
                      title="Real-vs-generated MMD² (lower = closer to real)")
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
 
 
 def page_mmd():
@@ -3497,7 +3497,7 @@ def _zb_pca_tab(cfg, runs_lat, batch_ids, fkw, cat_cols):
                     plot, symbol="source" if by_attr else None,
                     **scat)
             fig.update_traces(marker=dict(size=6, opacity=0.6))
-            col.plotly_chart(fig, use_container_width=True)
+            col.plotly_chart(fig, width="stretch")
 
 
 def _zb_c2st_tab(cfg, runs_lat, batch_ids, fkw, md_all, cat_cols):
@@ -3579,7 +3579,7 @@ def _zb_c2st_tab(cfg, runs_lat, batch_ids, fkw, md_all, cat_cols):
             df = pd.DataFrame(summary_rows)
             st.subheader(f"Key C2ST statistics per model — predicting {gcol}")
             tbl = _c2st_stats_table(df)
-            st.dataframe(tbl, use_container_width=True)
+            st.dataframe(tbl, width="stretch")
             st.download_button("⬇ Download stats (CSV)", tbl.to_csv(),
                                file_name="c2st_zv_stats.csv", key="zb_c2st_dl")
             if len(sel_names) > 1:
@@ -3587,7 +3587,7 @@ def _zb_c2st_tab(cfg, runs_lat, batch_ids, fkw, md_all, cat_cols):
                             error_y="auc_std",
                             title=f"C2ST AUC predicting {gcol} from z vs v")
                 fig.add_hline(y=0.5, line_dash="dash", line_color="gray")
-                st.plotly_chart(fig, use_container_width=True, key="zb_c2st_bar")
+                st.plotly_chart(fig, width="stretch", key="zb_c2st_bar")
 
 
 PAGES = {

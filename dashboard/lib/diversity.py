@@ -9,6 +9,7 @@ number of non-zero taxa and Shannon/Simpson use the proportions directly.
 
 from __future__ import annotations
 
+import importlib.util
 import os
 import tempfile
 
@@ -133,12 +134,16 @@ def tsne_embed(dist: np.ndarray, k: int = 2, seed: int = 42, perplexity: float =
 
 # ordination-method registry used by the Beta-diversity tab, mirroring DISTANCES.
 # Each entry maps a distance matrix -> (coords N x k, explained-variance fractions
-# or None).
-ORDINATIONS = {
-    "PCoA": pcoa,
-    "UMAP": umap_embed,
-    "t-SNE": tsne_embed,
-}
+# or None). UMAP only appears when its (heavy, numba-based) dependency is actually
+# importable — umap-learn is deliberately NOT a hard requirements.txt pin (numba
+# lags new Python releases by months and its resolver can back-track to ancient,
+# install-incompatible versions rather than fail cleanly, which took down the
+# whole app on a cloud host running a brand-new Python); this keeps a missing/
+# broken umap-learn a silently-hidden button instead of a startup crash.
+ORDINATIONS = {"PCoA": pcoa}
+if importlib.util.find_spec("umap") is not None:
+    ORDINATIONS["UMAP"] = umap_embed
+ORDINATIONS["t-SNE"] = tsne_embed
 
 
 def ordinate(dist: np.ndarray, method: str, k: int = 2):

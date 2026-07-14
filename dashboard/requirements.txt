@@ -10,10 +10,14 @@ scipy>=1.10          # lib/diversity.py imports this unconditionally (pdist/squa
                      # for Beta-diversity distances) — NOT optional, the app fails to
                      # even import without it, regardless of model-overlay usage.
 scikit-learn>=1.2    # Beta-diversity t-SNE + C2ST classifier
-umap-learn>=0.5      # Beta-diversity UMAP
 
-# OPTIONAL — only for the Alpha/Beta "Real vs models" overlays and Run control
-# (generating from checkpoints, launching training/evals).
-# Lazy-imported; the rest of the EDA runs fine without them. Install the project
-# env (envs/genai) to get these.
+# OPTIONAL — lazy-imported, the rest of the EDA runs fine without them (the
+# UMAP radio option and model overlays just don't appear). Install the
+# project env (envs/genai) to get these.
+# umap-learn>=0.5    # Beta-diversity UMAP — NOT pinned above deliberately:
+#                    # its numba dependency lags new CPython releases by
+#                    # months, and pip/uv can backtrack to an ancient
+#                    # install-incompatible numba instead of failing cleanly,
+#                    # which took down the whole app on a cloud host running
+#                    # a Python version numba didn't support yet.
 # torch>=2.1         # model load + generation

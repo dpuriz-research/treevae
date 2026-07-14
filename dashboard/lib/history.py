@@ -76,7 +76,7 @@ def render(kind: str, title: str = "Run history") -> None:
         df = pd.DataFrame(rows)
         df = df.drop(columns=[c for c in df.columns if c.startswith("_")],
                      errors="ignore").iloc[::-1].reset_index(drop=True)
-        st.dataframe(df, use_container_width=True)
+        st.dataframe(df, width="stretch")
         c1, c2 = st.columns(2)
         c1.download_button("⬇ Download history (CSV)", df.to_csv(index=False),
                            file_name=f"{kind}_history.csv", key=f"{kind}_hist_dl")
