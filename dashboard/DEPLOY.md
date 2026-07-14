@@ -46,15 +46,15 @@ you provide it. Pick one:
 For the full 700 MB HMC table, prefer a pre-reduced parquet — loading the raw gzip
 on a 1 GB instance is unreliable.
 
-### Public vs private dashboard
+### Model overlays + Run control are local-only
 
-When environment variables are unset (as on the public Streamlit Cloud app), the
-dashboard defaults to **public-safe + cMD-only**. Model overlays, run control,
-training curves, eval artifacts, checkpoints, and HMC are hidden.
-
-For the private dashboard, run `./dashboard/run_dashboard.sh` on a trusted machine
-with the project env, `hmc_data/`, and `outputs/` present. That launcher explicitly
-sets `DASHBOARD_MODEL_FREE=0` and `DASHBOARD_CMD_ONLY=0`.
+The Alpha/Beta "Real vs models" tabs and the **Run control** page need `torch`, the
+model package, and the `outputs/*/best_model.pt` checkpoints, and Run control
+launches real training/eval subprocesses on the host. None of that belongs on a free
+cloud tier (no GPU, ~1 GB RAM, ephemeral disk), and the features **hide themselves**
+when torch/checkpoints are absent — so a cloud deploy degrades cleanly to data EDA +
+trees + curves + (committed) eval plots. Use these features on a workstation/VM with
+the project env and `outputs/` present.
 
 ## Containerised deploy (Render / Railway / Fly / any VM)
 

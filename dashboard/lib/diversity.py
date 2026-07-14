@@ -9,6 +9,9 @@ number of non-zero taxa and Shannon/Simpson use the proportions directly.
 
 from __future__ import annotations
 
+import os
+import tempfile
+
 import numpy as np
 import pandas as pd
 from scipy.spatial.distance import pdist, squareform
@@ -90,6 +93,57 @@ def pcoa(dist: np.ndarray, k: int = 2):
     pos = np.clip(w[order], 0, None)
     frac = pos[:k] / pos.sum() if pos.sum() > 0 else np.zeros(k)
     return coords, frac
+
+
+def umap_embed(dist: np.ndarray, k: int = 2, seed: int = 42,
+              n_neighbors: int = 15, min_dist: float = 0.3):
+    """UMAP embedding from a precomputed distance matrix (Bray-Curtis/Aitchison —
+    same input ``pcoa`` takes). Returns (coords N x k, None); unlike PCoA, UMAP has
+    no explained-variance analog. ``n_neighbors`` is clamped below N so small
+    per-batch/per-model panels don't error out.
+    """
+    os.environ.setdefault(
+        "NUMBA_CACHE_DIR",
+        os.path.join(tempfile.gettempdir(), "genai-dashboard-numba-cache"),
+    )
+    import umap
+    n = dist.shape[0]
+    # UMAP's default spectral init calls eigsh for k+1 eigenvectors, which errors
+    # out ("k >= N") on the small per-batch/per-model panels (n can be as low as
+    # 3); random init sidesteps that path entirely for tiny n.
+    init = "spectral" if n > 4 * k else "random"
+    reducer = umap.UMAP(n_components=k, n_neighbors=min(n_neighbors, max(2, n - 1)),
+                        min_dist=min_dist, metric="precomputed", random_state=seed,
+                        init=init)
+    return reducer.fit_transform(dist), None
+
+
+def tsne_embed(dist: np.ndarray, k: int = 2, seed: int = 42, perplexity: float = 30.0):
+    """t-SNE embedding from a precomputed distance matrix. Returns (coords N x k,
+    None). ``perplexity`` is clamped below N/3 (and >=2) per sklearn's constraint
+    that it must be less than the number of samples.
+    """
+    from sklearn.manifold import TSNE
+    n = dist.shape[0]
+    perp = min(perplexity, max(2.0, (n - 1) / 3))
+    reducer = TSNE(n_components=k, metric="precomputed", init="random",
+                   perplexity=perp, random_state=seed)
+    return reducer.fit_transform(dist), None
+
+
+# ordination-method registry used by the Beta-diversity tab, mirroring DISTANCES.
+# Each entry maps a distance matrix -> (coords N x k, explained-variance fractions
+# or None).
+ORDINATIONS = {
+    "PCoA": pcoa,
+    "UMAP": umap_embed,
+    "t-SNE": tsne_embed,
+}
+
+
+def ordinate(dist: np.ndarray, method: str, k: int = 2):
+    """Dispatch to the chosen ordination method (see ``ORDINATIONS``)."""
+    return ORDINATIONS[method](dist, k)
 
 
 def clr(P, eps: float = 1e-6):

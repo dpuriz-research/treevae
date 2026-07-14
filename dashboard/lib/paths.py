@@ -27,5 +27,7 @@ METAPHLAN_TREE = ASSETS_DIR / "metaphlan3_tree.nwk"
 # trained-model artifacts stay unreadable at the filesystem level even if a
 # future code change reintroduces a UI path to them — not just hidden in
 # app.py — which matters once this build is reachable over the network.
-if os.environ.get("DASHBOARD_MODEL_FREE", "0") == "1":
+# streamlit-cloud-deploy branch: default to blocked (see app.py's matching
+# default flip) so this is safe even without DASHBOARD_MODEL_FREE set.
+if os.environ.get("DASHBOARD_MODEL_FREE", "1") == "1":
     OUTPUTS_DIR = ROOT / ".model_free_blocked_outputs"

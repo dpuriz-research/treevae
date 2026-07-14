@@ -27,10 +27,9 @@ that never exists, so checkpoints/training curves/eval images are unreadable at
 the filesystem level too — not just hidden. Same flags as the regular script
 (`PY=`, `PORT=`), plus `HOST=0.0.0.0` if you need it reachable beyond localhost.
 
-The cloud/default app is public-safe: `DASHBOARD_MODEL_FREE` and
-`DASHBOARD_CMD_ONLY` default to public-safe + cMD-only when unset. The private
-launcher (`./dashboard/run_dashboard.sh`) explicitly sets both to `0`, exposing
-model overlays, run control, and HMC on a trusted machine with local data.
+`DASHBOARD_CMD_ONLY=1` additionally restricts the data-source picker to cMD only
+(drops HMC) — used for the public cloud deployment, where `hmc_data/` (~739M)
+isn't committed to git.
 
 Open the printed URL in a browser. Every page lives behind the **radio list in the
 left sidebar** — click a section name to switch pages; the page body re-renders but

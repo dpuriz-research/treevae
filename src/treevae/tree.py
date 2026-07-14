@@ -668,15 +668,25 @@ def ltn_log_likelihood(
     parent_mask: torch.Tensor,  # (n_nodes, K)
 ) -> torch.Tensor:              # (B,)
     """
-    Binomial log-likelihood averaged over active interior tree nodes.
+    Multinomial log-likelihood, decomposed as a SUM of per-node binomials.
 
-      log p(x | ψ) = |A_active|^{-1}
-          Σ_A [ y_left(A)·log σ(ψ(A)) + y_right(A)·log σ(−ψ(A)) ]
+      log p(x | ψ) = Σ_A [ y_left(A)·log σ(ψ(A)) + y_right(A)·log σ(−ψ(A)) ]
 
-    Nodes where y_parent(A) = 0 (no counts in that subtree) contribute zero.
-    The log C(n, k) combinatorial term is omitted — constant w.r.t. ψ.
-    The active-node normalization matches the project writeup's LTN objective and
-    keeps the tree likelihood on a comparable scale across taxon/tree sizes.
+    The tree-ratio transform is an EXACT reparameterization of the multinomial, so
+    this sum equals the flat Multinomial NLL (−Σ_k x_k·log p_k, model.py FlatVAE) of
+    the tree-implied proportions — the two are the same likelihood, and this is the
+    correct training objective. Nodes where y_parent(A) = 0 (no counts in that
+    subtree) contribute zero; the log C(n,k) term is omitted (constant w.r.t. ψ).
+
+    NB: previously this DIVIDED the sum by the per-sample active-node count (a
+    per-node *average*), which made the LTN recon ~40–130× too weak relative to the
+    KL (effective β ~40× too strong) — the decoder was over-regularized toward
+    uniform proportions, so it produced too few near-zero taxa and the multinomial
+    count draw under-generated zeros (richness ~2× real), which the zero-inflation
+    gate then papered over. Restored to the exact multinomial (sum) so gate-free
+    LTN can learn sparsity on its own. (betabinom_tree_loglik / multinomial_level_
+    loglik still use the old averaging convention — same latent bug, out of scope
+    here.)
     """
     _require_torch()
     y_left   = x_abs @ left_mask.t()           # (B, n_nodes)
@@ -687,8 +697,7 @@ def ltn_log_likelihood(
 
     # Zero out silent nodes (no counts → no signal, avoid NaN from 0 * -inf)
     active = (y_parent > 0).float()
-    denom = active.sum(dim=-1).clamp_min(1.0)
-    return (log_lik_nodes * active).sum(dim=-1) / denom  # (B,)
+    return (log_lik_nodes * active).sum(dim=-1)  # (B,) — exact multinomial log-lik
 
 
 # ── Inverse tree-ratio transform (generation) ─────────────────────────────────

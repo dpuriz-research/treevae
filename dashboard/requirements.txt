@@ -9,11 +9,11 @@ six                  # ete3 dependency
 scipy>=1.10          # lib/diversity.py imports this unconditionally (pdist/squareform
                      # for Beta-diversity distances) — NOT optional, the app fails to
                      # even import without it, regardless of model-overlay usage.
+scikit-learn>=1.2    # Beta-diversity t-SNE + C2ST classifier
+umap-learn>=0.5      # Beta-diversity UMAP
 
 # OPTIONAL — only for the Alpha/Beta "Real vs models" overlays and Run control
-# (generating from checkpoints, launching training/evals), plus the C2ST tab's
-# classifier (gracefully degrades to an error message in that tab if absent).
+# (generating from checkpoints, launching training/evals).
 # Lazy-imported; the rest of the EDA runs fine without them. Install the project
 # env (envs/genai) to get these.
 # torch>=2.1         # model load + generation
-# scikit-learn>=1.2  # C2ST classifier + some eval scripts the Run-control tab launches

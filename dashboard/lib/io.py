@@ -183,6 +183,44 @@ HMC_CAT_COLS = ["project", "region", "condition", "sample_type",
                 "library_strategy", "instrument"]
 
 
+CMD_REQUIRED_FILES = ("sample_metadata.parquet", "relative_abundance.parquet")
+HMC_REQUIRED_FILES = ("sample_metadata.tsv", "projects.csv", "taxonomic_table.csv.gz")
+
+
+# Committed compact HMC EDA subsample (assets/hmc_eda/) — lets the public/cloud
+# dashboard (where the 739M raw hmc_data/ is gitignored) still serve the
+# model-free Data-EDA / Alpha / Beta / Sparsity pages for HMC. Built by
+# dashboard/build_hmc_eda_artifact.py; io.get_hmc_dataset falls back to it when
+# the raw table is absent.
+_HMC_EDA_ARTIFACT = ASSETS_DIR / "hmc_eda"
+
+
+def _hmc_artifact_available() -> bool:
+    return ((_HMC_EDA_ARTIFACT / "props.parquet").exists()
+            and (_HMC_EDA_ARTIFACT / "meta.json").exists())
+
+
+def _hmc_raw_available() -> bool:
+    return all((HMC_DIR / name).exists() for name in HMC_REQUIRED_FILES)
+
+
+def missing_data_files(source: str) -> list[Path]:
+    """Required data files missing for a dashboard source."""
+    if source == "cmd":
+        return [CMD_DIR / name for name in CMD_REQUIRED_FILES
+                if not (CMD_DIR / name).exists()]
+    if source == "hmc":
+        raw_missing = [HMC_DIR / name for name in HMC_REQUIRED_FILES
+                       if not (HMC_DIR / name).exists()]
+        # the committed EDA artifact makes HMC available even without raw data
+        return [] if (not raw_missing or _hmc_artifact_available()) else raw_missing
+    raise ValueError(f"unknown source {source!r}")
+
+
+def dataset_available(source: str) -> bool:
+    return not missing_data_files(source)
+
+
 @st.cache_data(show_spinner="Loading HMC metadata…")
 def load_hmc_metadata() -> pd.DataFrame:
     md = pd.read_csv(HMC_DIR / "sample_metadata.tsv", sep="\t")
@@ -290,34 +328,13 @@ def _hmc_raw_subsample(max_samples: int, stool_only: bool, seed: int
     return df, len(keep_samples)
 
 
-# Committed compact HMC EDA subsample (assets/hmc_eda/) — lets the public/cloud
-# dashboard serve the model-free Data-EDA / Alpha / Beta / Sparsity pages for HMC
-# without the 739M raw hmc_data/ (gitignored). Built by
-# dashboard/build_hmc_eda_artifact.py.
-_HMC_EDA_ARTIFACT = ASSETS_DIR / "hmc_eda"
-_HMC_RAW_FILES = ("sample_metadata.tsv", "projects.csv", "taxonomic_table.csv.gz")
-
-
-def _hmc_artifact_available() -> bool:
-    return ((_HMC_EDA_ARTIFACT / "props.parquet").exists()
-            and (_HMC_EDA_ARTIFACT / "meta.json").exists())
-
-
-def _hmc_raw_available() -> bool:
-    return all((HMC_DIR / name).exists() for name in _HMC_RAW_FILES)
-
-
-def hmc_available() -> bool:
-    """True if HMC can be served — raw data OR the committed EDA artifact."""
-    return _hmc_raw_available() or _hmc_artifact_available()
-
-
 @st.cache_data(show_spinner="Loading HMC EDA sample…")
 def _hmc_dataset_from_artifact(max_samples: int, min_prevalence: float,
                                seed: int = 42) -> dict:
-    """Serve the committed compact HMC EDA subsample when the raw table is absent
-    (cloud). Re-applies the prevalence filter (stored at its floor, so sliders can
-    only raise it) and caps to max_samples, mirroring get_hmc_dataset's output."""
+    """Serve the committed compact HMC EDA subsample (assets/hmc_eda/) when the
+    raw hmc_data/ table is absent (public/cloud deployment). Re-applies the
+    prevalence filter (the artifact is stored at its floor, so sliders can only
+    raise it) and caps to max_samples, mirroring get_hmc_dataset's output."""
     import json
     props = pd.read_parquet(_HMC_EDA_ARTIFACT / "props.parquet")
     meta = pd.read_parquet(_HMC_EDA_ARTIFACT / "meta.parquet")

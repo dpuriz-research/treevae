@@ -24,20 +24,66 @@ except Exception:                                            # pragma: no cover
     MLPClassifier = None
 
 
-# Default architectures tuned to each cohort's taxon count K and sample size:
-# cMD (K=130 species, ~18.8k samples) can support a slightly wider/deeper net
-# than HMC (K~61 genera, noisier 16S counts) without overfitting a two-class
-# split. Both are small enough to fit in a few seconds per CV fold.
+# Default architectures tuned to dashboard C2ST workloads. These are intentionally
+# substantial because the dashboard usually balances to hundreds of samples per
+# selected class, and the goal is to detect signal in CLR/taxon space rather
+# than keep the classifier near a logistic-regression baseline.
 DEFAULT_ARCH = {
-    "cmd": dict(hidden_layer_sizes=(64, 32), activation="relu", alpha=1e-3,
-                learning_rate_init=1e-3, max_iter=300, early_stopping=True),
-    "hmc": dict(hidden_layer_sizes=(32, 16), activation="relu", alpha=1e-3,
-                learning_rate_init=1e-3, max_iter=300, early_stopping=True),
+    "cmd": dict(hidden_layer_sizes=(256, 128, 64), activation="relu", alpha=5e-4,
+                learning_rate_init=1e-3, max_iter=500, early_stopping=True),
+    "hmc": dict(hidden_layer_sizes=(192, 96, 48), activation="relu", alpha=8e-4,
+                learning_rate_init=1e-3, max_iter=500, early_stopping=True),
 }
 
 
 def default_arch(source: str) -> dict:
     return dict(DEFAULT_ARCH.get(source, DEFAULT_ARCH["cmd"]))
+
+
+def adaptive_arch(source: str, n_samples: int | None = None,
+                  n_features: int | None = None, n_classes: int = 2) -> dict:
+    """Like :func:`default_arch`, but scaled to the CURRENT comparison's shape
+    instead of always returning the source's fixed full-cohort preset.
+
+    ``n_samples`` is the balanced per-class count used by ``run_c2st_multi``.
+    The effective training set has ``n_samples * n_classes`` rows, so a
+    4-class comparison with 250 samples/class should get a larger default than
+    a 2-class comparison with 250 samples/class. The schedule is stepwise on
+    purpose: it gives predictable, readable defaults and treats "hundreds of
+    rows" as enough to use a deeper/wider MLP.
+
+    ``n_features`` also nudges capacity upward for high-dimensional CLR taxa
+    inputs, while latent-space C2STs stay a little smaller.
+
+    Falls back to exactly :func:`default_arch`'s value when ``n_samples`` or
+    ``n_features`` is ``None`` (e.g. a call site that hasn't computed the
+    comparison's shape yet), so existing callers are unaffected until
+    updated.
+    """
+    base = default_arch(source)
+    if n_samples is None or n_features is None:
+        return base
+    per_class = max(1, int(n_samples))
+    n_classes = max(2, int(n_classes))
+    total = per_class * n_classes
+    n_features = max(1, int(n_features))
+
+    if total < 100:
+        hidden, alpha_scale = (64, 32), 6.0
+    elif total < 300:
+        hidden, alpha_scale = (128, 64, 32), 3.0
+    elif total < 1_000:
+        hidden, alpha_scale = (256, 128, 64), 1.5
+    elif total < 3_000:
+        hidden, alpha_scale = (512, 256, 128, 64), 1.0
+    else:
+        hidden, alpha_scale = (512, 256, 128, 64), 0.75
+
+    if n_features <= 32 and total < 3_000:
+        hidden = tuple(max(32, h // 2) for h in hidden)
+
+    alpha = float(base["alpha"] * alpha_scale)
+    return dict(base, hidden_layer_sizes=hidden, alpha=alpha)
 
 
 def available() -> bool:
@@ -143,3 +189,29 @@ def run_c2st_multi(groups: dict[str, np.ndarray], arch: dict, seed: int = 0,
                 per_class[g] = float("nan")
         result["per_class_auc"] = per_class
     return result
+
+
+def run_c2st_pairwise(groups: dict[str, np.ndarray], arch: dict, seed: int = 0,
+                      n_splits: int = 5,
+                      progress_cb: Callable[[int, int], None] | None = None) -> dict:
+    """Pairwise binary C2ST across >=2 groups — the C2ST analog of
+    ``lib.mmd.mmd2_pairwise``. Every unordered pair of groups gets its OWN binary
+    C2ST (rather than one joint multi-class classifier), returning a symmetric AUC
+    matrix (+ std). Lets you compare many batches/choices at once and read off which
+    are distinguishable from which: AUC~0.5 = indistinguishable, ~1.0 = separable.
+    ``progress_cb(pairs_done, n_pairs)`` drives a Streamlit progress bar."""
+    names = list(groups)
+    if len(names) < 2:
+        raise ValueError("need >=2 groups")
+    K = len(names)
+    A = np.full((K, K), np.nan)
+    S = np.full((K, K), np.nan)
+    pairs = [(i, j) for i in range(K) for j in range(i + 1, K)]
+    for done, (i, j) in enumerate(pairs):
+        res = run_c2st_multi({names[i]: groups[names[i]], names[j]: groups[names[j]]},
+                             arch, seed, n_splits)
+        A[i, j] = A[j, i] = res["auc_mean"]
+        S[i, j] = S[j, i] = res["auc_std"]
+        if progress_cb is not None:
+            progress_cb(done + 1, len(pairs))
+    return dict(names=names, auc=A, auc_std=S)

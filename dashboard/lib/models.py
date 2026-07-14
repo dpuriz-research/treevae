@@ -20,11 +20,14 @@ from .paths import OUTPUTS_DIR, ROOT
 
 # nice labels + stable colours per model family (mirrors evaluate_suite.py)
 NICE = {"tree": "Tree VAE", "flat": "Tree-free", "mbgan": "MB-GAN",
-        "dm_tree": "DirTree-MN", "dm_flat": "Dir-MN", "re": "Tree VAE (RE)",
-        "taxapln": "TaxaPLN", "taxapln_zi": "TaxaPLN (ZI)"}
+        "dm_tree": "DirTree-MN", "dm_flat": "Dir-MN",
+        "flat_pln": "FlatPLN", "tree_ln": "TreeLN",
+        "taxapln": "TaxaPLN", "taxapln_zi": "TaxaPLN (ZI)",
+        "taxapln_adv": "TaxaPLN (Adv)"}
 COLOR = {"tree": "#2ca02c", "flat": "#d62728", "mbgan": "#9467bd",
-         "dm_tree": "#1f77b4", "dm_flat": "#ff7f0e", "re": "#17becf",
-         "taxapln": "#8c564b", "taxapln_zi": "#e377c2"}
+         "dm_tree": "#1f77b4", "dm_flat": "#ff7f0e",
+         "flat_pln": "#7f7f7f", "tree_ln": "#17becf",
+         "taxapln": "#8c564b", "taxapln_zi": "#e377c2", "taxapln_adv": "#bcbd22"}
 REAL_COLOR = "#3b75af"
 
 
@@ -43,14 +46,225 @@ def nice_name(model_type: str) -> str:
 
 
 # ── discovery ──────────────────────────────────────────────────────────────────
+# config fields that determine WHICH samples/taxa/batches end up in a
+# build_dataset()/load_and_preprocess() bundle — i.e. the cohort-building
+# recipe. Deliberately excludes things like `seed` (only affects count-
+# sampling randomness, not which taxa/studies are selected) or model/training
+# hyperparameters. Two runs sharing this signature are guaranteed to share the
+# same taxa set AND batch encoding, so their batch indices/embeddings are
+# interchangeable; matching K alone is NOT enough — two different cohorts can
+# coincidentally have the same taxa COUNT while having completely different
+# studies/batches underneath (discovered via this repo's own runs: several
+# K=130 checkpoints have n_batches of 13, 55, 58, and 101 respectively).
+_COHORT_SIG_KEYS = (
+    "data_dir", "tree_path", "body_site", "min_prevalence",
+    "min_study_participants", "exclude_studies", "include_studies",
+    "batch_col", "min_level",
+    # NOTE: label_col is deliberately EXCLUDED -- it selects which covariate
+    # becomes s_n (the model's conditioning target), not which samples/taxa/
+    # batches are retained (row_filter_diseases/batch_presence_filters, both
+    # already independent of label_col -- see src/dataset.py's
+    # cohort_filter_mask), so two runs differing only in label_col share the
+    # identical b_n encoding and ARE safe to overlay for any batch-conditioned
+    # comparison (alpha/beta/sparsity/C2ST-real). s_n's MEANING still differs
+    # per run (index 0 = "healthy" for a disease-labeled run vs "adult" for an
+    # age-labeled one) -- callers doing label-CONDITIONED generation (e.g. a
+    # "match real disease mix" mode) must not assume s_n is comparable across
+    # runs in the same group; see find_model_runs()'s per-run "label_col"
+    # field for that distinction instead (surfaced in the model picker).
+    "batch_presence_filters", "batch_presence_combine",
+    "batch_presence_min_n", "batch_presence_min_n_scope", "batch_presence_order",
+    "row_filter_col", "row_filter_vals", "row_filter_diseases",
+)
+
+
+# defaults for keys that loader.py's build_dataset() call fills in when a
+# config omits them — MUST mirror those defaults exactly, otherwise two
+# configs that resolve to the identical cohort (one omitting a key, one
+# spelling out its default value) hash to different signatures and the
+# dashboard spuriously treats them as different cohorts (e.g. a TaxaPLN
+# config that writes "min_level": "phylum" explicitly vs. a DM/MB-GAN
+# sibling config that omits it and relies on the same "phylum" default).
+_COHORT_SIG_DEFAULTS = {
+    "min_study_participants": 0,
+    "batch_col": "study_name",
+    "label_col": "disease",
+    "min_level": "phylum",
+    "batch_presence_combine": "AND",
+    "batch_presence_min_n": 0,
+    "batch_presence_min_n_scope": "all",
+    "batch_presence_order": "after_prevalence",
+}
+
+
+def _cohort_signature(cfg: dict) -> str:
+    """Stable short hash of ``cfg``'s cohort-defining fields (see
+    ``_COHORT_SIG_KEYS``)."""
+    import hashlib
+    import json
+    sig = {k: cfg.get(k, _COHORT_SIG_DEFAULTS.get(k)) for k in _COHORT_SIG_KEYS}
+    blob = json.dumps(sig, sort_keys=True, default=str)
+    return hashlib.sha1(blob.encode()).hexdigest()[:12]
+
+
+_ORDER_TXT = {
+    "before_prevalence": "before the 15% prevalence filter (fewer, disease-heavy "
+                          "studies set which taxa clear the cut)",
+    "after_prevalence": "after the standard-cohort prevalence filter (taxa fixed "
+                         "first, studies restricted second)",
+}
+
+
+_ORDER_SHORT = {
+    "before_prevalence": "15% prevalence after cohort filtering",
+    "after_prevalence": "15% prevalence before cohort filtering",
+}
+
+
+def _join_vals(vals) -> str:
+    vals = [str(v) for v in (vals or [])]
+    if not vals:
+        return ""
+    if len(vals) == 1:
+        return vals[0]
+    if len(vals) == 2:
+        return " and ".join(vals)
+    return ", ".join(vals[:-1]) + f", and {vals[-1]}"
+
+
+def _disease_phrase(vals) -> str:
+    vals = [str(v) for v in (vals or [])]
+    if vals == ["healthy"]:
+        return "healthy-only"
+    return f"{'/'.join(vals)} cohort" if vals else ""
+
+
+def _sample_kind(vals) -> str:
+    vals = [str(v) for v in (vals or [])]
+    if vals == ["healthy"]:
+        return "healthy"
+    return _disease_phrase(vals) or "retained"
+
+
+def cohort_note(run: dict) -> str:
+    """One-sentence, human-readable explanation of what makes this cohort's
+    sample/taxa/batch set different from the standard cohort — same spirit as
+    the cMD-vs-HMC distinction in CLAUDE.md, but for the finer-grained cohort
+    variants that can share a source/K/n_batches display label (see
+    ``model_comparison_controls`` in app.py, which shows this under the
+    Cohort picker)."""
+    if run.get("source") == "hmc":
+        return ("HMC cohort: 16S genus-level taxa, batched by BioProject "
+                "(`project`), pruned/matched against the MetaPhlAn3 tree to genus.")
+
+    parts = []
+    row_diseases = run.get("row_filter_diseases") or []
+    if row_diseases:
+        dphrase = _disease_phrase(row_diseases)
+        if dphrase:
+            parts.append(f"Rows are restricted to {dphrase} samples.")
+    bp = run.get("batch_presence_filters")
+    if bp:
+        conds = "; ".join(
+            f"{f.get('col')} ∈ {{{', '.join(f.get('vals', []))}}}" for f in bp)
+        combine = run.get("batch_presence_combine", "AND")
+        min_n = run.get("batch_presence_min_n")
+        order_txt = _ORDER_TXT.get(run.get("batch_presence_order"),
+                                    run.get("batch_presence_order"))
+        parts.append(
+            f"Studies restricted to batches with ≥{min_n} samples matching "
+            f"{conds} ({combine}), applied {order_txt}.")
+    elif run.get("batch_presence_min_n"):
+        scope = run.get("batch_presence_min_n_scope", "all")
+        sample_kind = _sample_kind(row_diseases) if scope == "filtered" else "total"
+        parts.append(
+            f"Studies must have ≥{run.get('batch_presence_min_n')} {sample_kind} samples.")
+    order = run.get("batch_presence_order")
+    if order:
+        parts.append(_ORDER_SHORT.get(order, f"prevalence order: {order}") + ".")
+    rf_col = run.get("row_filter_col")
+    if rf_col:
+        vals = run.get("row_filter_vals") or []
+        parts.append(f"Rows also keep {rf_col} = {_join_vals(vals)}.")
+    inc = run.get("include_studies")
+    if inc:
+        parts.append(f"Restricted to {len(inc)} named studies: {', '.join(inc)}.")
+    exc = run.get("exclude_studies")
+    if exc:
+        parts.append(f"Also excludes: {', '.join(exc)}.")
+    bcol = run.get("batch_col", "study_name")
+    if bcol != "study_name":
+        parts.append(f"Batched by `{bcol}` instead of study.")
+    if run.get("min_level"):
+        parts.append(f"PLN-Tree rank-level cohort (min_level={run['min_level']}).")
+    msp = run.get("min_study_participants")
+    if msp is not None and msp not in (0, 50):
+        parts.append(f"min_study_participants={msp} (standard cohort uses 50).")
+    if not parts:
+        parts.append(
+            "Standard cMD cohort: stool samples, studies with ≥50 "
+            "participants, 15% global prevalence filter, batched by study, "
+            "disease label.")
+    return " ".join(parts)
+
+
+def cohort_tag(run: dict) -> str:
+    """A few-word tag distinguishing this cohort, short enough to append right
+    onto the Cohort selectbox's own option label (the popup list only ever
+    shows the label — it can't render ``cohort_note``'s full sentence until
+    *after* something is picked), same idea as the existing 'cmd'/'hmc'
+    prefix but for the finer-grained variants that share one of those."""
+    if run.get("source") == "hmc":
+        return "HMC genus-level"
+
+    tags = []
+    row_diseases = run.get("row_filter_diseases") or []
+    dphrase = _disease_phrase(row_diseases)
+    bp = run.get("batch_presence_filters")
+    if bp:
+        diseases = "/".join(v for f in bp for v in f.get("vals", []))
+        order = {"before_prevalence": "before-prevalence",
+                  "after_prevalence": "after-prevalence"}.get(
+            run.get("batch_presence_order"), run.get("batch_presence_order"))
+        tags.append(f"{diseases} batches, {order}")
+    elif run.get("batch_presence_min_n"):
+        scope = run.get("batch_presence_min_n_scope", "all")
+        sample_kind = _sample_kind(row_diseases) if scope == "filtered" else "samples"
+        if dphrase:
+            tags.append(dphrase)
+        tags.append(f"≥{run.get('batch_presence_min_n')} {sample_kind} samples/study")
+    elif dphrase:
+        tags.append(dphrase)
+    order = run.get("batch_presence_order")
+    if order:
+        tags.append(_ORDER_SHORT.get(order, order))
+    if run.get("row_filter_col"):
+        tags.append("noninfant rows only")
+    inc = run.get("include_studies")
+    if inc:
+        tags.append(f"{len(inc)} studies only")
+    exc = run.get("exclude_studies")
+    if exc:
+        tags.append(f"excl. {len(exc)} studies")
+    bcol = run.get("batch_col", "study_name")
+    if bcol != "study_name":
+        tags.append(f"batched by {bcol}")
+    if run.get("min_level"):
+        tags.append(f"PLN-Tree (min_level={run['min_level']})")
+    msp = run.get("min_study_participants")
+    if msp is not None and msp not in (0, 50):
+        tags.append(f"min_participants={msp}")
+    return ", ".join(tags) if tags else "standard cohort"
+
+
 @st.cache_data(show_spinner=False)
 def find_model_runs(_outputs: str = str(OUTPUTS_DIR)) -> list[dict]:
     """Every run dir under outputs/ with a best_model.pt, with a cheap header read.
 
     Returns dicts: name (rel path), path, model_type, K, n_batches, source (loader),
-    label_col / batch_col, trained_at (formatted mtime of best_model.pt — the
-    checkpoint is written when training finishes, so this is "when trained")
-    — enough to group comparable cohorts in the UI.
+    label_col / batch_col, cohort_sig, trained_at (formatted mtime of
+    best_model.pt — the checkpoint is written when training finishes, so this
+    is "when trained") — enough to group comparable cohorts in the UI.
     """
     from datetime import datetime
     from pathlib import Path
@@ -76,8 +290,24 @@ def find_model_runs(_outputs: str = str(OUTPUTS_DIR)) -> list[dict]:
             source=cfg.get("loader", "cmd"),
             label_col=cfg.get("label_col", "disease"),
             batch_col=cfg.get("batch_col", "study_name"),
+            cohort_sig=_cohort_signature(cfg),
             mtime=mtime,
             trained_at=datetime.fromtimestamp(mtime).strftime("%Y-%m-%d %H:%M"),
+            # extra cohort-defining fields, kept only for cohort_note()'s benefit
+            # (NOT part of _cohort_signature's identity check above — that's what
+            # decides which runs can share batch indices; this is purely cosmetic).
+            min_level=cfg.get("min_level"),
+            min_study_participants=cfg.get("min_study_participants", 50),
+            include_studies=cfg.get("include_studies") or [],
+            exclude_studies=cfg.get("exclude_studies") or [],
+            batch_presence_filters=cfg.get("batch_presence_filters") or [],
+            batch_presence_combine=cfg.get("batch_presence_combine", "AND"),
+            batch_presence_min_n=cfg.get("batch_presence_min_n"),
+            batch_presence_min_n_scope=cfg.get("batch_presence_min_n_scope", "all"),
+            batch_presence_order=cfg.get("batch_presence_order"),
+            row_filter_col=cfg.get("row_filter_col"),
+            row_filter_vals=cfg.get("row_filter_vals") or [],
+            row_filter_diseases=cfg.get("row_filter_diseases") or [],
         ))
     out.sort(key=lambda r: r["mtime"], reverse=True)
     return out
@@ -141,6 +371,15 @@ def run_source(ref_run: str) -> str:
     return "cmd"
 
 
+def run_K(ref_run: str) -> int | None:
+    """The taxa count K of a run path (e.g. for sizing the C2ST MLP's input
+    dimension), or None if not found."""
+    for r in find_model_runs():
+        if r["path"] == ref_run:
+            return r["K"]
+    return None
+
+
 # ── bundle / model construction (heavy, cached as resources) ───────────────────
 @st.cache_resource(show_spinner="Building data + tree bundle from checkpoint…")
 def _bundle(ref_run: str):
@@ -157,10 +396,23 @@ def _model(run: str, ref_run: str):
     from treevae import build_model
     ck = torch.load(f"{run}/best_model.pt", map_location="cpu", weights_only=False)
     _, bundle = _bundle(ref_run)
-    if int(ck["K"]) != int(bundle["K"]):
+    # K alone doesn't guarantee compatibility — two different cohorts can
+    # coincidentally land on the same taxa count with a totally different
+    # batch encoding underneath (see app.py's model_comparison_controls,
+    # which groups by a full cohort signature for exactly this reason). Catch
+    # both here too as a runtime safety net, since a mismatched n_batches
+    # means `generate()` would index into the wrong (or out-of-range) batch
+    # embedding for this model, silently or with a confusing IndexError.
+    if int(ck["K"]) != int(bundle["K"]) or int(ck.get("n_batches", -1)) != int(bundle["n_batches"]):
         raise ValueError(
-            f"{run} has K={ck['K']} but the reference cohort has K={bundle['K']} — "
-            "pick models trained on the same source/cohort to compare them.")
+            f"{run} has K={ck['K']}/n_batches={ck.get('n_batches')} but the "
+            f"reference cohort has K={bundle['K']}/n_batches={bundle['n_batches']}. "
+            "The model picker groups runs by a full cohort signature so this "
+            "shouldn't be reachable from a fresh model list — if you just "
+            "(re)trained this run, click **🔄 Rescan checkpoints** above to "
+            "refresh the cached run list, then reselect. If it persists after "
+            "rescanning, they're genuinely different cohorts and can't be "
+            "compared together.")
     model = build_model(ck, bundle, torch.device("cpu"))
     return model, ck.get("model_type", "tree")
 
@@ -426,7 +678,7 @@ def counts_to_props(counts: np.ndarray) -> np.ndarray:
 
 
 # ── estimated u / z latents (real vs generated) ────────────────────────────────
-# dm_tree/dm_flat (TreeDMVAE/FlatDMVAE) subclass the tree/flat VAE models and only
+# dm_tree/dm_flat (TreeDMVAE/FlatDMVAE) subclass TreeRatioVAE/FlatVAE and only
 # override the decoder head — encode_u/_apply_uz are inherited unchanged, so
 # they have the exact same u/z latent pair. MB-GAN has no encoder at all.
 LATENT_MODELS = ("tree", "flat", "dm_tree", "dm_flat")
@@ -552,3 +804,84 @@ def latent_gen(run: str, ref_run: str, batch_ids: tuple[int, ...], cap: int,
         return np.zeros((0, L)), np.zeros((0, L)), bundle["metadata"].iloc[[]].copy()
     md = bundle["metadata"].reset_index(drop=True).iloc[np.concatenate(sel)].reset_index(drop=True)
     return np.vstack(u_blocks), np.vstack(z_blocks), md
+
+
+def _encode_zv(model, counts_np, b_np, s_np):
+    """Estimated (z, v) for counts under (b, s), the BATCH analog of _encode_uz:
+    z = u + uz(u, s) (target-aware), v = z + zv(z, b) (batch-aware). v == z until a
+    z/b (zb) module is trained in (model._apply_zv passthrough), so on today's
+    checkpoints the two panels coincide — that coincidence IS the finding (batch
+    currently enters only the decoder, not an explicit penalized latent residual)."""
+    import torch
+    with torch.no_grad():
+        c = torch.as_tensor(np.asarray(counts_np), dtype=torch.float32)
+        b = torch.as_tensor(np.asarray(b_np),      dtype=torch.long)
+        s = torch.as_tensor(np.asarray(s_np),      dtype=torch.long)
+        u = model.encode_u(c, b, s)
+        z = model._apply_uz(u, s)
+        v = model._apply_zv(z, b)
+    return z.cpu().numpy(), v.cpu().numpy()
+
+
+@st.cache_data(show_spinner="Encoding real samples → z/v…")
+def latent_zv_real(run: str, ref_run: str, batch_ids: tuple[int, ...], cap: int,
+                   seed: int = 0, filter_col: str = "(none)", filter_vals: tuple = (),
+                   filter_dis: tuple = (), richness_range: tuple | None = None,
+                   batch_filters: tuple = (), batch_filters_combine: str = "AND",
+                   batch_min_n: int = 0):
+    """Estimated (z, v) latents of real samples + aligned metadata — the batch
+    (z→v) analog of :func:`latent_real`'s (u, z)."""
+    model, mt = _model(run, ref_run)
+    if not latent_supported(mt):
+        raise ValueError(f"model_type {mt!r} has no z/v latent (MB-GAN only)")
+    _, bundle = _bundle(ref_run)
+    rows = _selected_rows(bundle, batch_ids, cap, seed, filter_col, filter_vals,
+                          filter_dis, richness_range, batch_filters,
+                          batch_filters_combine, batch_min_n)
+    if len(rows) == 0:
+        L = int(model.latent_dim)
+        return np.zeros((0, L)), np.zeros((0, L)), bundle["metadata"].iloc[[]].copy()
+    counts = bundle["dataset"].counts.numpy()[rows]
+    b = bundle["b_n"].numpy()[rows]
+    s = bundle["dataset"].s_n.numpy()[rows]
+    z, v = _encode_zv(model, counts, b, s)
+    md = bundle["metadata"].reset_index(drop=True).iloc[rows].reset_index(drop=True)
+    return z, v, md
+
+
+@st.cache_data(show_spinner="Generating + encoding → z/v…")
+def latent_zv_gen(run: str, ref_run: str, batch_ids: tuple[int, ...], cap: int,
+                  seed: int = 0, mode: str = "vamp", filter_col: str = "(none)",
+                  filter_vals: tuple = (), filter_dis: tuple = (),
+                  richness_range: tuple | None = None, batch_filters: tuple = (),
+                  batch_filters_combine: str = "AND", batch_min_n: int = 0):
+    """Estimated (z, v) of GENERATED samples, covariate-matched to real — the batch
+    analog of :func:`latent_gen`."""
+    import torch
+    model, mt = _model(run, ref_run)
+    if not latent_supported(mt):
+        raise ValueError(f"model_type {mt!r} has no z/v latent (MB-GAN only)")
+    _, bundle = _bundle(ref_run)
+    counts_all, b_all = bundle["dataset"].counts, bundle["b_n"]
+    s_all = bundle["dataset"].s_n
+    b_np, s_np = b_all.numpy(), s_all.numpy()
+    rows = _selected_rows(bundle, batch_ids, cap, seed, filter_col, filter_vals,
+                          filter_dis, richness_range, batch_filters,
+                          batch_filters_combine, batch_min_n)
+    z_blocks, v_blocks, sel = [], [], []
+    with torch.no_grad():
+        for bid in batch_ids:
+            rb = rows[b_np[rows] == bid]
+            n = len(rb)
+            if n == 0:
+                continue
+            s_b = s_np[rb]
+            _, gc = model.generate(int(bid), n, mode=mode, vamp_counts=counts_all,
+                                   vamp_b=b_all, vamp_s=s_all, return_counts=True)
+            z_g, v_g = _encode_zv(model, gc.cpu().numpy(), np.full(n, int(bid)), s_b)
+            z_blocks.append(z_g); v_blocks.append(v_g); sel.append(rb)
+    if not z_blocks:
+        L = int(model.latent_dim)
+        return np.zeros((0, L)), np.zeros((0, L)), bundle["metadata"].iloc[[]].copy()
+    md = bundle["metadata"].reset_index(drop=True).iloc[np.concatenate(sel)].reset_index(drop=True)
+    return np.vstack(z_blocks), np.vstack(v_blocks), md
