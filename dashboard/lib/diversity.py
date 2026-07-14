@@ -9,7 +9,6 @@ number of non-zero taxa and Shannon/Simpson use the proportions directly.
 
 from __future__ import annotations
 
-import importlib.util
 import os
 import tempfile
 
@@ -139,14 +138,23 @@ def tsne_embed(dist: np.ndarray, k: int = 2, seed: int = 42, perplexity: float =
 
 # ordination-method registry used by the Beta-diversity tab, mirroring DISTANCES.
 # Each entry maps a distance matrix -> (coords N x k, explained-variance fractions
-# or None). UMAP only appears when its (heavy, numba-based) dependency is actually
-# importable — umap-learn is deliberately NOT a hard requirements.txt pin (numba
-# lags new Python releases by months and its resolver can back-track to ancient,
-# install-incompatible versions rather than fail cleanly, which took down the
-# whole app on a cloud host running a brand-new Python); this keeps a missing/
-# broken umap-learn a silently-hidden button instead of a startup crash.
+# or None). UMAP only appears when its (heavy, numba-based) dependency actually
+# IMPORTS cleanly — umap-learn is deliberately NOT a hard requirements.txt pin
+# (numba lags new Python releases by months and its resolver can back-track to
+# ancient, install-incompatible versions rather than fail cleanly, which took
+# down the whole app on a cloud host running a brand-new Python). This needs a
+# real ``import umap`` probe, not ``importlib.util.find_spec`` — find_spec only
+# checks the package is *on disk*, but a stale/partial numba install (e.g. left
+# over from a previous deploy's requirements.txt, or a numpy/numba ABI
+# mismatch) can be present on disk yet raise ImportError only once its own
+# __init__.py actually runs numba's internal version-compat check.
+try:
+    import umap  # noqa: F401
+    _UMAP_OK = True
+except Exception:
+    _UMAP_OK = False
 ORDINATIONS = {"PCoA": pcoa}
-if importlib.util.find_spec("umap") is not None:
+if _UMAP_OK:
     ORDINATIONS["UMAP"] = umap_embed
 ORDINATIONS["t-SNE"] = tsne_embed
 
