@@ -18,7 +18,7 @@ pip install -r dashboard/requirements.txt          # one-time
 ### Public-safe build (for sharing without exposing trained checkpoints)
 
 `./dashboard/run_dashboard_model_free.sh` runs the identical data-exploration
-features (Data EDA, Trees, Alpha/Beta diversity, Sparsity, C2ST on real data) with
+features (Data EDA, Trees, Alpha/Beta diversity, C2ST on real data) with
 every trained-model feature removed: no "Real vs models" tabs, and the
 Latent/Training curves/Evaluation plots/Run control pages don't exist in the
 sidebar at all. It sets `DASHBOARD_MODEL_FREE=1`, which (a) hides those UI
@@ -53,7 +53,8 @@ prevalent cMD stool taxa, or the HMC genus taxonomy tree) as an interactive Plot
 cladogram. No filters; this is structural, not sample-level.
 
 **Alpha diversity** — Two tabs. *Real data*: pick a metric (richness / Shannon /
-Simpson / Pielou) and optionally group by any categorical column. *Real vs models*:
+Simpson / Pielou / zero fraction) and optionally group by any categorical column.
+*Real vs models*:
 pick a cohort (data source × taxa count), then one or more trained checkpoints to
 overlay — the dashboard generates batch-conditional samples on the fly (cached after
 the first run) and reports a KS-test table against real. The model picker shows each
@@ -67,14 +68,6 @@ picker as Alpha diversity (with training timestamps), ordinates pooled real +
 generated samples per model side by side with the within-real ↔ real–gen distance
 gap. Both tabs cap sample count for the O(N²) distance computation — raise the cap
 slider for a more complete (slower) picture.
-
-**Sparsity** — Zero-structure fidelity (how well a model reproduces real
-presence/absence patterns, not just abundance). *Real data*: per-sample zero
-fraction and richness (optionally grouped), plus the per-taxon prevalence spectrum,
-under the same Filters pattern as Data EDA. *Real vs models*: same model picker;
-toggle "Apply hurdle gate" to see how much of the zero-structure fidelity comes from
-the gate vs the decoder alone, then compare per-taxon detection rate, prevalence
-spectra, and per-sample richness against real.
 
 **Training curves** — Discovers every `training_history.csv` under `outputs/`. The
 run picker shows each run's training timestamp; pick ≥2 to overlay any shared metric
@@ -101,7 +94,7 @@ navigate away; status persists across dashboard reruns):
 - *Jobs*: live status table for every job launched from this page (running / done /
   failed), with a log tail per job. Refresh manually or clear finished jobs.
 
-**Model overlays + Run control need torch.** The Alpha/Beta/Sparsity "Real vs
+**Model overlays + Run control need torch.** The Alpha/Beta "Real vs
 models" tabs and Run control import `torch` + the model package and read the
 `outputs/` checkpoints. They are **gracefully hidden** if torch isn't installed, so
 the rest of the EDA still runs on the lightweight dependency set.

@@ -76,7 +76,7 @@ if CMD_ONLY:
     SOURCES = {k: v for k, v in SOURCES.items()
                if v == "cmd" or io.dataset_available(v)}
 
-ALPHA_METRICS = ["richness", "shannon", "simpson", "pielou"]
+ALPHA_METRICS = ["richness", "shannon", "simpson", "pielou", "zero_fraction"]
 
 
 def restart_streamlit_server() -> None:
@@ -623,7 +623,7 @@ def filter_controls(ds: dict, props: pd.DataFrame, meta: pd.DataFrame, key: str,
     Filter state is GLOBAL PER DATA SOURCE, not per page/``key`` — every page
     viewing the same source (cMD or HMC) shares one filter, saved-preset list,
     and upload target, so setting it up once on any page (Data EDA, Alpha,
-    Sparsity, C2ST) applies everywhere else automatically instead of needing
+    Beta, C2ST) applies everywhere else automatically instead of needing
     to be re-entered per page. ``key`` no longer affects the filter widgets
     themselves (kept for API compatibility with existing call sites). Only
     one page renders per script run (``PAGES[choice]()``), so reusing the same
@@ -713,7 +713,7 @@ def model_filter_spec(ref: str, key: str, batch_ids=None) -> dict:
     plotted (the top-N), so e.g. the study_name picker only lists included studies.
 
     Like :func:`filter_controls`, this filter is GLOBAL PER DATA SOURCE (keyed
-    off ``models.run_source(ref)``): the Alpha/Sparsity/Beta/Latent/C2ST "Real
+    off ``models.run_source(ref)``): the Alpha/Beta/Latent/C2ST "Real
     vs models" tabs all share one filter (and saved-preset list) per source,
     so it only needs to be set up once. ``key`` is kept for the `download`
     filename only.
@@ -1262,166 +1262,6 @@ def _alpha_models():
                          **{"KS vs real (↓)": ks}))
     st.dataframe(pd.DataFrame(rows).set_index("series"),
                  width="stretch")
-
-
-# ── Section: Sparsity (zero-structure) ────────────────────────────────────────
-def page_sparsity():
-    st.header("Sparsity (zero-structure fidelity)")
-    tab_real, tab_models = ((st.container(), None) if MODEL_FREE else
-                            st.tabs(["Real data (by group)", "Real vs models"]))
-
-    with tab_real:
-        source, opts, ds = dataset_controls("sparsity")
-        props, meta = ds["props"], ds["meta"]
-        keep = filter_controls(ds, props, meta, "sparsity", source=source)
-        if not keep.all():
-            props, meta = props[keep], meta[keep]
-        if len(props) == 0:
-            st.warning("No samples for the current filter selection.")
-            return
-
-        counts = props.values
-        zero_frac = (counts == 0).mean(1)
-        richness = (counts > 0).sum(1)
-        df = pd.DataFrame({"zero_fraction": zero_frac, "richness": richness})
-        grp_cols = st.multiselect(
-            "Group by (pick ≥1; multiple = combined groups)", ds["cat_cols"],
-            key="sparsity_grp",
-            help="Picking more than one column groups by their combination, "
-                 "e.g. country x disease.")
-        if grp_cols:
-            label = " x ".join(grp_cols)
-            df["group"], width = grouped_x(
-                multi_group_values(meta, grp_cols).values, "sparsity_grp")
-            fig1 = grouped_box(df, "zero_fraction",
-                               f"Per-sample zero fraction by {label}")
-            fig1.update_xaxes(categoryorder="median descending")
-            fig2 = grouped_box(df, "richness",
-                               f"Per-sample richness by {label}")
-            fig2.update_xaxes(categoryorder="median descending")
-            # stack full-width so each can be wide + horizontally scrollable
-            show_box(fig1, width)
-            show_box(fig2, width)
-        else:
-            fig1 = px.histogram(df, x="zero_fraction", nbins=40,
-                                title="Per-sample zero fraction")
-            fig2 = px.histogram(df, x="richness", nbins=40,
-                                title="Per-sample richness")
-            c1, c2 = st.columns(2)
-            c1.plotly_chart(fig1, width="stretch")
-            c2.plotly_chart(fig2, width="stretch")
-
-        st.subheader("Per-taxon prevalence spectrum")
-        prev = diversity.taxon_prevalence(counts)
-        spec = pd.DataFrame({"rank": np.arange(1, len(prev) + 1),
-                             "prevalence": np.sort(prev)[::-1]})
-        st.plotly_chart(px.line(spec, x="rank", y="prevalence",
-                                title="Prevalence spectrum (core → rare)"),
-                        width="stretch")
-
-    if tab_models is not None:
-        with tab_models:
-            _sparsity_models()
-
-
-def _sparsity_models():
-    st.caption("Generate batch-conditional samples and compare zero-structure "
-               "— per-taxon detection rate, per-sample richness, overall "
-               "sparsity — to the real cohort. Toggle the hurdle gate to see "
-               "how much of the fidelity comes from it vs the decoder.")
-    cfg = model_comparison_controls("sparsity")
-    if not cfg:
-        return
-    batch_ids = tuple(b for b, _, _ in
-                      models.top_batches(cfg["ref"], cfg["top_n"],
-                                         cfg["sort_by"], cfg["batch_min_n"]))
-    fkw = model_filter_spec(cfg["ref"], "sparsity", batch_ids)
-    # filter state itself now has its own GLOBAL (per-source) preset, saved
-    # inside model_filter_spec — this one only covers this page's own
-    # batch-selection controls.
-    preset_controls(models.run_source(cfg["ref"]), "sparsity", [
-        "sparsity_sortby", "sparsity_topn", "sparsity_top_batch_min_n",
-        "sparsity_cap", "sparsity_seed"])
-    gate_on = st.checkbox("Apply hurdle gate to generated samples", value=True,
-                          key="sparsity_gate")
-    try:
-        real_c, _, _ = models.real_pooled(cfg["ref"], batch_ids, cfg["cap"],
-                                          cfg["seed"], **fkw)
-        sets = {"real": real_c}
-        for name, meta in cfg["runs"]:
-            gen_c = models.gen_pooled(meta["path"], cfg["ref"], batch_ids,
-                                      cfg["cap"], cfg["seed"], apply_gate=gate_on,
-                                      **fkw)
-            sets[f"{name} [{models.nice_name(meta['model_type'])}]"] = gen_c
-    except Exception as e:  # noqa: BLE001
-        st.error(f"Generation failed: {e}")
-        return
-
-    summ = diversity.sparsity_summary(real_c, sets)
-    st.dataframe(summ.set_index("dataset"), width="stretch")
-
-    prev_real = diversity.taxon_prevalence(real_c)
-    fig = go.Figure()
-    fig.add_scatter(x=[0, 1], y=[0, 1], mode="lines",
-                    line=dict(color="gray", dash="dash"), showlegend=False)
-    for name, C in sets.items():
-        if name == "real":
-            continue
-        pv = diversity.taxon_prevalence(C)
-        r = summ.set_index("dataset").loc[name, "prevalence_pearson"]
-        fig.add_scatter(x=prev_real, y=pv, mode="markers", opacity=0.6,
-                        name=f"{name} (r={r:.3f})")
-    fig.update_layout(title="Per-taxon detection rate vs real",
-                      xaxis_title="real prevalence",
-                      yaxis_title="generated prevalence")
-    st.plotly_chart(fig, width="stretch")
-
-    disp = st.radio("Display", ["Overlay (same plot)", "Separate plots"],
-                   horizontal=True, key="sparsity_cmp_layout")
-    prevs = {name: diversity.taxon_prevalence(C) for name, C in sets.items()}
-    if disp.startswith("Overlay"):
-        fig2 = go.Figure()
-        for name, pv in prevs.items():
-            fig2.add_scatter(y=np.sort(pv)[::-1], mode="lines", name=name)
-        fig2.update_layout(title="Prevalence spectrum (core → rare)",
-                           xaxis_title="taxon rank", yaxis_title="prevalence")
-    else:
-        from plotly.subplots import make_subplots
-        others = [n for n in prevs if n != "real"]
-        fig2 = make_subplots(rows=max(len(others), 1), cols=1,
-                             subplot_titles=others, shared_xaxes=True)
-        for i, name in enumerate(others, start=1):
-            fig2.add_trace(go.Scatter(
-                y=np.sort(prevs["real"])[::-1], mode="lines", name="real",
-                line=dict(color=models.REAL_COLOR, dash="dash"),
-                showlegend=(i == 1)), row=i, col=1)
-            fig2.add_trace(go.Scatter(
-                y=np.sort(prevs[name])[::-1], mode="lines", name=name,
-                showlegend=False), row=i, col=1)
-        fig2.update_layout(title="Prevalence spectrum (core → rare) — separate "
-                                 "(dashed = real)", height=240 * max(len(others), 1))
-    st.plotly_chart(fig2, width="stretch")
-
-    richness = {name: (np.asarray(C) > 0).sum(1) for name, C in sets.items()}
-    if disp.startswith("Overlay"):
-        fig3 = go.Figure()
-        for name, rich in richness.items():
-            fig3.add_trace(go.Violin(y=rich, name=name, box_visible=True,
-                                     meanline_visible=True))
-        fig3.update_layout(title="Per-sample richness (#non-zero taxa)",
-                           yaxis_title="richness")
-    else:
-        from plotly.subplots import make_subplots
-        labels = list(richness)
-        fig3 = make_subplots(rows=len(labels), cols=1, subplot_titles=labels,
-                             shared_xaxes=True)
-        for i, name in enumerate(labels, start=1):
-            fig3.add_trace(go.Violin(y=richness[name], name=name,
-                                     box_visible=True, meanline_visible=True,
-                                     showlegend=False), row=i, col=1)
-        fig3.update_layout(title="Per-sample richness (#non-zero taxa) — separate",
-                           height=240 * len(labels))
-    st.plotly_chart(fig3, width="stretch")
 
 
 # ── Section: Beta diversity ───────────────────────────────────────────────────
@@ -3597,7 +3437,6 @@ PAGES = {
     "Beta diversity": page_beta,
     "Latent (u/z)": page_latent,
     "Batch (z/v)": page_zb,
-    "Sparsity": page_sparsity,
     "C2ST": page_c2st,
     "MMD²": page_mmd,
     "Training curves": page_training,

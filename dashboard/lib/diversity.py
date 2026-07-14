@@ -27,7 +27,10 @@ def richness(P) -> np.ndarray:
 
 
 def alpha_diversity(P: np.ndarray) -> pd.DataFrame:
-    """Per-sample richness, Shannon H, Simpson (1-sum p^2), Pielou evenness."""
+    """Per-sample richness, Shannon H, Simpson (1-sum p^2), Pielou evenness,
+    zero fraction (formerly the Sparsity page's own real-data plot — folded in
+    here since it's just 1 - richness/K, a per-sample alpha-diversity-shaped
+    quantity like the rest)."""
     c = np.asarray(P, dtype=float)
     tot = c.sum(1, keepdims=True)
     p = np.divide(c, tot, out=np.zeros_like(c), where=tot > 0)
@@ -38,8 +41,10 @@ def alpha_diversity(P: np.ndarray) -> pd.DataFrame:
     simpson = 1.0 - (p ** 2).sum(1)
     pielou = np.divide(shannon, np.log(richness),
                        out=np.zeros_like(shannon), where=richness > 1)
+    zero_fraction = (c == 0).mean(1)
     return pd.DataFrame(dict(richness=richness, shannon=shannon,
-                             simpson=simpson, pielou=pielou))
+                             simpson=simpson, pielou=pielou,
+                             zero_fraction=zero_fraction))
 
 
 def bray_curtis_matrix(P: np.ndarray) -> np.ndarray:
@@ -156,33 +161,3 @@ def clr(P, eps: float = 1e-6):
     P = np.clip(np.asarray(P, dtype=float), eps, None)
     L = np.log(P)
     return L - L.mean(1, keepdims=True)
-
-
-# ── sparsity / zero-structure (mirrors experiments/sparsity_analysis.py) ───────
-def taxon_prevalence(C: np.ndarray) -> np.ndarray:
-    """Per-taxon detection rate: fraction of samples with count/abundance > 0."""
-    return (np.asarray(C) > 0).mean(0)
-
-
-def sparsity_summary(real: np.ndarray, sets: dict[str, np.ndarray]) -> pd.DataFrame:
-    """Per-dataset zero fraction / richness / per-taxon prevalence vs `real`.
-
-    `sets` maps a label (including "real" itself) to a sample x taxon matrix of
-    counts or proportions; each is scored against `real`'s per-taxon prevalence.
-    """
-    prev_real = taxon_prevalence(real)
-    rows = []
-    for name, C in sets.items():
-        C = np.asarray(C)
-        pv = taxon_prevalence(C)
-        richness = (C > 0).sum(1)
-        rows.append(dict(
-            dataset=name,
-            zero_fraction=float((C == 0).mean()),
-            mean_richness=float(richness.mean()),
-            median_richness=float(np.median(richness)),
-            prevalence_MAE=float(np.abs(pv - prev_real).mean()),
-            prevalence_pearson=(float(np.corrcoef(pv, prev_real)[0, 1])
-                                if len(pv) > 1 else float("nan")),
-        ))
-    return pd.DataFrame(rows)
