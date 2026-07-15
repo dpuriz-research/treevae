@@ -12,7 +12,9 @@ Run:  streamlit run dashboard/app.py   (or: ./dashboard/run_dashboard.sh)
 from __future__ import annotations
 
 import json
+import io as pyio
 import os
+import re
 import subprocess
 import sys
 from importlib import reload
@@ -77,6 +79,14 @@ if CMD_ONLY:
                if v == "cmd" or io.dataset_available(v)}
 
 ALPHA_METRICS = ["richness", "shannon", "simpson", "pielou", "zero_fraction"]
+
+UPLOAD_SET_COL = "dashboard_sample_set"
+UPLOAD_LABEL_COL = "dashboard_upload"
+UPLOAD_ID_COL = "uploaded_sample_id"
+_SAMPLE_ID_ALIASES = ("sample_id", "sample", "id", "sampleid", "sample_name")
+_ABUNDANCE_JSON_KEYS = (
+    "taxa", "abundances", "abundance", "props", "proportions", "counts")
+_METADATA_JSON_KEYS = ("metadata", "meta")
 
 
 def restart_streamlit_server() -> None:
@@ -204,6 +214,366 @@ def grouped_box(df: pd.DataFrame, y: str, title: str):
     return fig
 
 
+# ── uploaded sample support ───────────────────────────────────────────────────
+def _upload_label(label: str | None, fallback: str = "uploaded") -> str:
+    label = (label or "").strip()
+    return label or fallback
+
+
+def _upload_slug(label: str) -> str:
+    slug = re.sub(r"[^A-Za-z0-9_.-]+", "_", label).strip("_")
+    return slug or "uploaded"
+
+
+def _json_records(obj, metadata_only: bool = False) -> list[dict]:
+    """Normalise accepted JSON shapes to row dicts.
+
+    Accepted forms include a list of row objects, {"samples": [...]},
+    {"metadata": [...]}, and {"sample_id": {"taxon": value, ...}, ...}. Sample
+    rows may keep abundances flat or under one of _ABUNDANCE_JSON_KEYS, with
+    metadata under "metadata" / "meta".
+    """
+    if isinstance(obj, dict):
+        if metadata_only and any(k in obj for k in _METADATA_JSON_KEYS):
+            for k in _METADATA_JSON_KEYS:
+                if k in obj:
+                    obj = obj[k]
+                    break
+        records = (obj.get("samples") or obj.get("rows") or obj.get("data")
+                   or obj.get("metadata") or obj.get("meta"))
+        taxa_header = obj.get("taxa") if isinstance(obj.get("taxa"), list) else None
+        if records is None:
+            records = []
+            reserved = {"samples", "rows", "data", "taxa", "metadata", "meta"}
+            for sid, val in obj.items():
+                if sid in reserved:
+                    continue
+                if isinstance(val, dict):
+                    rec = {"sample_id": sid}
+                    rec.update(val)
+                    records.append(rec)
+        if not isinstance(records, list):
+            raise ValueError("JSON object must contain a list under samples/rows/data.")
+    elif isinstance(obj, list):
+        records = obj
+        taxa_header = None
+    else:
+        raise ValueError("JSON upload must be a list or object.")
+
+    rows: list[dict] = []
+    for i, item in enumerate(records):
+        if not isinstance(item, dict):
+            raise ValueError("Every JSON sample/metadata row must be an object.")
+        row: dict = {}
+        for k in _SAMPLE_ID_ALIASES:
+            if k in item:
+                row["sample_id"] = item[k]
+                break
+        if "sample_id" not in row and "sample" in item:
+            row["sample_id"] = item["sample"]
+
+        if taxa_header is not None and isinstance(item.get("values"), list):
+            for taxon, value in zip(taxa_header, item["values"]):
+                row[str(taxon)] = value
+
+        for key, value in item.items():
+            key_l = str(key).lower()
+            if key_l in _SAMPLE_ID_ALIASES or key == "values":
+                continue
+            if key in _ABUNDANCE_JSON_KEYS and isinstance(value, dict):
+                row.update({str(k): v for k, v in value.items()})
+            elif key in _METADATA_JSON_KEYS and isinstance(value, dict):
+                row.update({str(k): v for k, v in value.items()})
+            elif isinstance(value, dict):
+                row.update({f"{key}.{k}": v for k, v in value.items()})
+            else:
+                row[key] = value
+        if "sample_id" not in row:
+            row["sample_id"] = f"sample_{i + 1}"
+        rows.append(row)
+    return rows
+
+
+def _read_uploaded_table(upload, metadata_only: bool = False) -> pd.DataFrame:
+    raw = upload.getvalue()
+    suffix = Path(upload.name).suffix.lower()
+    if suffix == ".json":
+        obj = json.loads(raw.decode("utf-8"))
+        df = pd.DataFrame(_json_records(obj, metadata_only=metadata_only))
+    else:
+        df = pd.read_csv(pyio.BytesIO(raw), sep=None, engine="python")
+    df = df.dropna(axis=1, how="all")
+    if df.empty:
+        raise ValueError(f"{upload.name} did not contain any rows.")
+    return df
+
+
+def _sample_id_col(df: pd.DataFrame) -> str | None:
+    by_lower = {str(c).strip().lower(): c for c in df.columns}
+    for alias in _SAMPLE_ID_ALIASES:
+        if alias in by_lower:
+            return by_lower[alias]
+    if len(df.columns):
+        first = df.columns[0]
+        if str(first).lower().startswith("unnamed") and df[first].notna().any():
+            return first
+    return None
+
+
+def _unique_ids(values, label: str) -> list[str]:
+    seen: dict[str, int] = {}
+    out: list[str] = []
+    for i, value in enumerate(values):
+        sid = str(value).strip()
+        if not sid or sid.lower() in {"nan", "none"}:
+            sid = f"{label}_{i + 1}"
+        n = seen.get(sid, 0)
+        seen[sid] = n + 1
+        out.append(sid if n == 0 else f"{sid}.{n + 1}")
+    return out
+
+
+def _taxon_alias_map(taxa: list[str]) -> dict[str, str]:
+    buckets: dict[str, set[str]] = {}
+    for taxon in taxa:
+        aliases = {str(taxon), trees._clean_label(taxon)}
+        if ":" in str(taxon):
+            aliases.add(str(taxon).split(":", 1)[1])
+        for alias in aliases:
+            key = re.sub(r"\s+", " ", str(alias).strip())
+            if not key:
+                continue
+            buckets.setdefault(key, set()).add(taxon)
+            buckets.setdefault(key.lower(), set()).add(taxon)
+    return {k: next(iter(v)) for k, v in buckets.items() if len(v) == 1}
+
+
+def _taxon_candidates(col: str):
+    s = re.sub(r"\s+", " ", str(col).strip())
+    yield s
+    for prefix in ("taxa.", "abundances.", "abundance.", "counts.",
+                   "props.", "proportions."):
+        if s.startswith(prefix):
+            yield s[len(prefix):]
+
+
+def _match_taxa_columns(columns, taxa: list[str]) -> dict[str, str]:
+    aliases = _taxon_alias_map(taxa)
+    matches = {}
+    for col in columns:
+        for cand in _taxon_candidates(str(col)):
+            key = re.sub(r"\s+", " ", cand.strip())
+            taxon = aliases.get(key) or aliases.get(key.lower())
+            if taxon is not None:
+                matches[col] = taxon
+                break
+    return matches
+
+
+def _scalarize_metadata(df: pd.DataFrame) -> pd.DataFrame:
+    out = df.copy()
+    for col in out.columns:
+        out[col] = out[col].map(
+            lambda v: json.dumps(v, sort_keys=True)
+            if isinstance(v, (dict, list)) else v)
+    return out
+
+
+def _aligned_metadata_upload(upload, sample_ids: list[str],
+                             warnings: list[str]) -> pd.DataFrame:
+    if upload is None:
+        return pd.DataFrame(index=sample_ids)
+    md = _read_uploaded_table(upload, metadata_only=True)
+    id_col = _sample_id_col(md)
+    if id_col is not None:
+        ids = md[id_col].astype("string").fillna("").astype(str).str.strip()
+        md = md.drop(columns=[id_col])
+        md.index = ids
+        md = md[~md.index.duplicated(keep="last")]
+        missing = len(set(sample_ids) - set(md.index))
+        if missing:
+            warnings.append(
+                f"{missing:,} uploaded sample(s) had no matching metadata row.")
+        md = md.reindex(sample_ids)
+    elif len(md) == len(sample_ids):
+        md.index = sample_ids
+    else:
+        warnings.append(
+            "Metadata file has no sample_id column and its row count does not "
+            "match the sample table, so it was ignored.")
+        return pd.DataFrame(index=sample_ids)
+    return _scalarize_metadata(md)
+
+
+def _parse_uploaded_samples(sample_upload, metadata_upload, taxa: list[str],
+                            label: str) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
+    sample_df = _read_uploaded_table(sample_upload)
+    id_col = _sample_id_col(sample_df)
+    raw_ids = (sample_df[id_col].tolist() if id_col is not None
+               else [f"{label}_{i + 1}" for i in range(len(sample_df))])
+    sample_ids = _unique_ids(raw_ids, label)
+    drop_cols = [id_col] if id_col is not None else []
+
+    candidate_cols = [c for c in sample_df.columns if c not in drop_cols]
+    matches = _match_taxa_columns(candidate_cols, taxa)
+    if not matches:
+        raise ValueError(
+            "No uploaded abundance columns matched the active taxa. Use the "
+            "template CSV or exact taxon names from the current data source.")
+
+    aligned = pd.DataFrame(0.0, index=sample_ids, columns=taxa)
+    for taxon in sorted(set(matches.values())):
+        cols = [c for c, t in matches.items() if t == taxon]
+        values = sample_df[cols].apply(pd.to_numeric, errors="coerce").fillna(0.0)
+        aligned[taxon] = values.sum(axis=1).to_numpy(dtype=float)
+
+    if (aligned < 0).any().any():
+        raise ValueError("Uploaded abundances/counts cannot contain negative values.")
+    row_sums = aligned.sum(axis=1)
+    nonzero = row_sums > 0
+    dropped = int((~nonzero).sum())
+    if not nonzero.any():
+        raise ValueError("Every uploaded sample had a zero total abundance.")
+    aligned = aligned.loc[nonzero].div(row_sums.loc[nonzero], axis=0).fillna(0.0)
+    sample_ids = [sid for sid, keep in zip(sample_ids, nonzero) if keep]
+
+    meta_cols = [c for c in sample_df.columns if c not in set(drop_cols + list(matches))]
+    meta = sample_df.loc[nonzero.to_numpy(), meta_cols].copy()
+    meta.index = sample_ids
+    meta = _scalarize_metadata(meta)
+
+    warnings: list[str] = []
+    attached = _aligned_metadata_upload(metadata_upload, sample_ids, warnings)
+    for col in attached.columns:
+        meta[col] = attached[col]
+
+    upload_index = [f"upload:{_upload_slug(label)}:{sid}" for sid in sample_ids]
+    aligned.index = upload_index
+    meta.index = upload_index
+    meta[UPLOAD_ID_COL] = sample_ids
+
+    unmatched_numeric = []
+    for col in meta_cols:
+        s = pd.to_numeric(sample_df[col], errors="coerce")
+        if s.notna().any():
+            unmatched_numeric.append(str(col))
+    stats = dict(
+        rows=int(len(aligned)),
+        matched_taxa=int(len(set(matches.values()))),
+        dropped_zero=dropped,
+        unmatched_numeric=unmatched_numeric,
+        warnings=warnings,
+    )
+    return aligned.astype(np.float32), meta, stats
+
+
+def _extra_cat_cols(meta: pd.DataFrame, base: list[str]) -> list[str]:
+    numeric = set(io.numeric_columns(meta))
+    base_set = set(base)
+    out: list[str] = []
+    max_levels = min(250, max(20, len(meta) // 2))
+    for col in meta.columns:
+        if col in base_set or col in numeric:
+            continue
+        lc = str(col).lower()
+        if col == UPLOAD_ID_COL or lc.endswith("_id") or "accession" in lc:
+            continue
+        n = meta[col].astype("string").fillna("NA").nunique()
+        if 1 < n <= max_levels:
+            out.append(col)
+    return out
+
+
+def _with_uploaded_samples(ds: dict, upload_props: pd.DataFrame,
+                           upload_meta: pd.DataFrame, label: str) -> dict:
+    taxa = list(ds["taxa"])
+    base_props = ds["props"][taxa]
+    base_meta = ds["meta"].copy()
+    base_meta[UPLOAD_SET_COL] = ds.get("name", "reference")
+    base_meta[UPLOAD_LABEL_COL] = "(reference)"
+    base_meta[UPLOAD_ID_COL] = ""
+
+    add_meta = upload_meta.copy()
+    add_meta[UPLOAD_SET_COL] = f"upload: {label}"
+    add_meta[UPLOAD_LABEL_COL] = label
+    batch_col = ds["batch_col"]
+    if batch_col not in add_meta.columns:
+        add_meta[batch_col] = f"upload: {label}"
+    else:
+        add_meta[batch_col] = add_meta[batch_col].astype("string").fillna(
+            f"upload: {label}")
+    disease_col = ds.get("disease_col")
+    if disease_col and disease_col not in add_meta.columns:
+        add_meta[disease_col] = "unknown"
+
+    props = pd.concat([base_props, upload_props[taxa]], axis=0)
+    meta = pd.concat([base_meta, add_meta], axis=0, sort=False).reindex(props.index)
+
+    cat_base = [UPLOAD_SET_COL, UPLOAD_LABEL_COL] + list(ds["cat_cols"])
+    cat_cols = list(dict.fromkeys([c for c in cat_base if c in meta.columns]))
+    cat_cols += _extra_cat_cols(meta, cat_cols)
+    num_cols = list(dict.fromkeys((ds.get("num_cols") or []) + io.numeric_columns(meta)))
+
+    out = dict(ds)
+    out.update(props=props, meta=meta, cat_cols=cat_cols, num_cols=num_cols,
+               taxa=taxa, name=f"{ds.get('name', 'data')} + uploads")
+    return out
+
+
+def sample_upload_controls(source: str, ds: dict) -> dict:
+    """Upload a sample matrix plus optional metadata and append it to ds."""
+    with st.expander("Uploaded samples", expanded=False):
+        st.caption(
+            "Compare external samples against the active data source. CSV rows "
+            "are samples and columns are taxa; JSON may use flat rows or a "
+            "`samples` list with `taxa`/`metadata` objects.")
+        template_cols = ["sample_id"] + list(ds["taxa"]) + ["group", "notes"]
+        st.download_button(
+            "Download taxa template CSV",
+            data=pd.DataFrame(columns=template_cols).to_csv(index=False),
+            file_name=f"{source}_upload_template.csv",
+            mime="text/csv",
+            key=f"{source}_upload_template",
+        )
+        sample_upload = st.file_uploader(
+            "Sample table (CSV or JSON)", type=("csv", "json"),
+            key=f"{source}_sample_upload")
+        metadata_upload = st.file_uploader(
+            "Optional metadata table (CSV or JSON)", type=("csv", "json"),
+            key=f"{source}_sample_metadata_upload",
+            help="Attach sample-level metadata by sample_id, or by row order if "
+                 "the metadata row count exactly matches the sample table.")
+        if sample_upload is None:
+            return ds
+        default_label = Path(sample_upload.name).stem
+        label = _upload_label(
+            st.text_input("Upload label", value=default_label,
+                          key=f"{source}_sample_upload_label"),
+            default_label)
+        include = st.checkbox("Include uploaded samples in plots", value=True,
+                              key=f"{source}_sample_upload_include")
+        try:
+            upload_props, upload_meta, stats = _parse_uploaded_samples(
+                sample_upload, metadata_upload, list(ds["taxa"]), label)
+        except Exception as e:  # noqa: BLE001
+            st.error(f"Could not load uploaded samples: {e}")
+            return ds
+        st.success(
+            f"Loaded {stats['rows']:,} uploaded sample(s); matched "
+            f"{stats['matched_taxa']:,}/{len(ds['taxa']):,} active taxa.")
+        if stats["dropped_zero"]:
+            st.warning(f"Dropped {stats['dropped_zero']:,} zero-total sample(s).")
+        if stats["unmatched_numeric"]:
+            preview = ", ".join(stats["unmatched_numeric"][:8])
+            more = "..." if len(stats["unmatched_numeric"]) > 8 else ""
+            st.caption(f"Unmatched numeric columns kept as metadata: {preview}{more}")
+        for msg in stats["warnings"]:
+            st.warning(msg)
+        if not include:
+            return ds
+        return _with_uploaded_samples(ds, upload_props, upload_meta, label)
+
+
 # ── shared dataset controls ───────────────────────────────────────────────────
 def dataset_controls(key: str) -> tuple[str, dict, dict]:
     """Sidebar/inline controls -> (source, opts, loaded bundle)."""
@@ -246,6 +616,7 @@ def dataset_controls(key: str) -> tuple[str, dict, dict]:
         with c3:
             opts["stool_only"] = st.checkbox("Stool only", True, key=f"so_{key}")
     ds = io.get_dataset(source, **opts)
+    ds = sample_upload_controls(source, ds)
     return source, opts, ds
 
 
@@ -870,7 +1241,7 @@ def quant_columns(ds: dict, meta: pd.DataFrame) -> list[str]:
     Quantitative-variables panel is never empty when the metadata clearly has
     numeric columns (the stale-cache bug).
     """
-    return ds.get("num_cols") or io.numeric_columns(meta)
+    return list(dict.fromkeys((ds.get("num_cols") or []) + io.numeric_columns(meta)))
 
 
 # ── Section: Data EDA ─────────────────────────────────────────────────────────

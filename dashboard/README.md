@@ -38,6 +38,27 @@ immediately on change; there's no separate "apply" step except where a page has 
 explicit **🚀 Launch** button (training / eval reruns), which start a background job
 instead of blocking the page.
 
+## Uploaded sample comparison
+
+Every data-source picker has an **Uploaded samples** expander. It works in the
+public/model-free dashboard and the local dashboard. Upload a CSV or JSON sample
+table and the dashboard appends those rows to the active cMD/HMC bundle, normalized
+to proportions and aligned to the active taxa. The uploaded rows then appear across
+the model-free plots: Data EDA, Alpha diversity, Beta diversity, Classifier test,
+and MMD².
+
+CSV format: rows are samples, columns are taxa, with an optional `sample_id` column.
+Extra non-taxon columns are kept as metadata. The expander includes a template CSV
+for the exact active taxa.
+
+JSON format: either a list of row objects or an object with `samples`. Abundances
+can be flat columns or nested under `taxa`, `abundances`, `props`, or `counts`;
+metadata can be nested under `metadata`/`meta`.
+
+You can also attach a separate metadata CSV/JSON keyed by `sample_id` (or matching
+row order). Uploaded rows get `dashboard_sample_set` / `dashboard_upload` metadata
+columns so they can be selected, filtered, coloured, or used as C2ST/MMD groups.
+
 ## How to use each page
 
 **Data EDA** — Start here. Pick a data source (cMD or HMC) at the top; the
