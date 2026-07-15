@@ -713,7 +713,7 @@ def model_filter_spec(ref: str, key: str, batch_ids=None) -> dict:
     plotted (the top-N), so e.g. the study_name picker only lists included studies.
 
     Like :func:`filter_controls`, this filter is GLOBAL PER DATA SOURCE (keyed
-    off ``models.run_source(ref)``): the Alpha/Beta/Latent/C2ST "Real
+    off ``models.run_source(ref)``): the Alpha/Beta/Latent/Classifier-test "Real
     vs models" tabs all share one filter (and saved-preset list) per source,
     so it only needs to be set up once. ``key`` is kept for the `download`
     filename only.
@@ -2609,7 +2609,8 @@ def _latent_c2st_tab(cfg, runs_lat, batch_ids, fkw, md_all, cat_cols):
                 st.plotly_chart(fig, width="stretch", key="latent_c2st_bar")
 
 
-# ── Section: C2ST (classifier two-sample test) ─────────────────────────────────
+# ── Section: Classifier test (C2ST for real-vs-generated fidelity, or a plain
+#    classifier test for real-data group separation / latent covariate probes) ─
 def mlp_arch_controls(source: str, key: str, n_samples: int | None = None,
                       n_features: int | None = None, n_classes: int = 2) -> dict:
     """MLP-architecture controls for the C2ST tabs, defaulting per data source
@@ -2668,17 +2669,19 @@ def mlp_arch_controls(source: str, key: str, n_samples: int | None = None,
 
 
 def _show_c2st_result(res: dict, label_a: str = "real", label_b: str = "generated",
-                      key: str = "", term: str = "C2ST"):
-    """Render a C2ST result — a binary comparison (``res`` has 'fpr'/'tpr') gets
-    the ROC curve; a >2-group comparison gets an out-of-fold confusion matrix
-    + per-class one-vs-rest AUC instead (see :func:`lib.c2st.run_c2st_multi`).
+                      key: str = "", term: str = "classifier test"):
+    """Render a classifier-test result — a binary comparison (``res`` has
+    'fpr'/'tpr') gets the ROC curve; a >2-group comparison gets an
+    out-of-fold confusion matrix + per-class one-vs-rest AUC instead (see
+    :func:`lib.c2st.run_c2st_multi`).
 
-    ``term`` is the name shown in chart titles: "C2ST" for the classic
-    distribution-comparison use (real vs generated, or real group vs group —
-    :func:`_c2st_real`/:func:`_c2st_models`), or "classifier test" for the
-    covariate-prediction-from-latents use (:func:`_latent_c2st_tab`/
-    :func:`_zb_c2st_tab`) — the latter isn't really "comparing two
-    distributions" the way the former is, so it doesn't get the C2ST name.
+    ``term`` is the name shown in chart titles — "classifier test" for every
+    current caller (:func:`_c2st_real`'s real-data group comparison,
+    :func:`_latent_c2st_tab`/:func:`_zb_c2st_tab`'s covariate-from-latent
+    probes). "C2ST" is reserved for the literal real-vs-generated fidelity
+    check in :func:`_c2st_models`, which renders its own chart directly
+    rather than going through this helper — pass ``term="C2ST"`` here only if
+    a future caller needs this exact renderer for that specific comparison.
 
     ``key`` disambiguates this render's chart/table IDs when the caller shows more
     than one result on the same page (e.g. the u vs z latent panels) — required or
@@ -2825,7 +2828,7 @@ def _c2st_real():
     sizes = {g: int(m.sum()) for g, m in groups.items()}
     st.caption(" · ".join(f"**{g}**: {n} samples" for g, n in sizes.items()))
     if any(n < 10 for n in sizes.values()):
-        st.warning("Need ≥10 samples in every selected group for a stable C2ST.")
+        st.warning("Need ≥10 samples in every selected group for a stable classifier test.")
         return
 
     arch = mlp_arch_controls(source, "c2st_real", n_samples=min(sizes.values()),
@@ -2835,15 +2838,16 @@ def _c2st_real():
     seed = c2.number_input("Seed", 0, 9999, 0, key="c2st_real_seed")
     mode = c3.radio("Across groups", ["Joint (one classifier)", "Pairwise (matrix)"],
                     key="c2st_real_mode",
-                    help="Joint = one multi-class C2ST over ALL selected groups (macro "
-                         "AUC + confusion). Pairwise = a separate binary C2ST for every "
-                         "PAIR → an AUC matrix, so you can compare many batches/choices "
-                         "at once and see which are distinguishable from which.")
+                    help="Joint = one multi-class classifier over ALL selected groups "
+                         "(macro AUC + confusion). Pairwise = a separate binary "
+                         "classifier for every PAIR → an AUC matrix, so you can compare "
+                         "many batches/choices at once and see which are distinguishable "
+                         "from which.")
 
     if not c2st.available():
-        st.error("scikit-learn is required for C2ST — install it to enable this tab.")
+        st.error("scikit-learn is required for the classifier test — install it to enable this tab.")
         return
-    if st.button("Run C2ST", key="c2st_real_run"):
+    if st.button("Run classifier test", key="c2st_real_run"):
         X = diversity.clr(props.values)
         Xg = {g: X[m] for g, m in groups.items()}
         names = list(groups)
@@ -2853,7 +2857,7 @@ def _c2st_real():
                 res = c2st.run_c2st_pairwise(Xg, arch, int(seed), int(n_folds),
                                              progress_cb=_fold_progress_cb(bar, "pairs"))
             except Exception as e:  # noqa: BLE001
-                bar.empty(); st.error(f"C2ST failed: {e}"); return
+                bar.empty(); st.error(f"Classifier test failed: {e}"); return
             bar.empty()
             _show_c2st_pairwise(res, gcol)
             A = np.asarray(res["auc"]); iu = np.triu_indices(len(A), 1)
@@ -2868,13 +2872,13 @@ def _c2st_real():
                                       progress_cb=_fold_progress_cb(bar))
         except Exception as e:  # noqa: BLE001
             bar.empty()
-            st.error(f"C2ST failed: {e}")
+            st.error(f"Classifier test failed: {e}")
             return
         bar.empty()
         if len(names) == 2:
-            _show_c2st_result(res, names[0], names[1], key="real")
+            _show_c2st_result(res, names[0], names[1], key="real", term="classifier test")
         else:
-            _show_c2st_result(res, key="real")
+            _show_c2st_result(res, key="real", term="classifier test")
         history.record("c2st", dict(
             test="real: group separation", source=source, group_col=gcol,
             groups=", ".join(names), auc=round(res["auc_mean"], 4),
@@ -2883,23 +2887,23 @@ def _c2st_real():
 
 
 def _show_c2st_pairwise(res: dict, gcol: str):
-    """Render a pairwise-C2ST AUC matrix (heatmap + table). AUC→0.5 = the pair is
-    indistinguishable; →1.0 = easily separable."""
+    """Render a pairwise classifier-test AUC matrix (heatmap + table). AUC→0.5
+    = the pair is indistinguishable; →1.0 = easily separable."""
     names = res["names"]
     df = pd.DataFrame(res["auc"], index=names, columns=names)
-    st.markdown(f"**Pairwise C2ST AUC by {gcol}** (0.5 = indistinguishable, 1.0 = "
-                "separable). Each cell is a binary classifier trained on that pair.")
+    st.markdown(f"**Pairwise classifier-test AUC by {gcol}** (0.5 = indistinguishable, "
+                "1.0 = separable). Each cell is a binary classifier trained on that pair.")
     fig = px.imshow(df, text_auto=".2f", color_continuous_scale="Reds",
                     zmin=0.5, zmax=1.0, aspect="auto",
-                    title="Pairwise C2ST AUC (CLR)")
+                    title="Pairwise classifier-test AUC (CLR)")
     st.plotly_chart(fig, width="stretch")
     st.dataframe(df.style.format("{:.3f}"), width="stretch")
 
 
 def _c2st_models():
     st.caption(
-        "Generate batch-conditional samples and run the MLP C2ST against real — "
-        "classic fidelity check (AUC → 0.5 = the model fools the classifier). Or "
+        "Generate batch-conditional samples and run an MLP classifier against real — "
+        "classic C2ST fidelity check (AUC → 0.5 = the model fools the classifier). Or "
         "test whether a chosen disease/batch/other grouping stays as separable "
         "inside the generated samples as it is in real data ('signal "
         "preservation') — generated samples reuse the matched real sample's "
@@ -2926,7 +2930,7 @@ def _c2st_models():
     n_folds = st.slider("CV folds", 2, 10, 5, key="c2st_models_folds")
 
     if not c2st.available():
-        st.error("scikit-learn is required for C2ST — install it to enable this tab.")
+        st.error("scikit-learn is required — install it to enable this tab.")
         return
 
     try:
@@ -2941,7 +2945,7 @@ def _c2st_models():
         st.warning("Too few real samples for the current selection.")
         return
     st.caption(
-        f"Current C2ST data after extra filters: {len(real_c):,} real samples; "
+        f"Current data after extra filters: {len(real_c):,} real samples; "
         f"each selected model will generate up to {len(real_c):,} matched samples.")
     real_X = diversity.clr(models.counts_to_props(real_c))
 
@@ -3009,7 +3013,7 @@ def _c2st_models():
             st.warning("Need ≥10 real samples in every selected group.")
             return
 
-        if st.button("Run group-separation C2ST for every model",
+        if st.button("Run group-separation classifier test for every model",
                      key="c2st_models_group_run"):
             Xg_real = {g: real_X[m] for g, m in groups.items()}
             bar = st.progress(0.0, text="Real data…")
@@ -3019,7 +3023,7 @@ def _c2st_models():
                     progress_cb=_fold_progress_cb(bar, "Real data"))
             except Exception as e:  # noqa: BLE001
                 bar.empty()
-                st.error(f"Real C2ST failed: {e}")
+                st.error(f"Real classifier test failed: {e}")
                 return
             rows = [dict(dataset="real", auc=res_real["auc_mean"],
                         auc_std=res_real["auc_std"],
@@ -3050,21 +3054,22 @@ def _c2st_models():
             st.dataframe(df.style.format({"auc": "{:.3f}", "auc_std": "{:.3f}"}),
                         width="stretch")
             fig = px.bar(df.reset_index(), x="dataset", y="auc", error_y="auc_std",
-                        title=f"Group-separation C2ST AUC by {gcol} "
+                        title=f"Group-separation classifier-test AUC by {gcol} "
                               "(real vs each model's generated)")
             fig.add_hline(y=0.5, line_dash="dash", line_color="gray")
             st.plotly_chart(fig, width="stretch")
 
 
 def page_c2st():
-    st.header("C2ST (classifier two-sample test)")
+    st.header("Classifier test")
     st.caption(
         "Train an MLP to distinguish two OR MORE groups of CLR-transformed "
         "samples — AUC near 0.5 means indistinguishable, near 1.0 means easily "
         "separable (with >2 groups, AUC is the macro one-vs-rest average and "
         "you also get a confusion matrix). Use it either as a real-data "
         "signal-detection probe (can a classifier pick up disease/batch/other "
-        "structure?) or as a real-vs-generated fidelity check on trained models.")
+        "structure?) or, specifically comparing real vs generated, as a "
+        "fidelity check on trained models (C2ST proper).")
     tab_real, tab_models = ((st.container(), None) if MODEL_FREE else
                             st.tabs(["Real data (by group)", "Real vs models"]))
     with tab_real:
@@ -3072,7 +3077,7 @@ def page_c2st():
     if tab_models is not None:
         with tab_models:
             _c2st_models()
-    history.render("c2st", "C2ST run history")
+    history.render("c2st", "Classifier-test run history")
 
 
 # ── Section: MMD² (maximum mean discrepancy) ──────────────────────────────────
@@ -3458,7 +3463,7 @@ PAGES = {
     "Beta diversity": page_beta,
     "Latent (u/z)": page_latent,
     "Batch (z/v)": page_zb,
-    "C2ST": page_c2st,
+    "Classifier test": page_c2st,
     "MMD²": page_mmd,
     "Training curves": page_training,
     "Evaluation plots": page_eval,
