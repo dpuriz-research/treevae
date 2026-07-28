@@ -70,7 +70,7 @@ The Alpha/Beta "Real vs models" tabs and the **Run control** page need `torch`, 
 model package, and the `outputs/*/best_model.pt` checkpoints, and Run control
 launches real training/eval subprocesses on the host. None of that belongs on a free
 cloud tier (no GPU, ~1 GB RAM, ephemeral disk), and the features **hide themselves**
-when torch/checkpoints are absent — so a cloud deploy degrades cleanly to data EDA +
+when torch/checkpoints are absent — so a cloud deploy degrades cleanly to Data +
 trees + curves + (committed) eval plots. Use these features on a workstation/VM with
 the project env and `outputs/` present.
 

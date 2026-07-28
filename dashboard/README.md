@@ -18,7 +18,7 @@ pip install -r dashboard/requirements.txt          # one-time
 ### Public-safe build (for sharing without exposing trained checkpoints)
 
 `./dashboard/run_dashboard_model_free.sh` runs the identical data-exploration
-features (Data EDA, Trees, Alpha/Beta diversity, C2ST on real data) with
+features (Data, Trees, Alpha/Beta diversity, C2ST on real data) with
 every trained-model feature removed: no "Real vs models" tabs, and the
 Latent/Training curves/Evaluation plots/Run control pages don't exist in the
 sidebar at all. It sets `DASHBOARD_MODEL_FREE=1`, which (a) hides those UI
@@ -44,7 +44,7 @@ Every data-source picker has an **Uploaded samples** expander. It works in the
 public/model-free dashboard and the local dashboard. Upload a CSV or JSON sample
 table and the dashboard appends those rows to the active cMD/HMC bundle, normalized
 to proportions and aligned to the active taxa. The uploaded rows then appear across
-the model-free plots: Data EDA, Alpha diversity, Beta diversity, Classifier test,
+the model-free plots: Data, Alpha diversity, Beta diversity, Classifier test,
 and MMD².
 
 CSV format: rows are samples, columns are taxa, with an optional `sample_id` column.
@@ -87,7 +87,7 @@ organisation's authenticated reverse proxy if stronger identity controls are nee
 
 ## How to use each page
 
-**Data EDA** — Start here. Pick a data source (cMD or HMC) at the top; the
+**Data** — Start here. Pick a data source (cMD or HMC) at the top; the
 **Filters** expander (metadata column + value picker, plus a disease one-hot
 multiselect) restricts every plot below it on the page — sample/taxa/batch counts,
 metadata category bars, per-taxon prevalence & mean abundance, and the quantitative

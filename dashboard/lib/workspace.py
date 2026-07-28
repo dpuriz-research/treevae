@@ -354,7 +354,10 @@ def render_view_loader() -> None:
                     "source": context.get("source"),
                     "id": context["cohort_id"],
                 }
-            st.session_state["dashboard_section"] = row.get("page", "Data EDA")
+            page = row.get("page", "Data")
+            # Saved views created before the concise section name are still valid.
+            st.session_state["dashboard_section"] = (
+                "Data" if page == "Data EDA" else page)
             st.rerun()
         if c2.button("Delete", key="workspace_view_delete"):
             delete_view(labels[selected]["id"])

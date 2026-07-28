@@ -189,7 +189,7 @@ HMC_REQUIRED_FILES = ("sample_metadata.tsv", "projects.csv", "taxonomic_table.cs
 
 # Committed compact HMC EDA subsample (assets/hmc_eda/) — lets the public/cloud
 # dashboard (where the 739M raw hmc_data/ is gitignored) still serve the
-# model-free Data-EDA / Alpha / Beta / Sparsity pages for HMC. Built by
+# model-free Data / Alpha / Beta / Sparsity pages for HMC. Built by
 # dashboard/build_hmc_eda_artifact.py; io.get_hmc_dataset falls back to it when
 # the raw table is absent.
 _HMC_EDA_ARTIFACT = ASSETS_DIR / "hmc_eda"

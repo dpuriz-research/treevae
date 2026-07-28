@@ -1,6 +1,6 @@
 """Build a small, committable HMC EDA artifact so the PUBLIC/cloud dashboard
 (where the 739M raw hmc_data/ is gitignored) can still serve the model-free
-Data-EDA / Alpha / Beta / Sparsity pages for HMC.
+Data / Alpha / Beta / Sparsity pages for HMC.
 
 Run locally (where hmc_data/ is present):
     python dashboard/build_hmc_eda_artifact.py

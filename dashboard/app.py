@@ -1032,11 +1032,11 @@ def filter_controls(ds: dict, props: pd.DataFrame, meta: pd.DataFrame, key: str,
 
     Mirrors the filter UI already used on the Beta-diversity page so every plot
     on a page can be restricted to the same subset of samples. ``expanded`` opens
-    the expander by default (used on Data EDA so the filters are obviously there).
+    the expander by default (used on Data so the filters are obviously there).
 
     Filter state is GLOBAL PER DATA SOURCE, not per page/``key`` — every page
     viewing the same source (cMD or HMC) shares one filter, saved-preset list,
-    and upload target, so setting it up once on any page (Data EDA, Alpha,
+    and upload target, so setting it up once on any page (Data, Alpha,
     Beta, C2ST) applies everywhere else automatically instead of needing
     to be re-entered per page. ``key`` no longer affects the filter widgets
     themselves (kept for API compatibility with existing call sites). Only
@@ -1287,9 +1287,9 @@ def quant_columns(ds: dict, meta: pd.DataFrame) -> list[str]:
     return list(dict.fromkeys((ds.get("num_cols") or []) + io.numeric_columns(meta)))
 
 
-# ── Section: Data EDA ─────────────────────────────────────────────────────────
+# ── Section: Data ─────────────────────────────────────────────────────────────
 def page_eda():
-    st.header("Data EDA")
+    st.header("Data")
     source, opts, ds = dataset_controls("eda")
     props, meta = ds["props"], ds["meta"]
 
@@ -3875,7 +3875,7 @@ def _zb_c2st_tab(cfg, runs_lat, batch_ids, fkw, md_all, cat_cols):
 
 
 PAGES = {
-    "Data EDA": page_eda,
+    "Data": page_eda,
     "Trees": page_trees,
     "Alpha diversity": page_alpha,
     "Beta diversity": page_beta,
