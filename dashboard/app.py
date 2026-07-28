@@ -2871,7 +2871,8 @@ def _latent_pca_tab(cfg, runs_lat, batch_ids, fkw, md_all, cat_cols):
                     plot, symbol="source" if by_attr else None,
                     **scat)
             fig.update_traces(marker=dict(size=6, opacity=0.6))
-            col.plotly_chart(fig, width="stretch")
+            with col:
+                show_plot(fig, width="stretch")
 
         # fidelity: real↔gen centroid gap vs within-real spread (per latent)
         if len(u_r) and len(u_g):
@@ -3779,7 +3780,8 @@ def _zb_pca_tab(cfg, runs_lat, batch_ids, fkw, cat_cols):
                     plot, symbol="source" if by_attr else None,
                     **scat)
             fig.update_traces(marker=dict(size=6, opacity=0.6))
-            col.plotly_chart(fig, width="stretch")
+            with col:
+                show_plot(fig, width="stretch")
 
 
 def _zb_c2st_tab(cfg, runs_lat, batch_ids, fkw, md_all, cat_cols):
