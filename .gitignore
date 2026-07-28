@@ -99,4 +99,5 @@ Thumbs.db
 *.fls
 *.fdb_latexmk
 *.synctex.gz
+.dashboard_workspace/
 models_overview.*

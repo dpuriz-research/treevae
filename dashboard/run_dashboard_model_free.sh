@@ -24,6 +24,10 @@ PORT="${PORT:-8501}"
 HOST="${HOST:-localhost}"
 
 export DASHBOARD_MODEL_FREE=1
+# Public/model-free runs are password-gated by default.  Supply users through
+# Streamlit secrets (see dashboard/README.md); set this to 0 only for a trusted
+# local demo.
+export DASHBOARD_REQUIRE_AUTH="${DASHBOARD_REQUIRE_AUTH:-1}"
 
 exec "$PY" -m streamlit run "$HERE/app.py" \
     --server.port "$PORT" \

@@ -18,15 +18,13 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
-from lib import paths
+from lib import workspace
 
-_HIST_DIR = paths.ROOT / ".dashboard_run_history"
 MAX_RUNS = 10                    # keep only the 10 most-recent runs per kind
 
 
 def _file(kind: str) -> Path:
-    _HIST_DIR.mkdir(exist_ok=True)
-    return _HIST_DIR / f"{kind}.jsonl"
+    return workspace.history_dir() / f"{kind}.jsonl"
 
 
 def record(kind: str, entry: dict) -> None:

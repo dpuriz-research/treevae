@@ -28,7 +28,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from lib import (c2st, colors, diversity, filters, history, io, jobs, mmd, models,
-                 runs, trees)
+                 runs, trees, workspace)
 from lib.paths import ROOT
 
 # Streamlit reruns this script in the same Python process. If this file was
@@ -193,12 +193,19 @@ def grouped_x(values, key: str, default: int = 15, max_slider: int = 80):
     return out, _scroll_width(int(pd.unique(out).size))
 
 
+def show_plot(fig, **kwargs):
+    """Render a Plotly figure and expose a per-workspace interactive export."""
+    st.plotly_chart(fig, **kwargs)
+    workspace.plot_save_button(
+        fig, str(st.session_state.get("dashboard_section", "Dashboard")))
+
+
 def show_box(fig, width):
     """Render a 'by group' figure: explicit wide width + horizontal scroll when
     there are many groups (width set), else fill the container."""
     if width:
         fig.update_layout(width=width)
-    st.plotly_chart(fig, width=("stretch" if width is None else "content"))
+    show_plot(fig, width=("stretch" if width is None else "content"))
 
 
 def grouped_box(df: pd.DataFrame, y: str, title: str):
@@ -493,7 +500,14 @@ def _with_uploaded_samples(ds: dict, upload_props: pd.DataFrame,
     base_meta[UPLOAD_LABEL_COL] = "(reference)"
     base_meta[UPLOAD_ID_COL] = ""
 
-    add_meta = upload_meta.copy()
+    # A saved upload may be reopened with a different prevalence/taxa setting.
+    # Keep only taxa shared with the active cohort and renormalise rather than
+    # failing with a KeyError (or quietly drawing rows that no longer sum to 1).
+    add_props = upload_props.reindex(columns=taxa, fill_value=0.0).copy()
+    add_sums = add_props.sum(axis=1)
+    add_props = add_props.loc[add_sums > 0]
+    add_props = add_props.div(add_props.sum(axis=1), axis=0).fillna(0.0)
+    add_meta = upload_meta.reindex(add_props.index).copy()
     add_meta[UPLOAD_SET_COL] = f"upload: {label}"
     add_meta[UPLOAD_LABEL_COL] = label
     batch_col = ds["batch_col"]
@@ -506,7 +520,7 @@ def _with_uploaded_samples(ds: dict, upload_props: pd.DataFrame,
     if disease_col and disease_col not in add_meta.columns:
         add_meta[disease_col] = "unknown"
 
-    props = pd.concat([base_props, upload_props[taxa]], axis=0)
+    props = pd.concat([base_props, add_props], axis=0)
     meta = pd.concat([base_meta, add_meta], axis=0, sort=False).reindex(props.index)
 
     cat_base = [UPLOAD_SET_COL, UPLOAD_LABEL_COL] + list(ds["cat_cols"])
@@ -520,13 +534,28 @@ def _with_uploaded_samples(ds: dict, upload_props: pd.DataFrame,
     return out
 
 
-def sample_upload_controls(source: str, ds: dict) -> dict:
-    """Upload a sample matrix plus optional metadata and append it to ds."""
+def sample_upload_controls(source: str, ds: dict) -> tuple[dict, dict | None]:
+    """Upload a sample matrix or reopen a saved one, then append it to ``ds``."""
     with st.expander("Uploaded samples", expanded=False):
         st.caption(
             "Compare external samples against the active data source. CSV rows "
             "are samples and columns are taxa; JSON may use flat rows or a "
             "`samples` list with `taxa`/`metadata` objects.")
+        saved = workspace.cohort_picker(source, f"{source}_cohort")
+        if saved is not None:
+            upload_props, upload_meta, manifest = saved
+            matched = len(set(upload_props.columns).intersection(ds["taxa"]))
+            if not matched:
+                st.warning("This saved cohort has no taxa in common with the current "
+                           "source settings. Choose its original taxa/prevalence "
+                           "settings or another cohort.")
+                return ds, None
+            st.success(
+                f"Using saved cohort **{manifest['label']}** "
+                f"({manifest['rows']:,} sample(s); {matched:,} matching taxa).")
+            return (_with_uploaded_samples(ds, upload_props, upload_meta,
+                                           manifest["label"]), manifest)
+        st.caption("Save an upload below to reuse it in future sessions and saved views.")
         template_cols = ["sample_id"] + list(ds["taxa"]) + ["group", "notes"]
         st.download_button(
             "Download taxa template CSV",
@@ -544,7 +573,7 @@ def sample_upload_controls(source: str, ds: dict) -> dict:
             help="Attach sample-level metadata by sample_id, or by row order if "
                  "the metadata row count exactly matches the sample table.")
         if sample_upload is None:
-            return ds
+            return ds, None
         default_label = Path(sample_upload.name).stem
         label = _upload_label(
             st.text_input("Upload label", value=default_label,
@@ -557,7 +586,7 @@ def sample_upload_controls(source: str, ds: dict) -> dict:
                 sample_upload, metadata_upload, list(ds["taxa"]), label)
         except Exception as e:  # noqa: BLE001
             st.error(f"Could not load uploaded samples: {e}")
-            return ds
+            return ds, None
         st.success(
             f"Loaded {stats['rows']:,} uploaded sample(s); matched "
             f"{stats['matched_taxa']:,}/{len(ds['taxa']):,} active taxa.")
@@ -569,9 +598,22 @@ def sample_upload_controls(source: str, ds: dict) -> dict:
             st.caption(f"Unmatched numeric columns kept as metadata: {preview}{more}")
         for msg in stats["warnings"]:
             st.warning(msg)
+        saved_manifest = None
+        save_name = st.text_input("Saved cohort name", value=label,
+                                  key=f"{source}_sample_upload_save_name")
+        if st.button("Save uploaded cohort", key=f"{source}_sample_upload_save"):
+            try:
+                saved_manifest = workspace.save_cohort(
+                    source, save_name, upload_props, upload_meta)
+            except Exception as e:  # noqa: BLE001
+                st.error(f"Could not save uploaded cohort: {e}")
+            else:
+                st.success(
+                    f"Saved **{saved_manifest['label']}** to this workspace. "
+                    "Choose it above after the next rerun to reuse it.")
         if not include:
-            return ds
-        return _with_uploaded_samples(ds, upload_props, upload_meta, label)
+            return ds, saved_manifest
+        return _with_uploaded_samples(ds, upload_props, upload_meta, label), saved_manifest
 
 
 # ── shared dataset controls ───────────────────────────────────────────────────
@@ -616,7 +658,8 @@ def dataset_controls(key: str) -> tuple[str, dict, dict]:
         with c3:
             opts["stool_only"] = st.checkbox("Stool only", True, key=f"so_{key}")
     ds = io.get_dataset(source, **opts)
-    ds = sample_upload_controls(source, ds)
+    ds, saved_cohort = sample_upload_controls(source, ds)
+    workspace.set_context(source, opts, saved_cohort)
     return source, opts, ds
 
 
@@ -1294,13 +1337,15 @@ def page_eda():
                         "prevalence": prev.values,
                         "mean_abundance": mean_ab.values})
     cc1, cc2 = st.columns(2)
-    cc1.plotly_chart(px.bar(tax, x="prevalence", y="taxon", orientation="h",
-                            title="Prevalence").update_yaxes(autorange="reversed"),
-                     width="stretch")
-    cc2.plotly_chart(px.bar(tax, x="mean_abundance", y="taxon", orientation="h",
-                            title="Mean relative abundance"
-                            ).update_yaxes(autorange="reversed"),
-                     width="stretch")
+    with cc1:
+        show_plot(px.bar(tax, x="prevalence", y="taxon", orientation="h",
+                         title="Prevalence").update_yaxes(autorange="reversed"),
+                  width="stretch")
+    with cc2:
+        show_plot(px.bar(tax, x="mean_abundance", y="taxon", orientation="h",
+                         title="Mean relative abundance"
+                         ).update_yaxes(autorange="reversed"),
+                  width="stretch")
 
     # alpha diversity is needed for the quantitative-vs-alpha scatter below.
     alpha = diversity.alpha_diversity(props.values)
@@ -1351,7 +1396,7 @@ def page_eda():
                                    title=f"{ncol} distribution", marginal="box")
                 if log_x:
                     fig.update_xaxes(type="log")
-                st.plotly_chart(fig, width="stretch")
+                show_plot(fig, width="stretch")
 
             st.markdown(f"**Relationship: {ncol} vs alpha diversity**")
             ametric = st.selectbox("Diversity metric", ALPHA_METRICS,
@@ -1372,7 +1417,7 @@ def page_eda():
                                  name="OLS fit", line=dict(color="crimson"))
                 if log_x:
                     fig2.update_xaxes(type="log")
-                st.plotly_chart(fig2, width="stretch")
+                show_plot(fig2, width="stretch")
 
 
 # ── cohort grouping/picking (shared by every model-comparison page + Training
@@ -1572,7 +1617,7 @@ def page_alpha():
             else:
                 fig = px.histogram(alpha, x=metric, nbins=40,
                                    title=f"{metric} distribution")
-                st.plotly_chart(fig, width="stretch")
+                show_plot(fig, width="stretch")
 
     if tab_models is not None:
         with tab_models:
@@ -1635,7 +1680,7 @@ def _alpha_models():
                 showlegend=False), row=i, col=1)
         fig.update_layout(title=f"{metric}: real vs generated (separate)",
                           height=240 * len(labels))
-    st.plotly_chart(fig, width="stretch")
+    show_plot(fig, width="stretch")
 
     # summary table: mean ± KS statistic vs real
     from scipy.stats import ks_2samp
@@ -1897,7 +1942,7 @@ def _beta_real(metric: str, ordination: str):
                          title=f"{ordination} ({metric}) — {len(plot)} samples",
                          labels=_ordination_axis_labels(ordination, frac))
         fig.update_traces(marker=dict(size=6, opacity=0.75))
-        st.plotly_chart(fig, width="stretch")
+        show_plot(fig, width="stretch")
     else:
         bvals = meta[batch_col].astype(str).values
         frames = []
@@ -1939,7 +1984,7 @@ def _beta_real(metric: str, ordination: str):
                          title=f"Per-batch {ordination} ({metric})")
         fig.update_traces(marker=dict(size=5, opacity=0.75))
         fig.update_yaxes(matches=None).update_xaxes(matches=None)
-        st.plotly_chart(fig, width="stretch")
+        show_plot(fig, width="stretch")
 
 
 def _beta_models(metric: str, ordination: str):
@@ -2130,7 +2175,7 @@ def _beta_models(metric: str, ordination: str):
         if split:
             fig.update_yaxes(matches="y").update_xaxes(matches="x")
             fig.update_layout(height=300 * (len(gens) + 1))   # one row per source
-        st.plotly_chart(fig, width="stretch")
+        show_plot(fig, width="stretch")
         nr = len(real_p)
         rr = D[:nr, :nr][np.triu_indices(nr, 1)].mean()
         rows, off = [], nr
@@ -2214,7 +2259,7 @@ def _beta_models(metric: str, ordination: str):
                                + (f" (coloured by {colour_by})" if by_attr else ""))
     fig.update_traces(marker=dict(size=5, opacity=0.6))
     fig.update_yaxes(matches=None).update_xaxes(matches=None)
-    st.plotly_chart(fig, width="stretch")
+    show_plot(fig, width="stretch")
     st.dataframe(pd.DataFrame(gaps).set_index("model"), width="stretch")
 
 
@@ -2275,7 +2320,7 @@ def page_trees():
             return
     st.caption(f"{len(taxa)} leaves · "
                f"{sum(1 for n in tree.traverse() if not n.is_leaf())} interior nodes")
-    st.plotly_chart(trees.tree_figure(tree, title), width="stretch")
+    show_plot(trees.tree_figure(tree, title), width="stretch")
 
 
 # ── Section: Training curves ──────────────────────────────────────────────────
@@ -2355,7 +2400,7 @@ def page_training():
     fig = px.line(long, x="epoch", y="value", color="run",
                   line_dash="metric" if len(metrics) > 1 else None,
                   log_y=logy, title="Training history")
-    st.plotly_chart(fig, width="stretch")
+    show_plot(fig, width="stretch")
 
     st.subheader("Final-epoch metrics")
     summary = pd.DataFrame({n: h.iloc[-1] for n, h in histories.items()}).T
@@ -2977,7 +3022,7 @@ def _latent_c2st_tab(cfg, runs_lat, batch_ids, fkw, md_all, cat_cols):
                             error_y="auc_std",
                             title=f"Classifier-test AUC predicting {gcol} from u vs z")
                 fig.add_hline(y=0.5, line_dash="dash", line_color="gray")
-                st.plotly_chart(fig, width="stretch", key="latent_c2st_bar")
+                show_plot(fig, width="stretch", key="latent_c2st_bar")
 
 
 # ── Section: Classifier test (C2ST for real-vs-generated fidelity, or a plain
@@ -3073,7 +3118,7 @@ def _show_c2st_result(res: dict, label_a: str = "real", label_b: str = "generate
             title=f"{term} ROC — {label_a} vs {label_b} "
                   "(0.5 = indistinguishable, 1.0 = fully separable)",
             xaxis_title="False positive rate", yaxis_title="True positive rate")
-        st.plotly_chart(fig, width="stretch", key=f"c2st_roc_{key}")
+        show_plot(fig, width="stretch", key=f"c2st_roc_{key}")
     else:
         classes = res["classes"]
         conf = res["confusion"]
@@ -3083,7 +3128,7 @@ def _show_c2st_result(res: dict, label_a: str = "real", label_b: str = "generate
         fig.update_layout(
             title=f"{term} out-of-fold confusion matrix (row-normalised; raw counts shown)",
             xaxis_title="predicted", yaxis_title="actual")
-        st.plotly_chart(fig, width="stretch", key=f"c2st_conf_{key}")
+        show_plot(fig, width="stretch", key=f"c2st_conf_{key}")
         pc = pd.DataFrame({"group": list(res["per_class_auc"]),
                            "one-vs-rest AUC": list(res["per_class_auc"].values())})
         st.dataframe(pc.set_index("group"), width="stretch",
@@ -3267,7 +3312,7 @@ def _show_c2st_pairwise(res: dict, gcol: str):
     fig = px.imshow(df, text_auto=".2f", color_continuous_scale="Reds",
                     zmin=0.5, zmax=1.0, aspect="auto",
                     title="Pairwise classifier-test AUC (CLR)")
-    st.plotly_chart(fig, width="stretch")
+    show_plot(fig, width="stretch")
     st.dataframe(df.style.format("{:.3f}"), width="stretch")
 
 
@@ -3361,7 +3406,7 @@ def _c2st_models():
             fig = px.bar(df.reset_index(), x="model", y="auc", error_y="auc_std",
                         title="Real-vs-generated C2ST AUC (→0.5 = indistinguishable)")
             fig.add_hline(y=0.5, line_dash="dash", line_color="gray")
-            st.plotly_chart(fig, width="stretch")
+            show_plot(fig, width="stretch")
     else:
         cat_cols = [c for c in (io.CMD_CAT_COLS + io.HMC_CAT_COLS)
                    if c in real_meta.columns]
@@ -3428,7 +3473,7 @@ def _c2st_models():
                         title=f"Group-separation classifier-test AUC by {gcol} "
                               "(real vs each model's generated)")
             fig.add_hline(y=0.5, line_dash="dash", line_color="gray")
-            st.plotly_chart(fig, width="stretch")
+            show_plot(fig, width="stretch")
 
 
 def page_c2st():
@@ -3521,7 +3566,7 @@ def _show_mmd_matrix(res: dict, n_perm: int):
     st.markdown("**MMD² (lower = closer distributions; 0 = identical)**")
     fig = px.imshow(dfm, text_auto=".3f", color_continuous_scale="Blues",
                     aspect="auto", title="Pairwise RBF MMD² (CLR)")
-    st.plotly_chart(fig, width="stretch")
+    show_plot(fig, width="stretch")
     st.dataframe(dfm.style.format("{:.4f}"), width="stretch")
     if n_perm > 0:
         dfp = pd.DataFrame(res["p_value"], index=names, columns=names)
@@ -3529,7 +3574,7 @@ def _show_mmd_matrix(res: dict, n_perm: int):
                     "distribution — small p ⇒ significantly different)")
         figp = px.imshow(dfp, text_auto=".3f", color_continuous_scale="Reds_r",
                          zmin=0, zmax=1, aspect="auto", title="MMD² permutation p-value")
-        st.plotly_chart(figp, width="stretch")
+        show_plot(figp, width="stretch")
 
 
 def _mmd_models():
@@ -3605,7 +3650,7 @@ def _mmd_models():
                      width="stretch")
         fig = px.bar(df.reset_index(), x="model", y="mmd2",
                      title="Real-vs-generated MMD² (lower = closer to real)")
-        st.plotly_chart(fig, width="stretch")
+        show_plot(fig, width="stretch")
 
 
 def page_mmd():
@@ -3824,7 +3869,7 @@ def _zb_c2st_tab(cfg, runs_lat, batch_ids, fkw, md_all, cat_cols):
                             error_y="auc_std",
                             title=f"Classifier-test AUC predicting {gcol} from z vs v")
                 fig.add_hline(y=0.5, line_dash="dash", line_color="gray")
-                st.plotly_chart(fig, width="stretch", key="zb_c2st_bar")
+                show_plot(fig, width="stretch", key="zb_c2st_bar")
 
 
 PAGES = {
@@ -3848,8 +3893,15 @@ MODEL_ONLY_PAGES = ("Latent (u/z)", "Batch (z/v)", "Training curves",
 if MODEL_FREE:
     PAGES = {k: v for k, v in PAGES.items() if k not in MODEL_ONLY_PAGES}
 
+AUTH_REQUIRED = os.environ.get("DASHBOARD_REQUIRE_AUTH",
+                               "1" if MODEL_FREE else "0").strip().lower() in {
+                                   "1", "true", "yes", "on"}
+workspace.require_auth(AUTH_REQUIRED)
+
 st.sidebar.title("cmd_eda")
-choice = st.sidebar.radio("Section", list(PAGES))
+workspace.render_account_controls(AUTH_REQUIRED)
+workspace.render_view_loader()
+choice = st.sidebar.radio("Section", list(PAGES), key="dashboard_section")
 st.sidebar.caption("Public · cMD + HMC" if MODEL_FREE
                    else "Local dashboard · cMD + HMC")
 if not MODEL_FREE:
@@ -3866,3 +3918,4 @@ if not MODEL_FREE:
             st.warning("Restarting Streamlit server...")
             restart_streamlit_server()
 PAGES[choice]()
+workspace.render_view_save(choice)

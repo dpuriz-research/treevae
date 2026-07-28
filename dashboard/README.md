@@ -59,6 +59,32 @@ You can also attach a separate metadata CSV/JSON keyed by `sample_id` (or matchi
 row order). Uploaded rows get `dashboard_sample_set` / `dashboard_upload` metadata
 columns so they can be selected, filtered, coloured, or used as C2ST/MMD groups.
 
+## Saved cohorts, views, and plots
+
+An uploaded cohort can be saved and reopened later from the same **Uploaded
+samples** panel. **Save current view** in the sidebar persists the selected source,
+cohort, filters, and controls; **Saved views** restores it. Every main Plotly chart
+also has a **Save interactive plot** button, which writes an HTML snapshot and its
+Plotly JSON specification.
+
+On the local `main` dashboard this is deliberately unauthenticated and stored under
+`.dashboard_workspace/local/` (or `DASHBOARD_WORKSPACE_DIR` if set). The directory
+is ignored by git. The public deployment requires a login and isolates files below
+`.dashboard_workspace/<username>/`; configure real persistent storage for that
+directory if your host offers it.
+
+For the public branch, configure at least one account in Streamlit's Secrets UI:
+
+```toml
+[dashboard_auth]
+users = { analyst = "use-a-long-random-password" }
+```
+
+`DASHBOARD_AUTH_USERS` may instead contain the equivalent JSON object for hosts
+that provide environment-variable secrets. A public build with no credentials is
+intentionally locked. This is a simple password gate, not enterprise SSO; use your
+organisation's authenticated reverse proxy if stronger identity controls are needed.
+
 ## How to use each page
 
 **Data EDA** — Start here. Pick a data source (cMD or HMC) at the top; the
@@ -131,6 +157,8 @@ filter/colour controls and by the EDA "split multi-label" toggle on the disease 
 - `hmc_data/` — `taxonomic_table.csv.gz`, `sample_metadata.tsv`, `projects.csv`
 - `assets/metaphlan3_tree.nwk` — MetaPhlAn3 species tree (committed; 1.5 MB)
 - `outputs/` — training runs + evaluation plots (gitignored)
+- `.dashboard_workspace/` — local/account-scoped uploaded cohorts, saved views, and
+  Plotly HTML/JSON snapshots (gitignored)
 
 These directories must be present on the machine running the dashboard. They are
 large (HMC ≈ 700 MB) so they are **not** in the repo; copy them alongside the code
