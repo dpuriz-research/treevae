@@ -169,22 +169,24 @@ MODEL_NOTES = {
 }
 
 
-def default_top_batches(n_batches: int, frac: float = 0.10, floor: int = 2,
+def default_top_batches(n_batches: int, source: str | None = None,
+                        frac: float = 0.10, floor: int = 2,
                         all_below: int = 16) -> int:
     """Default number of batches to show.
 
-    Cohorts with ``<= all_below`` batches default to ALL of them: on combined4
-    (4 batches) or a single study (1), the proportional rule below returned 2 —
-    i.e. it hid half the cohort by default, on exactly the cohorts where showing
-    everything is cheap and where a per-batch comparison is the entire point.
-
-    Above that, fall back to the top ``frac`` (10%): all-batches is genuinely
-    expensive on the many-batch cohorts (HMC ~390 → 39, disease_nonnewborn 64 → 7)
-    and all-at-once crashes UMAP there. Raise the slider when you want more.
+    cMD (``source="cmd"``) always defaults to ALL batches — it tops out at a
+    few dozen studies (disease_nonnewborn's 64 is the largest cMD cohort),
+    cheap enough to show everything, and the per-batch comparison is usually
+    the whole point. HMC can run to ~390 batches, where all-at-once is
+    genuinely expensive and crashes UMAP, so it keeps the top ``frac`` (10%)
+    rule. Cohorts with ``<= all_below`` batches default to ALL of them
+    regardless of source (below that, the proportional rule would hide half
+    the cohort — combined4's 4 batches → 2 — on exactly the cohorts where
+    showing everything is cheap). Raise the slider when you want more.
     """
     import math
     n = max(1, int(n_batches))
-    if n <= all_below:
+    if source == "cmd" or n <= all_below:
         return n
     return int(max(floor, min(n, math.ceil(frac * n))))
 
@@ -1741,7 +1743,7 @@ def model_comparison_controls(key: str):
         # a uz_type value that doesn't exist here) wouldn't raise like the
         # slider does, it would just silently filter model_options to empty,
         # which reads as "no models trained" rather than "stale filter".
-        for fkey in ("_f_mtype", "_f_loss", "_f_uz", "_f_smode"):
+        for fkey in ("_f_mtype", "_f_loss", "_f_uz", "_f_smode", "_f_gate"):
             st.session_state.pop(f"{key}{fkey}", None)
 
     # "Recently trained" browsing exists to get you back to a specific run, so
@@ -1810,6 +1812,10 @@ def model_comparison_controls(key: str):
     def _mtype_tag(n: str) -> str:
         return models.nice_name(name2run[n]["model_type"])
 
+    def _gate_tag(n: str) -> str:
+        r = name2run[n]
+        return r.get("zi_mode", "per_sample") if r.get("zero_inflated") else "none"
+
     _filter_specs = [
         ("Filter: model type", sorted({_mtype_tag(n) for n in model_options}),
          f"{key}_f_mtype", _mtype_tag),
@@ -1822,6 +1828,8 @@ def model_comparison_controls(key: str):
         ("Filter: sample_mode",
          sorted({name2run[n].get("sample_mode", "-") for n in model_options}),
          f"{key}_f_smode", lambda n: name2run[n].get("sample_mode", "-")),
+        ("Filter: gating", sorted({_gate_tag(n) for n in model_options}),
+         f"{key}_f_gate", _gate_tag),
     ]
     _active = [(label, opts, fkey, getter)
                for label, opts, fkey, getter in _filter_specs if len(opts) > 1]
@@ -1879,6 +1887,7 @@ def model_comparison_controls(key: str):
         return None
 
     ref = name2run[picked[0]]["path"]   # reference cohort = first picked model
+    ref_source = models.run_source(ref)
     sort_opts = models.batch_sort_options(ref)
 
     c0, c1, c2, c3, c4 = st.columns(5)
@@ -1892,12 +1901,14 @@ def model_comparison_controls(key: str):
         c1.caption(f"Top batches: {top_n_max} (only {top_n_max} in this cohort)")
         top_n = top_n_max
     else:
-        top_n = c1.slider("Top batches", 2, top_n_max, default_top_batches(top_n_max),
+        top_n = c1.slider("Top batches", 2, top_n_max,
+                          default_top_batches(top_n_max, ref_source),
                           key=f"{key}_topn",
-                          help="Cohorts with ≤16 batches default to ALL of them "
-                               "(combined4 → 4). Larger cohorts default to the top "
-                               "10% (HMC ~390 → 39, disease ~64 → 7) because "
-                               "all-at-once is slow there. Raise or lower freely.")
+                          help="cMD always defaults to ALL batches (disease_nonnewborn's "
+                               "64 is the largest cMD cohort — still cheap). HMC defaults "
+                               "to the top 10% above 16 batches (~390 → 39) because "
+                               "all-at-once is slow/crashes UMAP there. Raise or lower "
+                               "freely.")
     min_batch_n = c2.number_input("Min batch n", min_value=0, value=0, step=1,
                                   key=f"{key}_top_batch_min_n",
                                   help="Only choose top batches with at least this "
@@ -2163,10 +2174,10 @@ def _beta_real(metric: str, ordination: str):
         default_n = top_n_max_beta
     else:
         default_n = sc2.slider("Default top N", 1, top_n_max_beta,
-                               default_top_batches(n_batches_avail),
+                               default_top_batches(n_batches_avail, source),
                                key="beta_batch_topn", on_change=_resync_top_n_batches,
-                               help="Cohorts with ≤16 batches default to ALL of them; "
-                                    "larger ones to the top 10% (the picker below caps "
+                               help="cMD defaults to ALL batches; HMC to the top 10% "
+                                    "above 16 batches (the picker below caps "
                                     "the ordination sample either way).")
     ranked = io.rank_batches(meta, batch_col, disease_col, io.BATCH_SORTS[sort_lab])
     if "beta_batches" not in st.session_state:
@@ -4733,12 +4744,15 @@ def _latent_batchfree_tab():
     run_path = run["path"]
     n_batches_raw = int(run.get("n_batches", 8))
     nb = max(2, n_batches_raw)
-    # default = top 10% of batches; a global sample cap below keeps the O(N²) PCoA feasible
+    # cMD defaults to ALL batches; HMC to the top 10% (a global sample cap below
+    # keeps the O(N²) PCoA feasible either way).
     if nb <= 2:
         c1.caption(f"Top batches: {nb} (cohort has {n_batches_raw})")
         top_n = nb
     else:
-        top_n = c1.slider("Top batches", 2, nb, default_top_batches(nb), key=f"bf_topn_{nb}")
+        top_n = c1.slider("Top batches", 2, nb,
+                          default_top_batches(nb, run.get("source")),
+                          key=f"bf_topn_{nb}")
     cap = c2.slider("Cap / batch", 50, 500, 200, step=50, key="bf_cap")
     if st.button("🔄 Rescan checkpoints", key="bf_rescan"):
         models.clear_run_caches(); st.rerun()

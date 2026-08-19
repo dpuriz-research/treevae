@@ -382,6 +382,10 @@ def find_model_runs(_outputs: str = str(OUTPUTS_DIR)) -> list[dict]:
             loss_mode=cfg.get("loss_mode", "-"),
             uz_type=cfg.get("uz_type", "-"),
             sample_mode=cfg.get("sample_mode", "-"),
+            # zero-inflation gate (CLAUDE.md's "Zero-inflation gate" section);
+            # `hurdle_gate` is a legacy alias for the same config key.
+            zero_inflated=bool(cfg.get("zero_inflated", cfg.get("hurdle_gate", False))),
+            zi_mode=cfg.get("zi_mode", "per_sample"),
             cohort_sig=_cohort_signature(cfg),
             mtime=mtime,
             trained_at=datetime.fromtimestamp(mtime).strftime("%Y-%m-%d %H:%M"),
