@@ -122,6 +122,81 @@ def multilabel_onehot(series: pd.Series, sep: str = ";") -> pd.DataFrame:
     return oh.astype(bool)
 
 
+# ── one observation per subject ───────────────────────────────────────────────
+#: metadata column holding the participant id (cMD). Mirrors the training-side
+#: ``subject_col`` default in :func:`dataset.load_and_preprocess`.
+SUBJECT_COL = "subject_id"
+
+
+def subject_column(meta: pd.DataFrame, subject_col: str = SUBJECT_COL) -> str | None:
+    """``subject_col`` if this frame carries usable subject ids, else None.
+
+    HMC ships no per-sample subject id (its loader sets ``subj_n=None``), so every
+    control offering per-subject de-duplication has to degrade gracefully rather
+    than silently doing nothing.
+    """
+    if subject_col not in meta.columns:
+        return None
+    return subject_col if meta[subject_col].notna().any() else None
+
+
+def one_per_subject_mask(meta: pd.DataFrame, subject_col: str = SUBJECT_COL,
+                         batch_col: str | None = None, seed: int = 0) -> np.ndarray:
+    """Boolean keep-mask retaining ONE seeded-random row per subject.
+
+    Repeated (longitudinal) sampling of the same participant makes every
+    "one row = one independent observation" statistic — richness/diversity
+    distributions, C2ST, MMD², batch silhouettes — count some individuals many
+    times over. This draws a single observation per subject instead, the viewing
+    analog of the training-side ``one_per_subject`` config flag
+    (``dataset._one_per_subject``).
+
+    Subjects are keyed by **(batch, subject id)**, not the id alone: cMD ids are
+    study-local, and 22,584 samples carry 14,855 distinct ``subject_id`` values
+    against 15,076 distinct (study, subject) pairs — so keying on the id alone
+    would merge 221 pairs of unrelated participants into one. Missing ids are
+    treated as singletons (kept), never pooled into one "NA subject".
+
+    Returns an all-True mask when there is no usable subject column.
+    """
+    n = len(meta)
+    if n == 0 or subject_column(meta, subject_col) is None:
+        return np.ones(n, dtype=bool)
+    subj = meta[subject_col].astype("string").to_numpy(dtype=object)
+    singleton = np.array([f"__row{i}" for i in range(n)], dtype=object)
+    key = np.where(pd.isna(subj), singleton, subj)
+    if batch_col and batch_col in meta.columns:
+        b = meta[batch_col].astype("string").fillna("NA").to_numpy(dtype=object)
+        key = np.char.add(np.char.add(b.astype(str), "||"), key.astype(str))
+    df = pd.DataFrame({"_key": key, "_pos": np.arange(n)})
+    kept = (df.groupby("_key", sort=False)
+              .sample(n=1, random_state=int(seed))["_pos"].to_numpy())
+    mask = np.zeros(n, dtype=bool)
+    mask[kept] = True
+    return mask
+
+
+def one_per_subject_keep(meta: pd.DataFrame, keep: np.ndarray,
+                         subject_col: str = SUBJECT_COL,
+                         batch_col: str | None = None,
+                         seed: int = 0) -> np.ndarray:
+    """``keep`` ANDed with a one-row-per-subject draw taken WITHIN the kept rows.
+
+    Order matters: de-duplicating over the whole table and only then applying the
+    cohort filters would drop a subject entirely whenever their randomly chosen
+    row failed the filter. Drawing inside the filtered cohort keeps every subject
+    that has at least one qualifying sample — the same distinction the training
+    side exposes as ``dedup_before_cohort_filter`` (default False = this order).
+    """
+    idx = np.flatnonzero(keep)
+    if idx.size == 0:
+        return keep
+    sub = one_per_subject_mask(meta.iloc[idx], subject_col, batch_col, seed)
+    out = np.zeros(len(meta), dtype=bool)
+    out[idx[sub]] = True
+    return out
+
+
 @st.cache_data(show_spinner="Loading cMD metadata…")
 def load_cmd_metadata() -> pd.DataFrame:
     md = pd.read_parquet(CMD_DIR / "sample_metadata.parquet")

@@ -365,13 +365,28 @@ def render_view_loader() -> None:
 
 
 def render_view_save(page: str) -> None:
-    """Persist the current widget configuration as an account/local-disk view."""
+    """Persist the current widget configuration as an account/local-disk view.
+
+    Renders on EVERY page. It used to return early when no dataset context was
+    registered, and since ``set_context`` is only called from the Data page's
+    ``dataset_controls``, the control silently vanished everywhere else -- you
+    could save plots off the Latent page but not the view itself, with no
+    indication why. The dataset context is genuinely optional: a view is a
+    snapshot of widget state, which is worth saving on a model page too. When a
+    context IS present it is stored alongside so the cohort can be re-selected
+    on restore; when it is not, we say so rather than disappearing.
+    """
     context = st.session_state.get(_CONTEXT_KEY)
-    if not context:
-        return
     with st.sidebar.expander("Save current view", expanded=False):
         name = st.text_input("View name", value=page, key="workspace_view_name")
-        st.caption("Saves the active cMD/HMC options, filters, controls, and saved cohort selection.")
+        if context:
+            label = context.get("cohort_label") or context.get("source") or "active dataset"
+            st.caption(f"Saves this page's controls and filters, plus the "
+                       f"dataset context (**{label}**) so it can be reopened.")
+        else:
+            st.caption("Saves this page's controls and filters. No dataset context "
+                       "is registered — visit **Data** first if you also want the "
+                       "cohort selection restored with this view.")
         if st.button("Save view", key="workspace_view_save"):
             row = save_view(name, page)
             st.success(f"Saved {row['name']} to this workspace.")

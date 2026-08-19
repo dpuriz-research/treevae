@@ -41,23 +41,24 @@ instead of blocking the page.
 ## Uploaded sample comparison
 
 Every data-source picker has an **Uploaded samples** expander. It works in the
-public/model-free dashboard and the local dashboard. Upload a CSV or JSON sample
-table and the dashboard appends those rows to the active cMD/HMC bundle, normalized
-to proportions and aligned to the active taxa. The uploaded rows then appear across
-the model-free plots: Data, Alpha diversity, Beta diversity, Classifier test,
-and MMD².
+public/model-free dashboard and the local dashboard. Upload a CSV, Parquet, or
+JSON sample table and the dashboard appends those rows to the active cMD/HMC
+bundle, normalized to proportions and aligned to the active taxa. The uploaded
+rows then appear across the model-free plots: Data, Alpha diversity, Beta
+diversity, Classifier test, and Distribution comparison.
 
-CSV format: rows are samples, columns are taxa, with an optional `sample_id` column.
-Extra non-taxon columns are kept as metadata. The expander includes a template CSV
-for the exact active taxa.
+CSV/Parquet format: rows are samples, columns are taxa (column-wise), with an
+optional `sample_id` column. Extra non-taxon columns are kept as metadata. The
+expander includes a template CSV for the exact active taxa.
 
 JSON format: either a list of row objects or an object with `samples`. Abundances
 can be flat columns or nested under `taxa`, `abundances`, `props`, or `counts`;
 metadata can be nested under `metadata`/`meta`.
 
-You can also attach a separate metadata CSV/JSON keyed by `sample_id` (or matching
-row order). Uploaded rows get `dashboard_sample_set` / `dashboard_upload` metadata
-columns so they can be selected, filtered, coloured, or used as C2ST/MMD groups.
+You can also attach a separate metadata CSV/Parquet/JSON keyed by `sample_id`
+(or matching row order). Uploaded rows get `dashboard_sample_set` /
+`dashboard_upload` metadata columns so they can be selected, filtered,
+coloured, or used as Classifier-test/Distribution-comparison groups.
 
 ## Saved cohorts, views, and plots
 
@@ -95,6 +96,15 @@ variables section (age, BMI, sequencing depth, …: summary stats, distribution,
 split-by-category, scatter vs alpha diversity). Leave the filter on "(none)" to see
 the full cohort.
 
+Every Filters expander (here and on the "Real vs models" tabs) also offers **One
+observation per subject** — drop repeated samples of the same participant at
+random, keeping one per (batch, `subject_id`), with its own seed. Longitudinal
+studies otherwise let a handful of individuals dominate any per-sample statistic
+(diversity distributions, C2ST, MMD², silhouettes). The draw happens *after* the
+other filters, so a subject is only lost when none of their samples pass; on the
+model tabs the per-batch generated count follows the deduplicated real count.
+cMD only — HMC ships no per-sample subject id, and the control says so there.
+
 **Trees** — Pick a data source to render its tree (MetaPhlAn3 species tree pruned to
 prevalent cMD stool taxa, or the HMC genus taxonomy tree) as an interactive Plotly
 cladogram. No filters; this is structural, not sample-level.
@@ -115,6 +125,19 @@ picker as Alpha diversity (with training timestamps), ordinates pooled real +
 generated samples per model side by side with the within-real ↔ real–gen distance
 gap. Both tabs cap sample count for the O(N²) distance computation — raise the cap
 slider for a more complete (slower) picture.
+
+**Distribution comparison** — Two tabs. *Compare groups*: pick a data source,
+filters, and a grouping column (metadata, disease, batch, or an uploaded
+cohort's own label) once, then pick ≥2 groups; every sub-tab reuses that same
+selection — **MMD²** (pairwise kernel two-sample distance across all picked
+groups at once, with an optional permutation p-value), **RDR** (relative
+density ratio / Hellinger² between exactly two of the picked groups — pick
+the pair if you selected more than two; needs torch), **Alpha diversity**
+(pairwise KS test on a chosen metric), and **Beta diversity** (within- vs.
+between-group distance for a chosen metric, sample-capped like the Beta
+diversity page). *Real vs models*: the same MMD²/RDR real-vs-generated
+fidelity ranking the page used to offer, unchanged, hidden entirely in
+model-free mode.
 
 **Training curves** — Discovers every `training_history.csv` under `outputs/`. The
 run picker shows each run's training timestamp; pick ≥2 to overlay any shared metric

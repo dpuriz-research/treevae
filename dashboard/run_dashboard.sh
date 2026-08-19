@@ -10,6 +10,7 @@ PORT="${PORT:-8501}"
 
 export DASHBOARD_MODEL_FREE=0
 export DASHBOARD_CMD_ONLY=0
+export DASHBOARD_REQUIRE_AUTH=0
 
 exec "$PY" -m streamlit run "$HERE/app.py" \
     --server.port "$PORT" \

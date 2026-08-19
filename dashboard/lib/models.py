@@ -22,13 +22,71 @@ from .paths import OUTPUTS_DIR, ROOT
 NICE = {"tree": "Tree VAE", "flat": "Tree-free", "mbgan": "MB-GAN",
         "dm_tree": "DirTree-MN", "dm_flat": "Dir-MN",
         "flat_pln": "FlatPLN", "tree_ln": "TreeLN",
-        "taxapln": "TaxaPLN", "taxapln_zi": "TaxaPLN (ZI)",
-        "taxapln_adv": "TaxaPLN (Adv)"}
+        "ltn_mn": "LTN-MN", "ltn_paper": "PaperLTN",
+        # "paper mix" row — direct psi-space latent, linear mean, explicit
+        # covariance, variational. ln_paper/dm_paper are the same classes on
+        # stick-breaking (tree-free) masks.
+        "ln_paper": "PaperLN", "dtm_paper": "PaperDTM", "dm_paper": "PaperDM",
+        # conjugate / blocked-Gibbs row — no network anywhere.
+        "ltn_pg": "LTN-Gibbs", "ln_pg": "LN-Gibbs",
+        "dtm_gibbs": "DTM-Gibbs", "dm_gibbs": "DM-Gibbs"}
 COLOR = {"tree": "#2ca02c", "flat": "#d62728", "mbgan": "#9467bd",
          "dm_tree": "#1f77b4", "dm_flat": "#ff7f0e",
          "flat_pln": "#7f7f7f", "tree_ln": "#17becf",
-         "taxapln": "#8c564b", "taxapln_zi": "#e377c2", "taxapln_adv": "#bcbd22"}
+         "ltn_mn": "#bcbd22", "ltn_paper": "#111827",
+         "ln_paper": "#4b5563", "dtm_paper": "#0e7490", "dm_paper": "#b45309",
+         "ltn_pg": "#7c3aed", "ln_pg": "#a78bfa",
+         "dtm_gibbs": "#0891b2", "dm_gibbs": "#ea580c"}
 REAL_COLOR = "#3b75af"
+
+#: Model families deliberately kept OUT of the dashboard comparison set. TaxaPLN
+#: (PLN-Tree) is architecturally independent of everything else here -- taxonomic
+#: RANK levels rather than the binary tree-ratio decomposition, its own GRU ladder
+#: posterior, and no `uz_type`/`sample_wait`/`encode()` -- so it never shared an
+#: axis with the inference x likelihood zoo and is not part of the comparison.
+#: Filtered at DISCOVERY (find_model_runs) so it cannot reappear on any page.
+#: The source (treevae/plntree.py) and its configs are left in place; nothing was
+#: deleted, and removing this tuple restores it.
+EXCLUDED_MODEL_TYPES = ("taxapln", "taxapln_zi")
+
+
+def _fresh_treevae_loader():
+    """Return the local treevae.loader module, reloaded for long-lived dashboards.
+
+    Streamlit reruns this app in a persistent Python process. When a new model type
+    is added while the dashboard is open, ``treevae.loader.build_model`` can stay
+    stuck on the old in-memory dispatcher and reject fresh checkpoints, even though
+    the source on disk supports them. Refresh the model implementation modules
+    first too, because ``reload(treevae.loader)`` otherwise reuses already-loaded
+    dependencies such as ``treevae.model``.
+    """
+    import importlib
+
+    modules = (
+        # top-level dependency of treevae.model (make_uz etc.) -- must be
+        # reloaded FIRST, since `from components import make_uz` in an
+        # already-reloaded treevae.model would otherwise just re-fetch
+        # whatever's still cached in sys.modules['components'].
+        "components",
+        "treevae.model",
+        "treevae.dm",
+        "treevae.plntree",
+        "treevae.flatpln",
+        "treevae.treeln",
+        "treevae.ltnmn",
+        "treevae.ltnpaper",
+        "treevae.ltn_pg",
+        "treevae.dm_gibbs",
+        "treevae.gibbs_common",
+        "treevae.dm_paper",
+        "treevae.dtmm",
+        "treevae.loader",
+    )
+    reloaded = {}
+    for name in modules:
+        module = importlib.import_module(name)
+        reloaded[name] = importlib.reload(module)
+    return reloaded["treevae.loader"]
 
 
 def torch_available() -> bool:
@@ -43,6 +101,19 @@ def torch_available() -> bool:
 
 def nice_name(model_type: str) -> str:
     return NICE.get(model_type, model_type)
+
+
+def dedup_tag(run: dict) -> str:
+    """'1 obs/subj' if this run was trained one_per_subject, else ''.
+
+    Dedup twins deliberately share the SAME cohort bucket as their
+    full-cohort counterpart (one_per_subject is excluded from
+    _COHORT_SIG_KEYS -- see its docstring), so they sit side by side in every
+    picker with nothing else to distinguish them at a glance. Fidelity can
+    differ substantially between the two, so silently mixing them into one
+    comparison is an easy, consequential mistake.
+    """
+    return "1 obs/subj" if run.get("one_per_subject") else ""
 
 
 # ── discovery ──────────────────────────────────────────────────────────────────
@@ -75,6 +146,7 @@ _COHORT_SIG_KEYS = (
     "batch_presence_filters", "batch_presence_combine",
     "batch_presence_min_n", "batch_presence_min_n_scope", "batch_presence_order",
     "row_filter_col", "row_filter_vals", "row_filter_diseases",
+    "one_per_subject", "subject_col", "dedup_seed", "dedup_before_cohort_filter",
 )
 
 
@@ -94,6 +166,10 @@ _COHORT_SIG_DEFAULTS = {
     "batch_presence_min_n": 0,
     "batch_presence_min_n_scope": "all",
     "batch_presence_order": "after_prevalence",
+    "one_per_subject": False,
+    "subject_col": "subject_id",
+    "dedup_seed": 0,
+    "dedup_before_cohort_filter": False,
 }
 
 
@@ -186,6 +262,11 @@ def cohort_note(run: dict) -> str:
     if rf_col:
         vals = run.get("row_filter_vals") or []
         parts.append(f"Rows also keep {rf_col} = {_join_vals(vals)}.")
+    if run.get("one_per_subject"):
+        when = ("before cohort/prevalence filters"
+                if run.get("dedup_before_cohort_filter") else
+                "after cohort filters and before prevalence")
+        parts.append(f"Uses one seeded random observation per subject_id ({when}).")
     inc = run.get("include_studies")
     if inc:
         parts.append(f"Restricted to {len(inc)} named studies: {', '.join(inc)}.")
@@ -239,7 +320,9 @@ def cohort_tag(run: dict) -> str:
     if order:
         tags.append(_ORDER_SHORT.get(order, order))
     if run.get("row_filter_col"):
-        tags.append("noninfant rows only")
+        tags.append("nonnewborn rows only")
+    if run.get("one_per_subject"):
+        tags.append("one obs/subject")
     inc = run.get("include_studies")
     if inc:
         tags.append(f"{len(inc)} studies only")
@@ -280,6 +363,8 @@ def find_model_runs(_outputs: str = str(OUTPUTS_DIR)) -> list[dict]:
         except Exception:
             continue
         cfg = ck.get("config", {})
+        if ck.get("model_type") in EXCLUDED_MODEL_TYPES:
+            continue
         mtime = ckpt.stat().st_mtime
         out.append(dict(
             name=str(ckpt.parent.relative_to(root)),
@@ -288,8 +373,15 @@ def find_model_runs(_outputs: str = str(OUTPUTS_DIR)) -> list[dict]:
             K=int(ck.get("K", -1)),
             n_batches=int(ck.get("n_batches", -1)),
             source=cfg.get("loader", "cmd"),
+            # batch_col IS the modelled covariate s_n. label_col is a PHENOTYPE
+            # carried for evaluation/colouring only -- no model conditions on it.
             label_col=cfg.get("label_col", "disease"),
             batch_col=cfg.get("batch_col", "study_name"),
+            unconditional=bool(cfg.get("unconditional_sn", False))
+                          or int(ck.get("n_levels", ck.get("n_batches", 2)) or 2) <= 1,
+            loss_mode=cfg.get("loss_mode", "-"),
+            uz_type=cfg.get("uz_type", "-"),
+            sample_mode=cfg.get("sample_mode", "-"),
             cohort_sig=_cohort_signature(cfg),
             mtime=mtime,
             trained_at=datetime.fromtimestamp(mtime).strftime("%Y-%m-%d %H:%M"),
@@ -308,6 +400,19 @@ def find_model_runs(_outputs: str = str(OUTPUTS_DIR)) -> list[dict]:
             row_filter_col=cfg.get("row_filter_col"),
             row_filter_vals=cfg.get("row_filter_vals") or [],
             row_filter_diseases=cfg.get("row_filter_diseases") or [],
+            one_per_subject=cfg.get("one_per_subject", False),
+            subject_col=cfg.get("subject_col", "subject_id"),
+            dedup_seed=cfg.get("dedup_seed", 0),
+            dedup_before_cohort_filter=cfg.get("dedup_before_cohort_filter", False),
+            # pre-rewrite dual-covariate zoo (decoder_type x batch_mode grid,
+            # archive/batch_second_step/ per CLAUDE.md) -- current gen_configs.py
+            # NEVER sets either key, so their presence is a cheap, reliable
+            # marker. These checkpoints load fine as pickles but current
+            # loader.build_model can't reconstruct them (different state_dict
+            # shapes entirely -- confirmed via the "checkpoint mismatch beyond
+            # pz_scale" skips), so every model in an all-legacy cohort would
+            # fail one at a time if not filtered out up front.
+            legacy_incompatible=("decoder_type" in cfg or "batch_mode" in cfg),
         ))
     out.sort(key=lambda r: r["mtime"], reverse=True)
     return out
@@ -384,16 +489,16 @@ def run_K(ref_run: str) -> int | None:
 @st.cache_resource(show_spinner="Building data + tree bundle from checkpoint…")
 def _bundle(ref_run: str):
     import torch
-    from treevae import load_bundle
+    loader = _fresh_treevae_loader()
     ck = torch.load(f"{ref_run}/best_model.pt", map_location="cpu", weights_only=False)
-    bundle = load_bundle(ck["config"], ROOT)
+    bundle = loader.load_bundle(ck["config"], ROOT)
     return ck, bundle
 
 
 @st.cache_resource(show_spinner="Loading model checkpoint…")
 def _model(run: str, ref_run: str):
     import torch
-    from treevae import build_model
+    loader = _fresh_treevae_loader()
     ck = torch.load(f"{run}/best_model.pt", map_location="cpu", weights_only=False)
     _, bundle = _bundle(ref_run)
     # K alone doesn't guarantee compatibility — two different cohorts can
@@ -413,7 +518,7 @@ def _model(run: str, ref_run: str):
             "refresh the cached run list, then reselect. If it persists after "
             "rescanning, they're genuinely different cohorts and can't be "
             "compared together.")
-    model = build_model(ck, bundle, torch.device("cpu"))
+    model = loader.build_model(ck, bundle, torch.device("cpu"))
     return model, ck.get("model_type", "tree")
 
 
@@ -483,7 +588,8 @@ def _cohort_mask(bundle, filter_col: str = "(none)",
                  filter_vals: tuple = (), filter_dis: tuple = (),
                  richness_range: tuple | None = None,
                  batch_filters: tuple = (), batch_filters_combine: str = "AND",
-                 batch_min_n: int = 0) -> np.ndarray:
+                 batch_min_n: int = 0, one_per_subject: bool = False,
+                 dedup_seed: int = 0) -> np.ndarray:
     """Boolean keep-mask over the cohort from a (column, values, diseases) spec.
 
     Same semantics as the dashboard's ``filter_controls``: an AND of the metadata
@@ -495,6 +601,11 @@ def _cohort_mask(bundle, filter_col: str = "(none)",
     batch must have >=1 sample matching EVERY filter's values; "OR" = ANY one
     filter is enough; disease columns matched via one-hot) — mirroring
     :func:`app.batch_level_mask` for the model-overlay tabs.
+
+    ``one_per_subject`` thins the survivors to one seeded-random observation per
+    (batch, subject) — applied LAST, within the filtered cohort. Because every
+    generation path sizes its per-batch draw off this same mask, the generated
+    sample follows the deduplicated real counts automatically.
     """
     md = bundle["metadata"]
     keep = np.ones(len(md), dtype=bool)
@@ -533,6 +644,12 @@ def _cohort_mask(bundle, filter_col: str = "(none)",
         combined = (np.any(per_filter, axis=0) if batch_filters_combine == "OR"
                    else np.all(per_filter, axis=0))
         keep &= combined
+
+    if one_per_subject:
+        from . import io
+        keep = io.one_per_subject_keep(
+            md, keep, batch_col=("batch_idx" if "batch_idx" in md.columns else None),
+            seed=dedup_seed)
     return keep
 
 
@@ -544,7 +661,8 @@ def real_pooled(ref_run: str, batch_ids: tuple[int, ...], cap: int,
                 richness_range: tuple | None = None,
                 batch_filters: tuple = (),
                 batch_filters_combine: str = "AND",
-                batch_min_n: int = 0
+                batch_min_n: int = 0, one_per_subject: bool = False,
+                dedup_seed: int = 0
                 ) -> tuple[np.ndarray, np.ndarray, list[str]]:
     """Real counts pooled over `batch_ids` (cap per batch) + per-sample batch label.
 
@@ -556,7 +674,8 @@ def real_pooled(ref_run: str, batch_ids: tuple[int, ...], cap: int,
     counts = bundle["dataset"].counts.numpy()
     b = bundle["b_n"].numpy()
     mask = _cohort_mask(bundle, filter_col, filter_vals, filter_dis,
-                        richness_range, batch_filters, batch_filters_combine, batch_min_n)
+                        richness_range, batch_filters, batch_filters_combine,
+                        batch_min_n, one_per_subject, dedup_seed)
     md = bundle["metadata"]
     idx2lab = (md.groupby("batch_idx")["batch_label"].first().to_dict()
                if "batch_label" in md.columns else {})
@@ -579,7 +698,8 @@ def real_meta_pooled(ref_run: str, batch_ids: tuple[int, ...], cap: int,
                      richness_range: tuple | None = None,
                      batch_filters: tuple = (),
                      batch_filters_combine: str = "AND",
-                     batch_min_n: int = 0):
+                     batch_min_n: int = 0, one_per_subject: bool = False,
+                     dedup_seed: int = 0):
     """Per-sample metadata of the real samples :func:`real_pooled` returns, same order.
 
     Reproduces real_pooled's exact (seeded) per-batch row selection, so the returned
@@ -589,7 +709,8 @@ def real_meta_pooled(ref_run: str, batch_ids: tuple[int, ...], cap: int,
     _, bundle = _bundle(ref_run)
     b = bundle["b_n"].numpy()
     mask = _cohort_mask(bundle, filter_col, filter_vals, filter_dis,
-                        richness_range, batch_filters, batch_filters_combine, batch_min_n)
+                        richness_range, batch_filters, batch_filters_combine,
+                        batch_min_n, one_per_subject, dedup_seed)
     md = bundle["metadata"].reset_index(drop=True)
     rng = np.random.default_rng(seed)
     sel = []
@@ -609,7 +730,8 @@ def gen_pooled(run: str, ref_run: str, batch_ids: tuple[int, ...], cap: int,
                richness_range: tuple | None = None,
                batch_filters: tuple = (),
                batch_filters_combine: str = "AND",
-               batch_min_n: int = 0) -> np.ndarray:
+               batch_min_n: int = 0, one_per_subject: bool = False,
+               dedup_seed: int = 0) -> np.ndarray:
     """Generated counts pooled over `batch_ids`, matched to real per-batch counts.
 
     `apply_gate=False` skips the per-taxon hurdle gate (every model accepts the
@@ -622,10 +744,10 @@ def gen_pooled(run: str, ref_run: str, batch_ids: tuple[int, ...], cap: int,
     model, _ = _model(run, ref_run)
     _, bundle = _bundle(ref_run)
     counts_all, b_all = bundle["dataset"].counts, bundle["b_n"]
-    s_all = bundle["dataset"].s_n
     b = b_all.numpy()
     mask = _cohort_mask(bundle, filter_col, filter_vals, filter_dis,
-                        richness_range, batch_filters, batch_filters_combine, batch_min_n)
+                        richness_range, batch_filters, batch_filters_combine,
+                        batch_min_n, one_per_subject, dedup_seed)
     blocks = []
     with torch.no_grad():
         for bid in batch_ids:
@@ -633,8 +755,7 @@ def gen_pooled(run: str, ref_run: str, batch_ids: tuple[int, ...], cap: int,
             if n == 0:
                 continue
             _, gc = model.generate(int(bid), n, mode="vamp",
-                                   vamp_counts=counts_all, vamp_b=b_all,
-                                   vamp_s=s_all,
+                                   vamp_counts=counts_all, vamp_s=b_all,
                                    return_counts=True, apply_gate=apply_gate)
             blocks.append(gc.cpu().numpy())
     return np.concatenate(blocks) if blocks else np.zeros((0, bundle["K"]))
@@ -647,7 +768,8 @@ def gen_batch_labels(ref_run: str, batch_ids: tuple[int, ...], cap: int,
                      richness_range: tuple | None = None,
                      batch_filters: tuple = (),
                      batch_filters_combine: str = "AND",
-                     batch_min_n: int = 0) -> np.ndarray:
+                     batch_min_n: int = 0, one_per_subject: bool = False,
+                     dedup_seed: int = 0) -> np.ndarray:
     """Per-sample batch label of the samples :func:`gen_pooled` returns, same order.
 
     Generation is batch-conditional, so each generated sample carries the learned
@@ -658,7 +780,8 @@ def gen_batch_labels(ref_run: str, batch_ids: tuple[int, ...], cap: int,
     _, bundle = _bundle(ref_run)
     b = bundle["b_n"].numpy()
     mask = _cohort_mask(bundle, filter_col, filter_vals, filter_dis,
-                        richness_range, batch_filters, batch_filters_combine, batch_min_n)
+                        richness_range, batch_filters, batch_filters_combine,
+                        batch_min_n, one_per_subject, dedup_seed)
     md = bundle["metadata"]
     idx2lab = (md.groupby("batch_idx")["batch_label"].first().to_dict()
                if "batch_label" in md.columns else {})
@@ -678,27 +801,54 @@ def counts_to_props(counts: np.ndarray) -> np.ndarray:
 
 
 # ── estimated u / z latents (real vs generated) ────────────────────────────────
-# dm_tree/dm_flat (TreeDMVAE/FlatDMVAE) subclass TreeRatioVAE/FlatVAE and only
-# override the decoder head — encode_u/_apply_uz are inherited unchanged, so
-# they have the exact same u/z latent pair. MB-GAN has no encoder at all.
-LATENT_MODELS = ("tree", "flat", "dm_tree", "dm_flat")
+# dm_tree/dm_flat (TreeDMVAE/FlatDMVAE) and tree_ln/ltn_mn (TreeLN/LTNMultinomial)
+# all subclass TreeRatioVAE/FlatVAE and only override the likelihood head —
+# encode_u/_apply_uz are inherited unchanged, so they have the exact same u/z
+# latents. ltn_paper (PaperLTN) is its own nn.Module but defines encode_u/
+# _apply_uz itself, matching the additive psi = mu0 + cov_effect(s) + eps
+# decomposition it already trains with. MB-GAN has no encoder-side latent.
+# The paper-mix row shares PaperLTN's encoder + eps/batch-effect decomposition, so
+# it exposes the same u/z latent. The GIBBS row deliberately does NOT: those models
+# have no encoder at all -- psi is drawn per sample from its conditional, so there
+# is no amortized u to estimate and no u->z residual to scale. They are excluded
+# here rather than made to fake one, and the Latent page says so.
+LATENT_MODELS = ("tree", "flat", "dm_tree", "dm_flat", "tree_ln", "ltn_mn",
+                 "ltn_paper", "ln_paper", "dtm_paper", "dm_paper")
+
+#: no encoder -> no u/z latent, but they DO generate and DO have a batch-free
+#: view (draw at the pooled mean / pooled Beta), so they belong on every
+#: generation page and on the Latent page's Batch-free tab.
+GIBBS_MODELS = ("ltn_pg", "ln_pg", "dtm_gibbs", "dm_gibbs")
 
 
 def latent_supported(model_type: str) -> bool:
-    """True for model families with a u/z latent (Tree/Flat VAE + their DM
-    variants); MB-GAN has no encoder-side latent to estimate."""
+    """True for model families with a u/z latent (Tree/Flat VAE + their DM/LN/
+    LTN-MN variants, plus PaperLTN's own eps/batch-effect decomposition);
+    MB-GAN has no encoder-side latent to estimate."""
     return model_type in LATENT_MODELS
+
+
+# Models that do NOT implement generate() — they don't belong on the generation-
+# comparison pages (Alpha/Beta/MMD²/C2ST/RDR). DTMM is a clustering model; use the
+# Batch-free space page (co-clustering, signature taxa, batch-free reconstruction).
+NON_GENERATOR_MODELS = ("dtmm",)
+
+
+def generation_supported(model_type: str) -> bool:
+    """False for models with no batch-conditional generate() (e.g. DTMM)."""
+    return model_type not in NON_GENERATOR_MODELS
 
 
 def _selected_rows(bundle, batch_ids, cap, seed, filter_col, filter_vals, filter_dis,
                    richness_range, batch_filters, batch_filters_combine,
-                   batch_min_n):
+                   batch_min_n, one_per_subject=False, dedup_seed=0):
     """Concatenated cohort row indices: up to ``cap`` rows per batch (seeded),
     after the metadata filter — mirrors ``real_pooled``'s selection so the real and
     generated latents align row-for-row with the rest of the dashboard."""
     b = bundle["b_n"].numpy()
     mask = _cohort_mask(bundle, filter_col, filter_vals, filter_dis,
-                        richness_range, batch_filters, batch_filters_combine, batch_min_n)
+                        richness_range, batch_filters, batch_filters_combine,
+                        batch_min_n, one_per_subject, dedup_seed)
     rng = np.random.default_rng(seed)
     sel = []
     for bid in batch_ids:
@@ -709,21 +859,36 @@ def _selected_rows(bundle, batch_ids, cap, seed, filter_col, filter_vals, filter
     return np.concatenate(sel) if sel else np.array([], dtype=int)
 
 
-def _encode_uz(model, counts_np, b_np, s_np):
-    """Estimated (u, z) for a batch of counts under covariates (b, s).
+def _encode_uz(model, counts_np, s_np, eps_scale: float = 1.0):
+    """Estimated (u, z) for a batch of counts under the covariate s (= the study).
 
-    u = posterior-mean encoder latent (sample-unaware state); z = u + uz(u, s) the
-    target(disease)-aware latent (= u when the model has no label module). Running
-    the *same* encoder on real and on generated counts is what makes both
-    'estimated' and directly comparable.
+    u = posterior-mean encoder latent, BATCH-CORRECTED by construction (the
+    decoder never sees the covariate, so everything batch-specific has to travel
+    through the residual); z = u + uz(u, s) is the batch-SPECIFIC latent (= u for
+    an unconditional model).  Running the *same* encoder on real and on generated
+    counts is what makes both 'estimated' and directly comparable.
+
+    ``eps_scale`` (lambda) rescales the u->z residual at INFERENCE:
+
+        eps = uz(u, s)          the learned batch effect
+        z   = u + eps_scale*eps
+
+    so 0 reproduces the batch-free latent EXACTLY (z == u, the same thing
+    ``cov_free=True`` gives on the decode side), 1 is the trained model
+    untouched, and >1 exaggerates the batch effect.  This is a VIEW knob, not a
+    retrain: it cannot stand in for the training-time ``kl_z_weight``, which is
+    baked into the weights.  The two answer different questions -- "how much does
+    the batch effect this model learned move the latent?" versus "what would the
+    model have learned under a different penalty?".
     """
     import torch
     with torch.no_grad():
         c = torch.as_tensor(np.asarray(counts_np), dtype=torch.float32)
-        b = torch.as_tensor(np.asarray(b_np),      dtype=torch.long)
         s = torch.as_tensor(np.asarray(s_np),      dtype=torch.long)
-        u = model.encode_u(c, b, s)
+        u = model.encode_u(c, s)
         z = model._apply_uz(u, s)
+        if eps_scale != 1.0:
+            z = u + float(eps_scale) * (z - u)
     return u.cpu().numpy(), z.cpu().numpy()
 
 
@@ -734,26 +899,32 @@ def latent_real(run: str, ref_run: str, batch_ids: tuple[int, ...], cap: int,
                 richness_range: tuple | None = None,
                 batch_filters: tuple = (),
                 batch_filters_combine: str = "AND",
-                batch_min_n: int = 0):
+                batch_min_n: int = 0, one_per_subject: bool = False,
+                dedup_seed: int = 0,
+                eps_scale: float = 1.0):
     """Estimated (u, z) latents of real samples + their aligned metadata.
 
     Returns (u, z, meta_df); meta_df rows align with u/z so the page can colour by
     batch / disease / any metadata column.
+
+    ``eps_scale`` scales the u->z residual at inference — see :func:`_encode_uz`.
+    It is a cache key, so moving the slider re-encodes rather than serving a
+    stale cloud.
     """
     model, mt = _model(run, ref_run)
     if not latent_supported(mt):
-        raise ValueError(f"model_type {mt!r} has no u/z latent (MB-GAN only)")
+        raise ValueError(f"model_type {mt!r} has no u/z latent")
     _, bundle = _bundle(ref_run)
     rows = _selected_rows(bundle, batch_ids, cap, seed, filter_col, filter_vals,
                           filter_dis, richness_range, batch_filters,
-                          batch_filters_combine, batch_min_n)
+                          batch_filters_combine, batch_min_n,
+                          one_per_subject, dedup_seed)
     if len(rows) == 0:
         L = int(model.latent_dim)
         return np.zeros((0, L)), np.zeros((0, L)), bundle["metadata"].iloc[[]].copy()
     counts = bundle["dataset"].counts.numpy()[rows]
     b = bundle["b_n"].numpy()[rows]
-    s = bundle["dataset"].s_n.numpy()[rows]
-    u, z = _encode_uz(model, counts, b, s)
+    u, z = _encode_uz(model, counts, b, eps_scale)
     md = bundle["metadata"].reset_index(drop=True).iloc[rows].reset_index(drop=True)
     return u, z, md
 
@@ -765,27 +936,36 @@ def latent_gen(run: str, ref_run: str, batch_ids: tuple[int, ...], cap: int,
                richness_range: tuple | None = None,
                batch_filters: tuple = (),
                batch_filters_combine: str = "AND",
-               batch_min_n: int = 0):
+               batch_min_n: int = 0, one_per_subject: bool = False,
+               dedup_seed: int = 0,
+               eps_scale: float = 1.0):
     """Estimated (u, z) of GENERATED samples, covariate-matched to the real ones.
 
     Per batch, generate as many samples as the matched real selection and assign
-    them the SAME (batch, disease) as those real samples, then run the encoder on
-    the *generated* counts → estimated (u, z). Because the covariates match real,
-    the real↔generated overlay isolates generation fidelity in latent space (not a
+    them the SAME batch as those real samples, then run the encoder on the
+    *generated* counts → estimated (u, z). Because the covariate matches real, the
+    real↔generated overlay isolates generation fidelity in latent space (not a
     covariate shift). ``mode`` is 'vamp' (seed u by encoding real samples) or
     'prior' (u ~ N(0, I)).
+
+    ``eps_scale`` is applied to the ENCODING of the generated counts, exactly as
+    in :func:`latent_real` — the same view transform on both clouds, so the
+    real<->generated overlay stays comparable at every lambda.  It deliberately
+    does NOT rescale the residual used to SYNTHESISE the counts: those come from
+    the model's own batch effect, and rescaling that would change what is being
+    generated rather than how it is viewed.
     """
     import torch
     model, mt = _model(run, ref_run)
     if not latent_supported(mt):
-        raise ValueError(f"model_type {mt!r} has no u/z latent (MB-GAN only)")
+        raise ValueError(f"model_type {mt!r} has no u/z latent")
     _, bundle = _bundle(ref_run)
     counts_all, b_all = bundle["dataset"].counts, bundle["b_n"]
-    s_all = bundle["dataset"].s_n
-    b_np, s_np = b_all.numpy(), s_all.numpy()
+    b_np = b_all.numpy()
     rows = _selected_rows(bundle, batch_ids, cap, seed, filter_col, filter_vals,
                           filter_dis, richness_range, batch_filters,
-                          batch_filters_combine, batch_min_n)
+                          batch_filters_combine, batch_min_n,
+                          one_per_subject, dedup_seed)
     u_blocks, z_blocks, sel = [], [], []
     with torch.no_grad():
         for bid in batch_ids:
@@ -793,11 +973,10 @@ def latent_gen(run: str, ref_run: str, batch_ids: tuple[int, ...], cap: int,
             n = len(rb)
             if n == 0:
                 continue
-            s_b = s_np[rb]                              # match real disease mix
             _, gc = model.generate(int(bid), n, mode=mode, vamp_counts=counts_all,
-                                   vamp_b=b_all, vamp_s=s_all, return_counts=True)
-            u_g, z_g = _encode_uz(model, gc.cpu().numpy(),
-                                  np.full(n, int(bid)), s_b)
+                                   vamp_s=b_all, return_counts=True)
+            u_g, z_g = _encode_uz(model, gc.cpu().numpy(), np.full(n, int(bid)),
+                                  eps_scale)
             u_blocks.append(u_g); z_blocks.append(z_g); sel.append(rb)
     if not u_blocks:
         L = int(model.latent_dim)
@@ -806,82 +985,74 @@ def latent_gen(run: str, ref_run: str, batch_ids: tuple[int, ...], cap: int,
     return np.vstack(u_blocks), np.vstack(z_blocks), md
 
 
-def _encode_zv(model, counts_np, b_np, s_np):
-    """Estimated (z, v) for counts under (b, s), the BATCH analog of _encode_uz:
-    z = u + uz(u, s) (target-aware), v = z + zv(z, b) (batch-aware). v == z until a
-    z/b (zb) module is trained in (model._apply_zv passthrough), so on today's
-    checkpoints the two panels coincide — that coincidence IS the finding (batch
-    currently enters only the decoder, not an explicit penalized latent residual)."""
-    import torch
-    with torch.no_grad():
-        c = torch.as_tensor(np.asarray(counts_np), dtype=torch.float32)
-        b = torch.as_tensor(np.asarray(b_np),      dtype=torch.long)
-        s = torch.as_tensor(np.asarray(s_np),      dtype=torch.long)
-        u = model.encode_u(c, b, s)
-        z = model._apply_uz(u, s)
-        v = model._apply_zv(z, b)
-    return z.cpu().numpy(), v.cpu().numpy()
-
-
-@st.cache_data(show_spinner="Encoding real samples → z/v…")
-def latent_zv_real(run: str, ref_run: str, batch_ids: tuple[int, ...], cap: int,
-                   seed: int = 0, filter_col: str = "(none)", filter_vals: tuple = (),
-                   filter_dis: tuple = (), richness_range: tuple | None = None,
-                   batch_filters: tuple = (), batch_filters_combine: str = "AND",
-                   batch_min_n: int = 0):
-    """Estimated (z, v) latents of real samples + aligned metadata — the batch
-    (z→v) analog of :func:`latent_real`'s (u, z)."""
-    model, mt = _model(run, ref_run)
-    if not latent_supported(mt):
-        raise ValueError(f"model_type {mt!r} has no z/v latent (MB-GAN only)")
+@st.cache_data(show_spinner=False)
+def real_clr_pooled(ref_run: str, batch_ids: tuple[int, ...], cap: int, seed: int = 0,
+                    filter_col: str = "(none)", filter_vals: tuple = (),
+                    filter_dis: tuple = (), richness_range: tuple | None = None,
+                    batch_filters: tuple = (), batch_filters_combine: str = "AND",
+                    batch_min_n: int = 0, one_per_subject: bool = False,
+                    dedup_seed: int = 0):
+    """CLR of the OBSERVED real compositions for the SAME ``_selected_rows`` as
+    :func:`latent_real` (identical batch_ids/cap/seed/filters → identical rows),
+    so it aligns row-for-row with that call's ``(u, z, md)``. Used as a reference
+    in the classifier test and PCA tabs: predicting a covariate from the raw data
+    shows how much natural signal is in the composition itself. It is a fair
+    reference for **u** (which should score at chance for batch — the batch has
+    been removed) and a floor for **z**, whose covariate residual is keyed
+    directly on the true batch id and so routinely scores above it. That reflects
+    the model's per-batch bookkeeping, not extra signal recovered from the data.
+    Returns (N, K) float array (empty if no rows)."""
     _, bundle = _bundle(ref_run)
     rows = _selected_rows(bundle, batch_ids, cap, seed, filter_col, filter_vals,
                           filter_dis, richness_range, batch_filters,
-                          batch_filters_combine, batch_min_n)
+                          batch_filters_combine, batch_min_n,
+                          one_per_subject, dedup_seed)
     if len(rows) == 0:
-        L = int(model.latent_dim)
-        return np.zeros((0, L)), np.zeros((0, L)), bundle["metadata"].iloc[[]].copy()
-    counts = bundle["dataset"].counts.numpy()[rows]
-    b = bundle["b_n"].numpy()[rows]
-    s = bundle["dataset"].s_n.numpy()[rows]
-    z, v = _encode_zv(model, counts, b, s)
-    md = bundle["metadata"].reset_index(drop=True).iloc[rows].reset_index(drop=True)
-    return z, v, md
+        return np.zeros((0, int(bundle["K"])))
+    counts = bundle["dataset"].counts.numpy()[rows].astype(float)
+    P = counts / np.clip(counts.sum(1, keepdims=True), 1.0, None)
+    L = np.log(np.clip(P, 1e-6, None))
+    return L - L.mean(1, keepdims=True)
 
 
-@st.cache_data(show_spinner="Generating + encoding → z/v…")
-def latent_zv_gen(run: str, ref_run: str, batch_ids: tuple[int, ...], cap: int,
-                  seed: int = 0, mode: str = "vamp", filter_col: str = "(none)",
-                  filter_vals: tuple = (), filter_dis: tuple = (),
-                  richness_range: tuple | None = None, batch_filters: tuple = (),
-                  batch_filters_combine: str = "AND", batch_min_n: int = 0):
-    """Estimated (z, v) of GENERATED samples, covariate-matched to real — the batch
-    analog of :func:`latent_gen`."""
+@st.cache_data(show_spinner="Generating samples (observed/CLR)…")
+def gen_clr_pooled(run: str, ref_run: str, batch_ids: tuple[int, ...], cap: int,
+                   seed: int = 0, mode: str = "vamp", filter_col: str = "(none)",
+                   filter_vals: tuple = (), filter_dis: tuple = (),
+                   richness_range: tuple | None = None, batch_filters: tuple = (),
+                   batch_filters_combine: str = "AND", batch_min_n: int = 0,
+                   one_per_subject: bool = False, dedup_seed: int = 0):
+    """CLR of GENERATED counts, covariate-matched to real — the observed-space
+    (data, not latent) analog of :func:`latent_gen`: identical selection/
+    generation loop, so the ``md`` returned alongside lines up with that
+    function's own (they differ only in whether the sampled counts are encoded
+    to z/v or CLR'd directly here) — lets the PCA tab show a real-vs-generated
+    composition-space panel next to z/v using the same covariate-matched draw."""
     import torch
     model, mt = _model(run, ref_run)
     if not latent_supported(mt):
-        raise ValueError(f"model_type {mt!r} has no z/v latent (MB-GAN only)")
+        raise ValueError(f"model_type {mt!r} has no z/v latent")
     _, bundle = _bundle(ref_run)
     counts_all, b_all = bundle["dataset"].counts, bundle["b_n"]
-    s_all = bundle["dataset"].s_n
-    b_np, s_np = b_all.numpy(), s_all.numpy()
+    b_np = b_all.numpy()
     rows = _selected_rows(bundle, batch_ids, cap, seed, filter_col, filter_vals,
                           filter_dis, richness_range, batch_filters,
-                          batch_filters_combine, batch_min_n)
-    z_blocks, v_blocks, sel = [], [], []
+                          batch_filters_combine, batch_min_n,
+                          one_per_subject, dedup_seed)
+    blocks, sel = [], []
     with torch.no_grad():
         for bid in batch_ids:
             rb = rows[b_np[rows] == bid]
             n = len(rb)
             if n == 0:
                 continue
-            s_b = s_np[rb]
             _, gc = model.generate(int(bid), n, mode=mode, vamp_counts=counts_all,
-                                   vamp_b=b_all, vamp_s=s_all, return_counts=True)
-            z_g, v_g = _encode_zv(model, gc.cpu().numpy(), np.full(n, int(bid)), s_b)
-            z_blocks.append(z_g); v_blocks.append(v_g); sel.append(rb)
-    if not z_blocks:
-        L = int(model.latent_dim)
-        return np.zeros((0, L)), np.zeros((0, L)), bundle["metadata"].iloc[[]].copy()
+                                   vamp_s=b_all, return_counts=True)
+            blocks.append(gc.cpu().numpy()); sel.append(rb)
+    if not blocks:
+        return np.zeros((0, int(bundle["K"]))), bundle["metadata"].iloc[[]].copy()
+    counts = np.concatenate(blocks).astype(float)
+    P = counts / np.clip(counts.sum(1, keepdims=True), 1.0, None)
+    L = np.log(np.clip(P, 1e-6, None))
     md = bundle["metadata"].reset_index(drop=True).iloc[np.concatenate(sel)].reset_index(drop=True)
-    return np.vstack(z_blocks), np.vstack(v_blocks), md
+    return L - L.mean(1, keepdims=True), md

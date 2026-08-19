@@ -28,7 +28,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from lib import (c2st, colors, diversity, filters, history, io, jobs, mmd, models,
-                 runs, trees, workspace)
+                 rdr, runs, scoreboard, trees, workspace)
 from lib.paths import ROOT
 
 # Streamlit reruns this script in the same Python process. If this file was
@@ -36,12 +36,19 @@ from lib.paths import ROOT
 # module object and miss the ordination registry.
 if not hasattr(diversity, "ORDINATIONS"):
     diversity = reload(diversity)
+if not hasattr(models, "_fresh_treevae_loader") or "ltn_paper" not in models.NICE:
+    models = reload(models)
 
-# streamlit-cloud-deploy branch: this build is the public cloud deploy, so it
-# must stay model-free/cMD-only by default even if Streamlit Cloud's env/secrets
+# set by dashboard/run_dashboard_model_free.sh to hide every model-comparison /
+# training / checkpoint-management feature, for lab members without trained
+# checkpoints under outputs/ — the default (unset) dashboard is unchanged.
+# streamlit-cloud-deploy branch: both default to blocked/public-safe even if the
 # config is ever missing or misconfigured — set DASHBOARD_MODEL_FREE=0 /
 # DASHBOARD_CMD_ONLY=0 explicitly to run this branch's checkout in full mode.
 MODEL_FREE = os.environ.get("DASHBOARD_MODEL_FREE", "1") == "1"
+# set for the public/cloud deployment, where only the small cMD dataset (~19M)
+# is committed — hmc_data/ (~739M) stays out of git per .gitignore, so HMC must
+# not be offered as a data source there.
 CMD_ONLY = os.environ.get("DASHBOARD_CMD_ONLY", "1") == "1"
 
 st.set_page_config(page_title="cmd_eda", layout="wide",
@@ -122,8 +129,8 @@ def restart_streamlit_server() -> None:
 # tab's model picker (see CLAUDE.md for the full description of each).
 MODEL_NOTES = {
     "tree": "production default — tree-ratio (LTN) VAE: Binomial log-odds cascade "
-            "down the MetaPhlAn3 tree, FiLM-conditioned on batch + disease; "
-            "supports batch_mode=random_effect, psi_explicit_effects, zero-inflation gate.",
+            "down the MetaPhlAn3 tree, batch entering via the u→z cross-attention "
+            "residual; supports psi_explicit_effects and the zero-inflation gate.",
     "flat": "tree-free ablation of `tree` — identical VAE/FiLM/gate machinery, "
             "flat softmax + Multinomial head instead of the tree cascade.",
     "dm_tree": "Beta-Binomial/Dirichlet-Multinomial version of the tree cascade — "
@@ -137,18 +144,70 @@ MODEL_NOTES = {
     "tree_ln": "Aitchison log-ratio-normal on the SAME tree-ratio transform as "
                "`tree`, but models psi directly as Gaussian (LN) instead of a "
                "Binomial count likelihood — literal LN vs LTN comparison.",
+    "ltn_mn": "project LTN-MN: neural u/z scaffold plus correlated node-space psi "
+              "residual and the tree-binomial/multinomial count likelihood.",
+    "ltn_paper": "paper-style LTN-MN: psi itself is the Gaussian node-space latent "
+                 "with linear study/subject effects, tree-binomial likelihood, "
+                 "and no zero-inflation gate.",
     "taxapln": "TaxaPLN (PLN-Tree, arXiv 2507.03588) — an independent "
                "architecture: hierarchical latent Gaussian Markov chain over "
                "taxonomic rank levels (phylum→species) + GRU-ladder posterior. "
-               "No u/z latent export, no batch_mode/uz_type knobs.",
+               "No u/z latent export, no uz_type knob.",
     "taxapln_zi": "`taxapln` + the same per-taxon/batch zero-inflation gate used "
                   "elsewhere in this repo, trained as a genuine mixture "
                   "likelihood on top of the PLN-Tree cascade.",
-    "taxapln_adv": "`taxapln_zi` + adversarial batch-invariant encoder "
-                   "(domain-adversarial u, gradient-reversal) — the only model "
-                   "whose encoder sees batch directly, trading it off "
-                   "adversarially instead of architecturally excluding it.",
+    "mbgan": "MB-GAN baseline — batch-conditional WGAN-GP (no encoder/ELBO). "
+             "Trained by train_mbgan.py; uses noise_dim/emb_dim/gp_lambda/n_critic, "
+             "ignores the uz/kl_z VAE knobs. Label-agnostic (unconditional).",
+    "dtmm": "faithful DTMM (Mao & Ma 2022) — DP-mixture of Dirichlet-tree kernels "
+            "+ signature-taxa node selection, collapsed Gibbs (MCMC, not SGD), with "
+            "a per-batch node offset. A CLUSTERING model: outputs clusters + "
+            "co-clustering + batch-free reconstruction, NOT generate(). Trained by "
+            "train_dtmm.py; use n_iter/burn/dtmm_depth + --subsample (scales with "
+            "N·nodes·clusters·grid).",
+    "ltn_pg": "Pólya-Gamma-augmented Logistic-Tree Normal (Wang-Mao-Ma 2024) — full-Σ "
+              "MVN prior on node log-odds, conjugate Gibbs via PG augmentation (MCMC). "
+              "Trained by train_ltn_pg.py; use n_iter/burn + --subsample. Unconditional "
+              "(per-batch mean μ_b).",
 }
+
+
+def default_top_batches(n_batches: int, frac: float = 0.10, floor: int = 2,
+                        all_below: int = 16) -> int:
+    """Default number of batches to show.
+
+    Cohorts with ``<= all_below`` batches default to ALL of them: on combined4
+    (4 batches) or a single study (1), the proportional rule below returned 2 —
+    i.e. it hid half the cohort by default, on exactly the cohorts where showing
+    everything is cheap and where a per-batch comparison is the entire point.
+
+    Above that, fall back to the top ``frac`` (10%): all-batches is genuinely
+    expensive on the many-batch cohorts (HMC ~390 → 39, disease_nonnewborn 64 → 7)
+    and all-at-once crashes UMAP there. Raise the slider when you want more.
+    """
+    import math
+    n = max(1, int(n_batches))
+    if n <= all_below:
+        return n
+    return int(max(floor, min(n, math.ceil(frac * n))))
+
+
+def _stratified_subsample(labels, cap: int, seed: int = 0):
+    """Positions of ~``cap`` samples spread EVENLY across the distinct labels
+    (batches), so a representative slice of *all* batches is kept rather than the
+    largest ones dominating. Returns sorted integer positions into ``labels``."""
+    rng = np.random.default_rng(seed)
+    labels = np.asarray(labels)
+    uniq = np.unique(labels)
+    per = max(1, cap // len(uniq))
+    out = []
+    for u in uniq:
+        pos = np.where(labels == u)[0]
+        out.append(rng.choice(pos, min(per, len(pos)), replace=False))
+    out = np.concatenate(out)
+    if len(out) > cap:
+        out = rng.choice(out, cap, replace=False)
+    return np.sort(out)
 
 
 def _topn_slider(n_groups: int, key: str, default: int, label: str,
@@ -307,6 +366,8 @@ def _read_uploaded_table(upload, metadata_only: bool = False) -> pd.DataFrame:
     if suffix == ".json":
         obj = json.loads(raw.decode("utf-8"))
         df = pd.DataFrame(_json_records(obj, metadata_only=metadata_only))
+    elif suffix in (".parquet", ".pq"):
+        df = pd.read_parquet(pyio.BytesIO(raw))
     else:
         df = pd.read_csv(pyio.BytesIO(raw), sep=None, engine="python")
     df = df.dropna(axis=1, how="all")
@@ -538,9 +599,10 @@ def sample_upload_controls(source: str, ds: dict) -> tuple[dict, dict | None]:
     """Upload a sample matrix or reopen a saved one, then append it to ``ds``."""
     with st.expander("Uploaded samples", expanded=False):
         st.caption(
-            "Compare external samples against the active data source. CSV rows "
-            "are samples and columns are taxa; JSON may use flat rows or a "
-            "`samples` list with `taxa`/`metadata` objects.")
+            "Compare external samples against the active data source. CSV/"
+            "parquet rows are samples and columns are taxa (column-wise); JSON "
+            "may use flat rows or a `samples` list with `taxa`/`metadata` "
+            "objects. Any non-taxon column is kept as sample metadata.")
         saved = workspace.cohort_picker(source, f"{source}_cohort")
         if saved is not None:
             upload_props, upload_meta, manifest = saved
@@ -565,10 +627,12 @@ def sample_upload_controls(source: str, ds: dict) -> tuple[dict, dict | None]:
             key=f"{source}_upload_template",
         )
         sample_upload = st.file_uploader(
-            "Sample table (CSV or JSON)", type=("csv", "json"),
+            "Sample table (CSV, Parquet, or JSON)",
+            type=("csv", "parquet", "pq", "json"),
             key=f"{source}_sample_upload")
         metadata_upload = st.file_uploader(
-            "Optional metadata table (CSV or JSON)", type=("csv", "json"),
+            "Optional metadata table (CSV, Parquet, or JSON)",
+            type=("csv", "parquet", "pq", "json"),
             key=f"{source}_sample_metadata_upload",
             help="Attach sample-level metadata by sample_id, or by row order if "
                  "the metadata row count exactly matches the sample table.")
@@ -757,6 +821,12 @@ def _apply_filter_spec_to_state(spec: dict, keys: dict, meta: pd.DataFrame,
             st.session_state[keys["rich"]] = (lo, hi)
     st.session_state[keys["minn"]] = int(spec.get("batch_min_n", 0))
     st.session_state[keys["combine"]] = spec.get("batch_presence_combine", "AND")
+    if "ops" in keys:
+        # only meaningful where the live cohort actually has subject ids; a spec
+        # saved on cMD must not switch on a control HMC never renders.
+        has_subj = io.subject_column(meta) is not None
+        st.session_state[keys["ops"]] = bool(spec.get("one_per_subject", False)) and has_subj
+        st.session_state[keys["ops_seed"]] = int(spec.get("dedup_seed", 0))
     bf = spec.get("batch_presence_filters") or []
     ids = list(range(len(bf))) if bf else [0]
     st.session_state[keys["bf_ids"]] = ids
@@ -796,6 +866,8 @@ def _filter_spec_from_state(keys: dict) -> dict:
         "batch_presence_filters": bf,
         "batch_presence_combine": st.session_state.get(keys["combine"], "AND"),
         "batch_min_n": int(st.session_state.get(keys["minn"], 0)),
+        "one_per_subject": bool(st.session_state.get(keys.get("ops", ""), False)),
+        "dedup_seed": int(st.session_state.get(keys.get("ops_seed", ""), 0) or 0),
     }
 
 
@@ -1013,6 +1085,36 @@ def batch_presence_controls(meta: pd.DataFrame, batch_col: str, cat_cols: list[s
     return filters, int(min_n), combine
 
 
+def one_per_subject_controls(meta: pd.DataFrame, key: str) -> tuple[bool, int]:
+    """Checkbox + seed for "keep one random observation per subject".
+
+    Returns (enabled, seed). Renders a disabled note instead of the controls when
+    the metadata has no usable subject column (HMC), so the option never looks
+    available while silently doing nothing. Widget keys live under ``{key}_ops``
+    so :func:`preset_controls` can snapshot them like every other filter.
+    """
+    if io.subject_column(meta) is None:
+        st.caption("One observation per subject — unavailable: this cohort's "
+                   "metadata carries no per-sample subject id.")
+        return False, 0
+    c1, c2 = st.columns([3, 1])
+    on = c1.checkbox(
+        "One observation per subject (drop repeats at random)",
+        key=f"{key}_ops",
+        help="Longitudinal studies sample the same participant many times, so "
+             "every per-sample statistic (diversity, C2ST, MMD², silhouettes) "
+             "over-weights those individuals. This keeps a single seeded-random "
+             "observation per (batch, subject), drawn AFTER the filters above so "
+             "no subject is lost just because their chosen sample was filtered "
+             "out. The viewing analog of the training-time `one_per_subject`.")
+    seed = c2.number_input("Dedup seed", min_value=0, max_value=9999, value=0,
+                           step=1, key=f"{key}_ops_seed", disabled=not on,
+                           help="Which random observation each subject "
+                                "contributes; change it to check a conclusion "
+                                "isn't an artefact of one draw.")
+    return bool(on), int(seed)
+
+
 def richness_range_control(rich: np.ndarray, key: str):
     """A 'keep richness in range' slider, bounded to the data's actual
     min/max richness. Returns (lo, hi); degenerates to a disabled no-op
@@ -1057,13 +1159,15 @@ def filter_controls(ds: dict, props: pd.DataFrame, meta: pd.DataFrame, key: str,
             dis=f"{gkey}_filter_dis", rich=f"{gkey}_rich_range",
             minn=f"{gkey}_batch_min_n", combine=f"{gkey}_bf_combine",
             bf_ids=f"{gkey}_bf_ids", bf_counter=f"{gkey}_bf_counter",
-            bf_col_prefix=f"{gkey}_bf_col_", bf_vals_prefix=f"{gkey}_bf_vals_")
+            bf_col_prefix=f"{gkey}_bf_col_", bf_vals_prefix=f"{gkey}_bf_vals_",
+            ops=f"{gkey}_ops", ops_seed=f"{gkey}_ops_seed")
         oh_cols = list(oh_full.columns) if oh_full is not None else None
         rich_bounds = (int(rich.min()), int(rich.max())) if len(rich) else None
         if source is not None:
             preset_controls(source, gkey, [
                 f"{gkey}_filter_col", f"{gkey}_filter_vals", f"{gkey}_filter_dis",
-                f"{gkey}_rich_range", f"{gkey}_batch_min_n"],
+                f"{gkey}_rich_range", f"{gkey}_batch_min_n",
+                f"{gkey}_ops", f"{gkey}_ops_seed"],
                 prefixes=(f"{gkey}_bf_",), filter_keys=filter_keys,
                 meta=meta, cat_cols=ds["cat_cols"], disease_col=disease_col,
                 oh_cols=oh_cols, rich_bounds=rich_bounds)
@@ -1082,6 +1186,7 @@ def filter_controls(ds: dict, props: pd.DataFrame, meta: pd.DataFrame, key: str,
                 f"Diseases — one-hot OR (col '{disease_col}')", list(oh_full.columns),
                 key=f"{gkey}_filter_dis")
         r_lo, r_hi = richness_range_control(rich, gkey)
+        one_per_subj, dedup_seed = one_per_subject_controls(meta, gkey)
         st.markdown("**Batch-level presence**")
         presence_filters, min_batch_n, combine = batch_presence_controls(
             meta, ds["batch_col"], ds["cat_cols"], disease_col, gkey)
@@ -1097,6 +1202,8 @@ def filter_controls(ds: dict, props: pd.DataFrame, meta: pd.DataFrame, key: str,
                 {"col": f["col"], "vals": list(f["vals"])} for f in presence_filters],
             "batch_presence_combine": combine,
             "batch_min_n": int(min_batch_n),
+            "one_per_subject": bool(one_per_subj),
+            "dedup_seed": int(dedup_seed),
         })
     keep = np.ones(len(meta), dtype=bool)
     if fcol != "(none)" and fvals:
@@ -1106,6 +1213,13 @@ def filter_controls(ds: dict, props: pd.DataFrame, meta: pd.DataFrame, key: str,
     keep &= (rich >= r_lo) & (rich <= r_hi)
     keep &= batch_level_mask(meta, ds["batch_col"], presence_filters, disease_col,
                              min_batch_n, combine)
+    if one_per_subj:
+        # drawn LAST, inside the already-filtered cohort (see io.one_per_subject_keep)
+        n_before = int(keep.sum())
+        keep = io.one_per_subject_keep(meta, keep, batch_col=ds["batch_col"],
+                                       seed=dedup_seed)
+        st.caption(f"One obs/subject: {n_before:,} → {int(keep.sum()):,} samples "
+                   f"(seed {dedup_seed}).")
     filter_count_summary(meta, keep, ds["batch_col"])
     return keep
 
@@ -1151,12 +1265,14 @@ def model_filter_spec(ref: str, key: str, batch_ids=None) -> dict:
             dis=f"{gkey}_mfdis", rich=f"{gkey}_mf_rich_range",
             minn=f"{gkey}_mf_batch_min_n", combine=f"{gkey}_mf_bf_combine",
             bf_ids=f"{gkey}_mf_bf_ids", bf_counter=f"{gkey}_mf_bf_counter",
-            bf_col_prefix=f"{gkey}_mf_bf_col_", bf_vals_prefix=f"{gkey}_mf_bf_vals_")
+            bf_col_prefix=f"{gkey}_mf_bf_col_", bf_vals_prefix=f"{gkey}_mf_bf_vals_",
+            ops=f"{gkey}_mf_ops", ops_seed=f"{gkey}_mf_ops_seed")
         oh_cols = list(oh.columns) if oh is not None else None
         rich_bounds = (int(rich.min()), int(rich.max())) if len(rich) else None
         preset_controls(source, gkey, [
             f"{gkey}_mfcol", f"{gkey}_mfvals", f"{gkey}_mfdis",
-            f"{gkey}_mf_rich_range", f"{gkey}_mf_batch_min_n"],
+            f"{gkey}_mf_rich_range", f"{gkey}_mf_batch_min_n",
+            f"{gkey}_mf_ops", f"{gkey}_mf_ops_seed"],
             prefixes=(f"{gkey}_mf_bf_",), filter_keys=filter_keys,
             meta=md, cat_cols=cat_cols, disease_col=disease_col,
             oh_cols=oh_cols, rich_bounds=rich_bounds)
@@ -1175,6 +1291,7 @@ def model_filter_spec(ref: str, key: str, batch_ids=None) -> dict:
                 f"Diseases — one-hot OR (col '{disease_col}')", list(oh.columns),
                 key=f"{gkey}_mfdis")
         r_lo, r_hi = richness_range_control(rich, f"{gkey}_mf")
+        one_per_subj, dedup_seed = one_per_subject_controls(md, f"{gkey}_mf")
         st.markdown("**Batch-level presence**")
         presence_filters, min_batch_n, combine = batch_presence_controls(
             md, model_batch_col, cat_cols, disease_col, f"{gkey}_mf")
@@ -1190,6 +1307,8 @@ def model_filter_spec(ref: str, key: str, batch_ids=None) -> dict:
                 {"col": f["col"], "vals": list(f["vals"])} for f in presence_filters],
             "batch_presence_combine": combine,
             "batch_min_n": int(min_batch_n),
+            "one_per_subject": bool(one_per_subj),
+            "dedup_seed": int(dedup_seed),
         }
         download_filter_spec(f"{key}_modeled", spec)
         keep = np.ones(len(md), dtype=bool)
@@ -1200,13 +1319,21 @@ def model_filter_spec(ref: str, key: str, batch_ids=None) -> dict:
         keep &= (rich >= r_lo) & (rich <= r_hi)
         keep &= batch_level_mask(md, model_batch_col, presence_filters, disease_col,
                                  min_batch_n, combine)
+        if one_per_subj:
+            n_before = int(keep.sum())
+            keep = io.one_per_subject_keep(md, keep, batch_col=model_batch_col,
+                                           seed=dedup_seed)
+            st.caption(f"One obs/subject: {n_before:,} → {int(keep.sum()):,} real "
+                       f"samples (seed {dedup_seed}); the per-batch generated "
+                       "count matches the deduplicated real count.")
         filter_count_summary(md, keep, model_batch_col, "Current model filters")
     batch_filters = tuple((f["col"], tuple(f["vals"])) for f in presence_filters)
     return dict(filter_col=fcol, filter_vals=tuple(fvals),
                 filter_dis=tuple(sel_dis),
                 richness_range=(int(r_lo), int(r_hi)),
                 batch_filters=batch_filters, batch_filters_combine=combine,
-                batch_min_n=int(min_batch_n))
+                batch_min_n=int(min_batch_n),
+                one_per_subject=bool(one_per_subj), dedup_seed=int(dedup_seed))
 
 
 def preset_controls(source: str, key: str, widget_keys: list[str],
@@ -1442,10 +1569,26 @@ def cohort_groups(runs_meta: list[dict]) -> dict[tuple, list[dict]]:
     return by_cohort
 
 
+#: how many runs the "Recently trained" browse mode lists.
+RECENT_RUN_LIMIT = 40
+
+
 def cohort_picker(runs_meta: list[dict], key: str) -> tuple[str, list[dict]] | None:
     """Selectbox over cohorts (grouped runs sharing taxa/batches). Returns
     ``(clabel, cohort_runs)`` for the picked cohort, or None if ``runs_meta``
-    is empty."""
+    is empty.
+
+    Two ways in, because "which cohort was that run in again?" is not answerable
+    from memory once a cohort hosts a sweep:
+
+      "Cohort"            group first, then pick models within it.
+      "Recently trained"  a FLAT newest-first list of every run, across cohorts.
+                          Picking one selects ITS cohort and returns exactly what
+                          the cohort mode would have -- so everything downstream
+                          (model overlays, bundle reuse) still works on one
+                          cohort's runs, which is required: overlaid models must
+                          share taxa/batch indices.
+    """
     if not runs_meta:
         return None
     by_cohort = cohort_groups(runs_meta)
@@ -1456,13 +1599,60 @@ def cohort_picker(runs_meta: list[dict], key: str) -> tuple[str, list[dict]] | N
         f"  —  {models.cohort_tag(by_cohort[k][0])}": k
         for k in cohort_keys
     }
+    key_of_clabel = dict(clabels)
+    clabel_of_key = {v: k for k, v in clabels.items()}
+
+    browse = st.radio(
+        "Browse by", ["Cohort", "Recently trained"], horizontal=True,
+        key=f"{key}_browse",
+        help="'Recently trained' lists every run newest-first regardless of "
+             "cohort — the fastest way back to something you just trained. "
+             "Picking one still selects its whole cohort, since models can only "
+             "be compared against others sharing the same taxa and batches.")
+
+    if browse == "Recently trained":
+        recent = sorted(runs_meta, key=lambda r: -float(r.get("mtime", 0.0)))
+        shown = recent[:RECENT_RUN_LIMIT]
+        rlabels = {
+            f"{r['trained_at']}  ·  {r['name']}"
+            f"  [{models.nice_name(r['model_type'])}]"
+            f"  —  {models.cohort_tag(r)}": r
+            for r in shown
+        }
+        rlabel = st.selectbox("Run (newest first)", list(rlabels),
+                              key=f"{key}_recent")
+        picked_run = rlabels[rlabel]
+        # Hand the pick to model_comparison_controls so the run you came here
+        # for starts out SELECTED rather than needing to be found again in the
+        # cohort's model list. Only generatable, current-format runs: the model
+        # multiselect filters the others out of its options, and Streamlit raises
+        # when session_state holds a value that is not in `options`.
+        st.session_state[f"{key}_recent_pick"] = (
+            picked_run["name"]
+            if models.generation_supported(picked_run["model_type"])
+            and not picked_run.get("legacy_incompatible") else None)
+        ckey = (picked_run["source"], picked_run.get("cohort_sig", ""))
+        # Fall back to the cohort mode if this run's group somehow isn't in the
+        # index (a checkpoint predating cohort_sig — cohort_groups() already
+        # degrades to K-only grouping for those rather than dropping them).
+        if ckey in by_cohort:
+            cohort = by_cohort[ckey]
+            clabel = clabel_of_key.get(ckey, rlabel)
+            if len(shown) < len(recent):
+                st.caption(f"Showing the {len(shown)} most recent of "
+                           f"{len(recent)} runs.")
+            st.caption(f"Cohort of **{picked_run['name']}** — {len(cohort)} run(s) "
+                       "share it. " + models.cohort_note(cohort[0]))
+            return clabel, cohort
+
+    st.session_state[f"{key}_recent_pick"] = None
     clabel = st.selectbox("Cohort (source · taxa K · batches)", list(clabels),
                           key=f"{key}_cohort",
                           help="The tag after '—' is the short version of the "
                                "note shown below once picked. It describes only "
                                "the shared samples/taxa/batches; each model's "
                                "own s_n covariate is shown in the model picker.")
-    cohort = by_cohort[clabels[clabel]]
+    cohort = by_cohort[key_of_clabel[clabel]]
     st.caption(models.cohort_note(cohort[0]))
     return clabel, cohort
 
@@ -1485,6 +1675,37 @@ def model_comparison_controls(key: str):
         return None
 
     clabel, cohort = cohort_picker(runs_meta, key)
+
+    # ── experiment-set facet ────────────────────────────────────────────────
+    # A cohort that hosts a sweep can carry ~80 runs (combined4: 11 core + 48
+    # uz_type + 24 sample_mode), which makes the model picker unusable. The
+    # sweeps vary ONE axis each and are tagged in the run name, so faceting on
+    # that turns the list back into the handful of runs you actually want to
+    # compare. "core" is the 7-model x 2-loss matrix; the sweeps are opt-in.
+    def _run_set(name: str) -> str:
+        n = name.rsplit("/", 1)[-1]
+        if "_arch_" in n:
+            return "arch (uz_type sweep)"
+        if "_niid_" in n:
+            return "niid (sample_mode sweep)"
+        if "_ops_" in n:
+            return "dedup (one-per-subject)"
+        return "core"
+
+    sets_here = sorted({_run_set(r["name"]) for r in cohort},
+                       key=lambda s: (s != "core", s))
+    if len(sets_here) > 1:
+        pick_sets = st.multiselect(
+            "Experiment set", sets_here,
+            default=["core"] if "core" in sets_here else sets_here[:1],
+            key=f"{key}_sets",
+            help="Sweeps vary ONE axis and can dominate a cohort's run list. "
+                 "'core' is the model x loss_mode matrix; add a sweep only when "
+                 "you want to compare along that axis.")
+        if pick_sets:
+            cohort = [r for r in cohort if _run_set(r["name"]) in pick_sets]
+        st.caption(f"{len(cohort)} run(s) in the selected set(s).")
+
     name2run = {r["name"]: r for r in cohort}
 
     # Switching the Cohort selectbox changes this multiselect's `options`, but
@@ -1518,31 +1739,142 @@ def model_comparison_controls(key: str):
         # batches) -- a stale session_state value above the new max would make
         # st.slider raise, so drop it and let the slider fall back to its default.
         st.session_state.pop(f"{key}_topn", None)
+        # The model-type/loss_mode/uz_type/sample_mode filters below are also
+        # cohort-scoped option lists -- a stale pick from the OLD cohort (e.g.
+        # a uz_type value that doesn't exist here) wouldn't raise like the
+        # slider does, it would just silently filter model_options to empty,
+        # which reads as "no models trained" rather than "stale filter".
+        for fkey in ("_f_mtype", "_f_loss", "_f_uz", "_f_smode"):
+            st.session_state.pop(f"{key}{fkey}", None)
+
+    # "Recently trained" browsing exists to get you back to a specific run, so
+    # PRE-SELECT it instead of making you find it again in its cohort's list.
+    # Keyed on the pick itself, not on cohort_id: choosing a different recent run
+    # from the SAME cohort doesn't trip the reset above, and would otherwise
+    # leave the previous run selected. Seeding stops the moment the selection is
+    # edited by hand for that pick, so it never fights the user.
+    recent_pick = st.session_state.get(f"{key}_recent_pick")
+    last_seed_key = f"{key}_models_last_seed"
+    if recent_pick and st.session_state.get(last_seed_key) != recent_pick:
+        st.session_state[last_seed_key] = recent_pick
+        st.session_state[f"{key}_models"] = [recent_pick]
 
     def _lcol_tag(n: str) -> str:
-        # label_col is NOT part of the cohort grouping (two runs differing only
-        # in label_col share the identical b_n encoding, see _COHORT_SIG_KEYS's
-        # comment), so models with different s_n covariates can legitimately
-        # appear side-by-side here -- flag each one's so a label-CONDITIONED
-        # comparison (e.g. "match real disease mix") isn't silently applied
-        # across runs whose s_n means different things (disease vs age_category).
-        lcol = name2run[n].get("label_col")
-        return lcol if lcol else "unconditional"
+        """The run's MODELLED covariate s_n = batch_col (or 'unconditional').
+
+        NOT label_col: that is a phenotype carried as metadata for colouring and
+        scoring, which no model conditions on. This used to print label_col under
+        an `s_n=` prefix, a holdover from the design where the phenotype WAS the
+        covariate -- it made every run look disease-conditioned when none are.
+        """
+        r = name2run[n]
+        if r.get("unconditional"):
+            return "unconditional"
+        return r.get("batch_col") or "study_name"
 
     def _model_pick_order(n: str) -> tuple:
         # pure datetime: newest-trained first (name as a stable tiebreak).
         return (-float(name2run[n].get("mtime", 0.0)), n)
 
     model_options = sorted(name2run, key=_model_pick_order)
+    # DTMM (and any non-generator) has no generate()/latent, so it can't be
+    # overlaid against real here — it would fail mid-generation ("'DTMMixture'
+    # object has no attribute 'generate'"). Hide it from these comparison pages;
+    # it lives in the **Latent → Batch-free space** tab (clustering + batch-free view).
+    _non_gen = [n for n in model_options
+                if not models.generation_supported(name2run[n]["model_type"])]
+    model_options = [n for n in model_options
+                     if models.generation_supported(name2run[n]["model_type"])]
+    if _non_gen:
+        st.caption(f"ℹ️ {len(_non_gen)} clustering model(s) (e.g. DTMM) hidden here "
+                   "— view them in the **Latent → Batch-free space** tab.")
+
+    # pre-rewrite dual-covariate zoo (decoder_type x batch_mode grid) -- loads
+    # as a pickle fine but current loader.build_model can't reconstruct it
+    # (different state_dict shapes), so every one would fail mid-generation.
+    # An all-legacy cohort (e.g. treevae_master_zoo/cmd_healthy_oneper) would
+    # otherwise look browsable here and fail one model at a time on "Add".
+    _legacy = [n for n in model_options if name2run[n].get("legacy_incompatible")]
+    model_options = [n for n in model_options
+                     if not name2run[n].get("legacy_incompatible")]
+    if _legacy:
+        st.caption(f"ℹ️ {len(_legacy)} pre-rewrite checkpoint(s) hidden here — "
+                   "the archived decoder_type/batch_mode design can't be "
+                   "reconstructed by today's model code.")
+
+    # ── quick-add filters: narrow, preview, bulk-add into the selection ────
+    # The picker below always lists every model in this cohort/experiment-set,
+    # so a pick from one model type/loss_mode/uz_type combo stays visible (and
+    # removable) after these filters move on to another combo. Filtering here
+    # only computes a "matches" subset and a one-click "Add" that appends it
+    # to the SAME persistent selection -- building a cross-type comparison is
+    # then: filter -> Add N -> change filter -> Add N ... instead of hand-
+    # picking one model at a time out of a 48-run flat dropdown.
+    def _mtype_tag(n: str) -> str:
+        return models.nice_name(name2run[n]["model_type"])
+
+    _filter_specs = [
+        ("Filter: model type", sorted({_mtype_tag(n) for n in model_options}),
+         f"{key}_f_mtype", _mtype_tag),
+        ("Filter: loss mode",
+         sorted({name2run[n].get("loss_mode", "-") for n in model_options}),
+         f"{key}_f_loss", lambda n: name2run[n].get("loss_mode", "-")),
+        ("Filter: uz_type",
+         sorted({name2run[n].get("uz_type", "-") for n in model_options}),
+         f"{key}_f_uz", lambda n: name2run[n].get("uz_type", "-")),
+        ("Filter: sample_mode",
+         sorted({name2run[n].get("sample_mode", "-") for n in model_options}),
+         f"{key}_f_smode", lambda n: name2run[n].get("sample_mode", "-")),
+    ]
+    _active = [(label, opts, fkey, getter)
+               for label, opts, fkey, getter in _filter_specs if len(opts) > 1]
+    matched = model_options          # no filters active -> everything matches
+    if _active:
+        cols = st.columns(len(_active) + 1)
+        for col, (label, opts, fkey, getter) in zip(cols, _active):
+            pick = col.multiselect(label, opts, default=[], key=fkey)
+            if pick:
+                matched = [n for n in matched if getter(n) in pick]
+        already = set(st.session_state.get(f"{key}_models", []))
+        new_matches = [n for n in matched if n not in already]
+        cols[-1].write("")  # align the button with the multiselect boxes above
+        if cols[-1].button(f"➕ Add {len(new_matches)}", key=f"{key}_add_matched",
+                            disabled=not new_matches,
+                            help="Append every model matching the filters above to "
+                                 "the selection below, on top of anything already "
+                                 "picked (e.g. from a different model type)."):
+            st.session_state[f"{key}_models"] = sorted(
+                already | set(new_matches), key=_model_pick_order)
+        if len(matched) != len(model_options):
+            st.caption(f"{len(matched)} of {len(model_options)} model(s) in this "
+                       "cohort/set match the filters above.")
+
+    # The filters NARROW the picker itself, not just the bulk-add button: picking
+    # "DirTree-MN" should leave a scroller containing only DirTree-MN runs. Any
+    # ALREADY-SELECTED run stays in `options` regardless of whether it matches --
+    # Streamlit raises if session_state holds a value that is not in `options`,
+    # and silently dropping someone's selection when they touch a filter would be
+    # worse than showing one extra row.
+    _already = set(st.session_state.get(f"{key}_models", []))
+    picker_options = [n for n in model_options if n in set(matched) or n in _already]
+
+    def _label(n: str) -> str:
+        dedup = models.dedup_tag(name2run[n])
+        return (f"{n}  [{models.nice_name(name2run[n]['model_type'])}]"
+                f"  ·  s_n={_lcol_tag(n)}"
+                f"  ·  {name2run[n].get('loss_mode', '-')}"
+                + (f"  ·  ⚠️ {dedup}" if dedup else "")
+                + f"  ·  trained {name2run[n]['trained_at']}")
 
     picked = st.multiselect(
-        "Models to overlay vs real", model_options,
-        default=[], key=f"{key}_models",
-        format_func=lambda n: (f"{n}  [{models.nice_name(name2run[n]['model_type'])}]"
-                                f"  ·  s_n={_lcol_tag(n)}"
-                                f"  ·  trained {name2run[n]['trained_at']}"))
-    # belt-and-suspenders: never let a stale cross-cohort entry reach `ref` below.
-    picked = [p for p in picked if p in name2run]
+        "Models to overlay vs real", picker_options,
+        default=[], key=f"{key}_models", format_func=_label)
+    # belt-and-suspenders: never let a stale cross-cohort entry — a non-generator
+    # (DTMM), or a legacy pre-rewrite checkpoint left in session_state from
+    # before it was filtered — reach `ref` below.
+    picked = [p for p in picked if p in name2run
+              and models.generation_supported(name2run[p]["model_type"])
+              and not name2run[p].get("legacy_incompatible")]
     if not picked:
         st.caption("Select ≥1 model to generate samples and overlay against real "
                    "(generation runs on demand; the first build of the cohort "
@@ -1559,8 +1891,16 @@ def model_comparison_controls(key: str):
                                  "the top N below.")
     n_batches = int(cohort[0].get("n_batches", -1))
     top_n_max = n_batches if n_batches > 0 else 16
-    top_n = c1.slider("Top batches", 2, top_n_max, min(6, top_n_max),
-                      key=f"{key}_topn")
+    if top_n_max <= 2:
+        c1.caption(f"Top batches: {top_n_max} (only {top_n_max} in this cohort)")
+        top_n = top_n_max
+    else:
+        top_n = c1.slider("Top batches", 2, top_n_max, default_top_batches(top_n_max),
+                          key=f"{key}_topn",
+                          help="Cohorts with ≤16 batches default to ALL of them "
+                               "(combined4 → 4). Larger cohorts default to the top "
+                               "10% (HMC ~390 → 39, disease ~64 → 7) because "
+                               "all-at-once is slow there. Raise or lower freely.")
     min_batch_n = c2.number_input("Min batch n", min_value=0, value=0, step=1,
                                   key=f"{key}_top_batch_min_n",
                                   help="Only choose top batches with at least this "
@@ -1641,19 +1981,27 @@ def _alpha_models():
         "alpha_sortby", "alpha_topn", "alpha_top_batch_min_n",
         "alpha_cap", "alpha_seed"])
     metric = st.selectbox("Metric", ALPHA_METRICS, key="alpha_cmp_metric")
+    show = st.radio("Show", ["both", "real only", "generated only"], horizontal=True,
+                    key="alpha_cmp_show")
     try:
-        real_c, _, _ = models.real_pooled(cfg["ref"], batch_ids, cfg["cap"],
-                                          cfg["seed"], **fkw)
-        real_a = diversity.alpha_diversity(real_c)[metric].values
-        series = {"real": real_a}
-        for name, meta in cfg["runs"]:
-            gen_c = models.gen_pooled(meta["path"], cfg["ref"], batch_ids,
-                                      cfg["cap"], cfg["seed"], **fkw)
-            series[f"{name} [{models.nice_name(meta['model_type'])}]"] = \
-                diversity.alpha_diversity(gen_c)[metric].values
+        real_a = None
+        series = {}
+        if show != "generated only":
+            real_c, _, _ = models.real_pooled(cfg["ref"], batch_ids, cfg["cap"],
+                                              cfg["seed"], **fkw)
+            real_a = diversity.alpha_diversity(real_c)[metric].values
+            series["real"] = real_a
+        if show != "real only":
+            for name, meta in cfg["runs"]:
+                gen_c = models.gen_pooled(meta["path"], cfg["ref"], batch_ids,
+                                          cfg["cap"], cfg["seed"], **fkw)
+                series[f"{name} [{models.nice_name(meta['model_type'])}]"] = \
+                    diversity.alpha_diversity(gen_c)[metric].values
     except Exception as e:  # noqa: BLE001
         st.error(f"Generation failed: {e}")
         return
+    if not series:
+        st.warning("Nothing to show for the current selection."); return
 
     disp = st.radio("Display", ["Overlay (same plot)", "Separate plots"],
                    horizontal=True, key="alpha_cmp_layout")
@@ -1665,7 +2013,7 @@ def _alpha_models():
                 x=vals, name=lab, histnorm="probability density",
                 opacity=0.55 if is_real else 0.45, nbinsx=40,
                 marker_color=models.REAL_COLOR if is_real else None))
-        fig.update_layout(barmode="overlay", title=f"{metric}: real vs generated",
+        fig.update_layout(barmode="overlay", title=f"{metric}: {show}",
                           xaxis_title=metric, yaxis_title="density")
     else:
         from plotly.subplots import make_subplots
@@ -1678,17 +2026,20 @@ def _alpha_models():
                 x=series[lab], histnorm="probability density", nbinsx=40,
                 marker_color=models.REAL_COLOR if is_real else None,
                 showlegend=False), row=i, col=1)
-        fig.update_layout(title=f"{metric}: real vs generated (separate)",
+        fig.update_layout(title=f"{metric}: {show} (separate)",
                           height=240 * len(labels))
     show_plot(fig, width="stretch")
 
-    # summary table: mean ± KS statistic vs real
+    # summary table: mean ± KS statistic vs real (KS column omitted when real
+    # isn't fetched at all, i.e. Show = "generated only")
     from scipy.stats import ks_2samp
     rows = []
     for lab, vals in series.items():
-        ks = (ks_2samp(real_a, vals).statistic if lab != "real" else 0.0)
-        rows.append(dict(series=lab, mean=np.mean(vals), std=np.std(vals),
-                         **{"KS vs real (↓)": ks}))
+        row = dict(series=lab, mean=np.mean(vals), std=np.std(vals))
+        if real_a is not None:
+            row["KS vs real (↓)"] = (ks_2samp(real_a, vals).statistic
+                                     if lab != "real" else 0.0)
+        rows.append(row)
     st.dataframe(pd.DataFrame(rows).set_index("series"),
                  width="stretch")
 
@@ -1809,8 +2160,17 @@ def _beta_real(metric: str, ordination: str):
                              help="Controls the order of the picker below and its "
                                   "default top-N selection.")
     n_batches_avail = ds["meta"][batch_col].nunique()
-    default_n = sc2.slider("Default top N", 1, max(1, n_batches_avail), min(4, n_batches_avail),
-                           key="beta_batch_topn", on_change=_resync_top_n_batches)
+    top_n_max_beta = max(1, n_batches_avail)
+    if top_n_max_beta <= 1:
+        sc2.caption(f"Default top N: {top_n_max_beta} (only {top_n_max_beta} available)")
+        default_n = top_n_max_beta
+    else:
+        default_n = sc2.slider("Default top N", 1, top_n_max_beta,
+                               default_top_batches(n_batches_avail),
+                               key="beta_batch_topn", on_change=_resync_top_n_batches,
+                               help="Cohorts with ≤16 batches default to ALL of them; "
+                                    "larger ones to the top 10% (the picker below caps "
+                                    "the ordination sample either way).")
     ranked = io.rank_batches(meta, batch_col, disease_col, io.BATCH_SORTS[sort_lab])
     if "beta_batches" not in st.session_state:
         st.session_state["beta_batches"] = ranked.index[:default_n].tolist()
@@ -1886,6 +2246,10 @@ def _beta_real(metric: str, ordination: str):
                      key="beta_layout")
     cap = cc2.slider("Max samples (O(N²) distance)", 100, 2500, 800, 100,
                      key="beta_real_cap")
+    # UMAP's graph build is much heavier than PCoA — clamp its input harder so a
+    # many-batch cohort (HMC) doesn't crash the browser/laptop.
+    if ordination == "UMAP":
+        cap = min(cap, 1200)
     basis_opts = ["Global filtered data", "Global root cohort"]
     if mode.startswith("Separate"):
         basis_opts.append("Separate per batch")
@@ -1904,7 +2268,10 @@ def _beta_real(metric: str, ordination: str):
         st.warning("No samples for the current selection.")
         return
     if len(display_idx) > cap:
-        display_idx = np.random.default_rng(0).choice(display_idx, cap, replace=False)
+        # stratified across batches so the ordination sees a REPRESENTATIVE slice of
+        # all selected batches (not just the largest) — and stays UMAP-safe.
+        b_lab = root_meta.iloc[display_idx][batch_col].astype(str).values
+        display_idx = display_idx[_stratified_subsample(b_lab, cap, seed=0)]
     props, meta = root_props.iloc[display_idx], root_meta.iloc[display_idx]
 
     if highlight is not None:
@@ -2045,6 +2412,12 @@ def _beta_models(metric: str, ordination: str):
         help="Off = real + generated points share the same panel (current "
              "behaviour). On = each gets its own panel, so dense overlapping "
              "point clouds don't obscure each other.")
+    show = st.radio("Show", ["both", "real only", "generated only"], horizontal=True,
+                    key="beta_cmp_show",
+                    help="Restricts the SCATTER PLOT to just real or just generated "
+                         "points. The ordination geometry and the within-real/real↔gen "
+                         "gap table below are unaffected — both still need real + "
+                         "generated to be meaningful.")
 
     rng = np.random.default_rng(cfg["seed"])
     REAL_MAX, GEN_MAX = (300, 200) if combined else (500, 500)   # bound O(N^2)/O(N^3)
@@ -2156,25 +2529,30 @@ def _beta_models(metric: str, ordination: str):
         else:
             coords, _ = diversity.ordinate(D, ordination)
         source = sum(([nm] * len(p) for nm, p, _ in parts), [])
-        df = {"PCo1": coords[:, 0], "PCo2": coords[:, 1], "source": source}
+        df = pd.DataFrame({"PCo1": coords[:, 0], "PCo2": coords[:, 1], "source": source})
         if is_batch:                               # colour by batch, symbol by source
             df["batch"] = np.concatenate([real_lab] + [gb for _, _, gb in gens])
+        if show != "both":
+            df = df[(df["source"] == "real") if show == "real only"
+                    else (df["source"] != "real")].reset_index(drop=True)
+        if is_batch:
             fig = px.scatter(df, x="PCo1", y="PCo2", color="batch",
                              symbol=None if split else "source",
                              facet_row="source" if split else None,
                              category_orders={"batch": io.grouped_category_order(df["batch"])},
                              color_discrete_map=colors.stable_discrete_colors(df["batch"]),
-                             title=f"{ordination} ({metric}) — shared ordination, by batch")
+                             title=f"{ordination} ({metric}) — shared ordination, by batch "
+                                   f"({show})")
         else:
             fig = px.scatter(df, x="PCo1", y="PCo2", color="source",
                              facet_row="source" if split else None,
                              color_discrete_map={"real": models.REAL_COLOR},
                              category_orders={"source": io.grouped_category_order(df["source"])},
-                             title=f"{ordination} ({metric}) — all models + real (shared)")
+                             title=f"{ordination} ({metric}) — {show} (shared ordination)")
         fig.update_traces(marker=dict(size=5, opacity=0.5))
         if split:
             fig.update_yaxes(matches="y").update_xaxes(matches="x")
-            fig.update_layout(height=300 * (len(gens) + 1))   # one row per source
+            fig.update_layout(height=300 * df["source"].nunique())   # one row per source
         show_plot(fig, width="stretch")
         nr = len(real_p)
         rr = D[:nr, :nr][np.triu_indices(nr, 1)].mean()
@@ -2185,6 +2563,9 @@ def _beta_models(metric: str, ordination: str):
                          f"{metric} real↔gen": D[:nr, off:off + ng].mean(),
                          "gap (↓)": abs(D[:nr, off:off + ng].mean() - rr)})
             off += ng
+        if show != "both":
+            st.caption("Table below always compares the full real + generated "
+                       "samples, regardless of the Show filter above.")
         st.dataframe(pd.DataFrame(rows).set_index("model"), width="stretch")
         return
 
@@ -2230,6 +2611,9 @@ def _beta_models(metric: str, ordination: str):
                                        "gap (↓)": abs(rg - rr)}))
 
     plot = pd.concat(frames, ignore_index=True)
+    if show != "both":
+        plot = plot[plot["kind"] == ("real" if show == "real only" else "generated")
+                    ].reset_index(drop=True)
     if dual_cmap is not None:
         cmap = {**dual_cmap, "generated": "#bbbbbb"}
         colour_order = list(dual_order) + ["generated"]
@@ -2243,23 +2627,27 @@ def _beta_models(metric: str, ordination: str):
         colour_order = io.grouped_category_order(plot["colour"])
     if split:
         # real (top row) vs generated (bottom row) stacked VERTICALLY; one column
-        # per model. Two facet rows, so a fixed two-row height reads well.
+        # per model. Two facet rows, so a fixed two-row height reads well (one row
+        # when the Show filter above restricts to just real or just generated).
         fig = px.scatter(plot, x="PCo1", y="PCo2", color="colour",
                          category_orders={"colour": colour_order},
                          facet_row="kind", facet_col="model", color_discrete_map=cmap,
-                         height=620,
-                         title=f"{ordination} ({metric}) — real (top) vs generated (bottom)"
+                         height=320 * plot["kind"].nunique(),
+                         title=f"{ordination} ({metric}) — {show}"
                                + (f" (coloured by {colour_by})" if by_attr else ""))
     else:
         fig = px.scatter(plot, x="PCo1", y="PCo2", color="colour",
                          symbol="kind" if by_attr else None,
                          category_orders={"colour": colour_order},
                          facet_col="model", facet_col_wrap=3, color_discrete_map=cmap,
-                         title=f"{ordination} ({metric}) — real vs generated"
+                         title=f"{ordination} ({metric}) — {show}"
                                + (f" (coloured by {colour_by})" if by_attr else ""))
     fig.update_traces(marker=dict(size=5, opacity=0.6))
     fig.update_yaxes(matches=None).update_xaxes(matches=None)
     show_plot(fig, width="stretch")
+    if show != "both":
+        st.caption("Table below always compares the full real + generated "
+                   "samples, regardless of the Show filter above.")
     st.dataframe(pd.DataFrame(gaps).set_index("model"), width="stretch")
 
 
@@ -2289,10 +2677,14 @@ def page_trees():
         _, cohort = picked_cohort
         name2run = {r["name"]: r for r in cohort}
         run_names = sorted(name2run, key=lambda n: -name2run[n]["mtime"])
+        def _tree_run_label(n: str) -> str:
+            dedup = models.dedup_tag(name2run[n])
+            return (f"{n}  [{models.nice_name(name2run[n]['model_type'])}]"
+                    + (f"  ·  ⚠️ {dedup}" if dedup else "")
+                    + f"  ·  trained {name2run[n]['trained_at']}")
+
         run_name = st.selectbox(
-            "Model run", run_names, key="tree_run",
-            format_func=lambda n: (f"{n}  [{models.nice_name(name2run[n]['model_type'])}]"
-                                    f"  ·  trained {name2run[n]['trained_at']}"))
+            "Model run", run_names, key="tree_run", format_func=_tree_run_label)
         try:
             tree, taxa = trees.run_tree(name2run[run_name]["path"])
         except Exception as e:  # noqa: BLE001
@@ -2363,10 +2755,16 @@ def page_training():
             picked_runs = [names[0]]
         st.session_state[run_key] = picked_runs
     st.session_state[auto_key] = names[0]
+    def _curve_run_label(n: str) -> str:
+        # find_run_dirs() is torch-free (no config parsed) -- fall back to the
+        # run-NAME convention (same "_ops_" tag_prefix model_comparison_controls'
+        # own _run_set() checks) rather than loading a checkpoint just for this.
+        dedup = "1 obs/subj" if "_ops_" in Path(n).name else ""
+        return (f"{n}" + (f"  ·  ⚠️ {dedup}" if dedup else "") + "  ·  trained "
+                f"{datetime.fromtimestamp(by_name[n]['mtime']):%Y-%m-%d %H:%M}")
+
     picked = st.multiselect(
-        "Runs", names, key=run_key,
-        format_func=lambda n: (f"{n}  ·  trained "
-                                f"{datetime.fromtimestamp(by_name[n]['mtime']):%Y-%m-%d %H:%M}"))
+        "Runs", names, key=run_key, format_func=_curve_run_label)
     if not picked:
         return
 
@@ -2477,52 +2875,76 @@ def _train_form():
     source = base.get("loader", "cmd")
     cat_cols = io.CMD_CAT_COLS if source == "cmd" else io.HMC_CAT_COLS
 
-    st.markdown("**Covariates** — batch (`b_n`) and label (`s_n`)")
+    st.markdown("**Covariate** — the model conditions on the batch (`s_n`) only")
     c1, c2, c3 = st.columns(3)
     batch_col = c1.selectbox(
-        "batch_col (b_n)", cat_cols,
+        "batch_col (s_n — the one modelled covariate)", cat_cols,
         index=cat_cols.index(base.get("batch_col")) if base.get("batch_col")
         in cat_cols else 0, key="train_batchcol")
     UNCOND = "(none — unconditional)"
-    label_opts = [UNCOND] + cat_cols
+    pheno_opts = [UNCOND] + cat_cols
     cur_label = base.get("label_col")
     label_col = c2.selectbox(
-        "label_col (s_n)", label_opts,
-        index=label_opts.index(cur_label) if cur_label in label_opts else 0,
+        "label_col (phenotype — METADATA ONLY)", pheno_opts,
+        index=pheno_opts.index(cur_label) if cur_label in pheno_opts else 0,
         key="train_labelcol",
-        help="Pick a metadata column to condition s_n on, or "
-             "'(none — unconditional)' to switch the disease/target axis off "
-             "(u→z module becomes identity → unconditional generation).")
-    batch_mode = c3.selectbox("batch_mode", ["fixed", "random_effect"],
-                              index=["fixed", "random_effect"].index(
-                                  base.get("batch_mode", "fixed")),
-                              key="train_batchmode")
+        help="Carried into bundle metadata so the dashboard can colour, filter "
+             "and score by it. The model never conditions on it.")
+    unconditional = c3.checkbox(
+        "unconditional_sn", bool(base.get("unconditional_sn", False)),
+        key="train_uncond",
+        help="Drop covariate conditioning entirely: no u→z module, level-1 "
+             "encoder and gate. Forced on for single-study cohorts.")
 
-    st.markdown("**Model(s) + s_n conditioner**")
+    st.markdown("**Model(s) + objective**")
     c4, c5, c6 = st.columns(3)
     ALL_MODELS = ["tree", "flat", "dm_tree", "dm_flat", "flat_pln", "tree_ln",
-                 "taxapln", "taxapln_zi", "taxapln_adv"]
+                 "ltn_mn", "ltn_paper", "taxapln", "taxapln_zi",
+                 "mbgan", "dtmm", "ltn_pg"]
+    # models whose training entrypoint isn't train_treevae.py (GAN / MCMC samplers)
+    SCRIPT_BY_MODEL = {"mbgan": "experiments/train_mbgan.py",
+                       "dtmm": "experiments/train_dtmm.py",
+                       "ltn_pg": "experiments/train_ltn_pg.py"}
     default_model = base.get("model", "tree")
     models_sel = c4.multiselect(
         "model(s) — select multiple to launch one job each", ALL_MODELS,
         default=[default_model] if default_model in ALL_MODELS else ["tree"],
         key="train_model",
-        help="taxapln/taxapln_zi/taxapln_adv ignore the uz_type/kl_z_weight/"
-             "zu_prior_scale/batch_mode fields below (different constructor "
-             "contract — see CLAUDE.md's TaxaPLN section); they're harmlessly "
-             "left unused in the derived config for those model types.")
+        help="taxapln/taxapln_zi ignore the uz_type/kl_z_weight/zu_prior_scale "
+             "fields below (different constructor contract — see CLAUDE.md's "
+             "TaxaPLN section); they're harmlessly left unused in the derived "
+             "config for those model types.")
     with st.expander("What's different about each model?"):
         for m in ALL_MODELS:
             st.markdown(f"- **{m}** — {MODEL_NOTES[m]}")
-    uz_disabled = label_col == UNCOND
+    _gibbs = [m for m in models_sel if m in ("dtmm", "ltn_pg")]
+    if _gibbs:
+        st.warning(f"⚠️ **{', '.join(_gibbs)}** are MCMC samplers (collapsed / Pólya-Gamma "
+                   "Gibbs) that scale with N·(K−1) per iteration — set a **subsample** below "
+                   "(e.g. 2500–8000), otherwise a full-cohort run (HMC ≈146k) will crawl. "
+                   "DTMM is a clustering model (no generation-fidelity metrics); view it in "
+                   "the **Latent → Batch-free space** tab.")
+    uz_disabled = bool(unconditional)
+    _UZ = ["xattn1", "mhattn", "attention", "film", "linear", "mlp"]
+    _cur_uz = base.get("uz_type", "xattn1")
     uz_type = c5.selectbox(
-        "uz_type (s_n)", ["film", "linear", "mlp", "attention", "xattn1", "mhattn"],
-        index=0, key="train_uztype",
-        help="Inactive (identity) when label_col is unconditional or single-level.",
+        "uz_type — the u→z BATCH conditioner", _UZ,
+        index=_UZ.index(_cur_uz) if _cur_uz in _UZ else 0, key="train_uztype",
+        help="Cross-attention (xattn1 / mhattn) is the project default for "
+             "learning the batch effect. Inactive when unconditional.",
         disabled=uz_disabled)
-    kl_z_weight = c6.number_input("kl_z_weight", 0.0, 50.0,
+    _LM = ["elbo", "elbo_mrvi"]
+    _cur_lm = base.get("loss_mode", "elbo")
+    loss_mode = c6.selectbox(
+        "loss_mode", _LM, index=_LM.index(_cur_lm) if _cur_lm in _LM else 0,
+        key="train_lossmode",
+        help="'elbo' = recon + β·(kl_u + kl_subj). 'elbo_mrvi' adds "
+             "β·kl_z_weight·kl_z, the MrVI penalty on the covariate residual "
+             "eps = z − z_base.")
+    kl_z_weight = c6.number_input("kl_z_weight (elbo_mrvi only)", 0.0, 50.0,
                                   float(base.get("kl_z_weight", 1.0)), 0.5,
-                                  key="train_klz", disabled=uz_disabled)
+                                  key="train_klz",
+                                  disabled=uz_disabled or loss_mode != "elbo_mrvi")
 
     st.markdown("**z/u prior + run length**")
     c7, c8, c9 = st.columns(3)
@@ -2545,9 +2967,9 @@ def _train_form():
 
     # build one derived config per selected model (base + shared overrides + that
     # model's own out_dir). batch_col/label_col have no CLI flag on
-    # train_treevae.py, so they must travel via the config file. taxapln/taxapln_zi
-    # ignore uz_type/kl_z_weight/zu_prior_scale/batch_mode (different constructor
-    # contract, see CLAUDE.md) -- harmless extra keys, never read for those types.
+    # train_treevae.py, so they must travel via the config file. Retired keys
+    # (batch_mode/decoder_type/zb_penalty_weight/adv_batch_weight) are stripped
+    # from the base so an older config can still be used as a starting point.
     per_model_out_dir = {
         m: (out_dir_base if len(models_sel) == 1 else f"{out_dir_base}_{m}")
         for m in models_sel
@@ -2555,8 +2977,12 @@ def _train_form():
     derived_by_model = {}
     for m in models_sel:
         d = dict(base)
-        d.update(model=m, batch_mode=batch_mode, batch_col=batch_col,
+        d.pop("batch_mode", None); d.pop("decoder_type", None)
+        d.pop("zb_penalty_weight", None); d.pop("adv_batch_weight", None)
+        d.update(model=m, batch_col=batch_col,
                  label_col=(None if label_col == UNCOND else label_col),
+                 unconditional_sn=bool(unconditional),
+                 loss_mode=loss_mode,
                  uz_type=uz_type, kl_z_weight=kl_z_weight,
                  zu_prior_scale=zu_prior_scale, learn_zu_prior_scale=learn_zu,
                  epochs=int(epochs), out_dir=per_model_out_dir[m])
@@ -2579,8 +3005,11 @@ def _train_form():
             # launches in the same second never collide on the config filename.
             cfg_path = jobs.new_cfg_path(f"train_cfg_{m}_{datetime.now():%Y%m%d-%H%M%S}")
             cfg_path.write_text(json.dumps(d, indent=2))
-            cmd = ["python", "experiments/train_treevae.py",
-                   "--config", str(cfg_path), "--device", "cpu"]
+            script = SCRIPT_BY_MODEL.get(m, "experiments/train_treevae.py")
+            cmd = ["python", script, "--config", str(cfg_path)]
+            # train_dtmm.py/train_ltn_pg.py take no --device (CPU MCMC); the others do.
+            if m not in ("dtmm", "ltn_pg"):
+                cmd += ["--device", "cpu"]
             if int(subsample) > 0:
                 cmd += ["--subsample", str(int(subsample))]
             jid = jobs.launch(cmd, label=f"train · {per_model_out_dir[m]}")
@@ -2674,9 +3103,12 @@ def _models_panel():
     trained after the dashboard loaded won't appear in the comparison tabs until
     the cache is cleared here.
     """
-    st.caption("Every trained run under `outputs/` (has a best_model.pt). Use "
-               "**Rescan** to pick up newly-trained models in the comparison tabs, "
-               "or delete runs you no longer need.")
+    st.caption("Every trained run under `outputs/` (has a best_model.pt), **newest "
+               "first** — this table is the answer to \"what did I just train?\". "
+               "The analysis pages reach the same runs via their picker's "
+               "**Browse by → Recently trained** mode. Use **Rescan** to pick up "
+               "models trained since the dashboard loaded, or delete runs you no "
+               "longer need.")
     if st.button("🔄 Rescan checkpoints", key="models_rescan"):
         models.clear_run_caches()
         st.toast("Rescanned — new models now appear in the comparison tabs.")
@@ -2742,25 +3174,118 @@ def _pca2(X, fit=None):
     return (X - mu) @ comps.T, frac, fit
 
 
+def _latent_methods() -> list[str]:
+    """Embedding methods offered for latent (Euclidean) point-clouds on the u/z and
+    z/v tabs: PCA always, plus the same nonlinear embedders the Beta tab exposes —
+    UMAP only when its (heavy, numba) dependency imports cleanly, t-SNE always."""
+    methods = ["PCA"]
+    if getattr(diversity, "_UMAP_OK", False):
+        methods.append("UMAP")
+    methods.append("t-SNE")
+    return methods
+
+
+def _latent_embed_2d(Xr, Xg, method: str, seed: int = 42):
+    """Embed a real (``Xr``) and generated (``Xg``) latent cloud — either may be
+    empty — into ONE shared 2-D frame. Returns ``(coords_r, coords_g, suffix)``
+    where ``suffix`` annotates the plot title.
+
+    PCA keeps the existing behaviour: fit on the real cloud (or generated when real
+    is absent) and PROJECT the other onto those axes, so the two are directly
+    comparable and the suffix carries explained variance. UMAP/t-SNE have no linear
+    out-of-sample projection, so real+generated are stacked and embedded JOINTLY on
+    their Euclidean distance matrix — the nonlinear analog of a shared PCA frame,
+    matching how the Beta tab shares one ordination across real vs models."""
+    from scipy.spatial.distance import pdist, squareform
+    Xr = np.asarray(Xr, float)
+    Xg = np.asarray(Xg, float)
+    if method == "PCA":
+        cr = np.zeros((0, 2))
+        cg = np.zeros((0, 2))
+        frac = np.zeros(2)
+        fit = None
+        if len(Xr):
+            cr, frac, fit = _pca2(Xr)
+        if len(Xg):
+            cg, frac, fit = _pca2(Xg, fit)   # reuse real's axes when fit is set
+        return cr, cg, f"PC1 {frac[0] * 100:.0f}% · PC2 {frac[1] * 100:.0f}%"
+    # nonlinear (UMAP / t-SNE): joint embedding, no separate projection
+    stack = np.vstack([a for a in (Xr, Xg) if len(a)])
+    coords, _ = diversity.ordinate(squareform(pdist(stack, metric="euclidean")),
+                                   method)
+    nr = len(Xr)
+    return coords[:nr], coords[nr:], f"{method} (shared embedding)"
+
+
+def _eps_scale_control() -> float:
+    """λ slider: rescale the u→z batch residual at INFERENCE.
+
+        eps = uz(u, s)      the batch effect this model learned
+        z   = u + λ·eps
+
+    λ=0 gives the batch-free latent exactly (z == u), λ=1 the trained model
+    untouched, λ>1 an exaggerated batch effect.  Every panel on this page reads
+    z, so the whole page — PCA overlay, classifier AUC, silhouettes, the
+    batch×batch counterfactual matrix — responds live.
+
+    NOT a substitute for `kl_z_weight`.  That is a TRAINING-time term in the
+    objective and is baked into the weights; changing it requires retraining and
+    would alter what the model learned, whereas this alters only how much of the
+    learned residual is applied.  The caption says so on-screen, because a slider
+    that silently implied otherwise would be worse than no slider.
+    """
+    c1, c2 = st.columns([3, 1])
+    with c1:
+        lam = st.slider(
+            "Batch-effect strength λ  —  z = u + λ·eps", 0.0, 2.0,
+            value=float(st.session_state.get("latent_eps_scale", 1.0)),
+            step=0.05, key="latent_eps_scale",
+            help="Scales the learned u→z residual at inference. 0 = batch-free "
+                 "(z collapses to u), 1 = the model as trained, >1 exaggerates "
+                 "the batch effect. This is a VIEW transform on a fixed "
+                 "checkpoint — it does NOT change kl_z_weight, which is a "
+                 "training-time penalty baked into the weights.")
+    with c2:
+        st.markdown("<div style='height:1.9em'></div>", unsafe_allow_html=True)
+        if st.button("Reset λ = 1", key="latent_eps_reset",
+                     disabled=(lam == 1.0), use_container_width=True):
+            st.session_state["latent_eps_scale"] = 1.0
+            st.rerun()
+    if lam != 1.0:
+        note = ("λ = 0 — showing the BATCH-FREE latent: z is exactly u, so any "
+                "batch structure still visible is inherited from the composition, "
+                "not from conditioning."
+                if lam == 0.0 else
+                f"λ = {lam:.2f} — the learned batch effect is scaled "
+                f"{'down' if lam < 1 else 'up'} by {lam:.2f}×. Not a retrain: the "
+                f"checkpoint is unchanged.")
+        st.info(note)
+    return float(lam)
+
+
 # ── Section: Latent space (u / z) ─────────────────────────────────────────────
 def page_latent():
-    st.header("Latent space (u / z): real vs generated")
+    st.header("Latent space")
     st.caption(
-        "**Estimated** latents = real and generated counts run back through the "
-        "encoder. **u** = sample-unaware state latent; **z** = u + the "
-        "target(disease) effect. Generated samples are covariate-matched to real "
-        "(same batch & disease), so a tight real↔generated overlap means the "
-        "generator reproduces the real latent manifold. PCA is fit on the real "
-        "latents; generated points are projected onto the same axes. "
-        "(Tree / Flat VAE and their DM variants — MB-GAN has no u/z.)")
+        "Everything about the latent, in one place: the batch-corrected space, the "
+        "batch effect on it, and how faithfully generation reproduces it.\n\n"
+        "**u** = the encoder posterior mean — BATCH-CORRECTED by construction, since "
+        "the encoder is FiLM-conditioned on the batch and the decoder never sees it. "
+        "**z** = u + the u→z cross-attention residual = the batch-SPECIFIC latent. "
+        "The batch is the only modelled covariate; phenotype columns (disease, age, …) "
+        "are metadata here — available to colour, filter and score by, never "
+        "conditioned on. **Estimated** latents mean real and generated counts are run "
+        "back through the same encoder, so the two are directly comparable.")
     cfg = model_comparison_controls("latent")
     if not cfg:
         return
     runs_lat = [(n, m) for n, m in cfg["runs"]
                 if models.latent_supported(m["model_type"])]
     if not runs_lat:
+        unsupported = sorted({models.nice_name(m["model_type"])
+                              for _, m in cfg["runs"]})
         st.info("Pick a **Tree**, **Flat**, or **DM** VAE run — u/z latents "
-                "aren't defined for MB-GAN.")
+                f"aren't defined for {', '.join(unsupported)}.")
         return
 
     batch_ids = tuple(b for b, _, _ in
@@ -2770,11 +3295,92 @@ def page_latent():
     md_all = models.cohort_metadata(cfg["ref"])
     cat_cols = [c for c in (io.CMD_CAT_COLS + io.HMC_CAT_COLS) if c in md_all.columns]
 
-    tab_pca, tab_c2st = st.tabs(["PCA (real vs generated)", "Predict covariate (classifier test)"])
+    eps_scale = _eps_scale_control()
+    fkw = dict(fkw, eps_scale=eps_scale)
+
+    tab_pca, tab_c2st, tab_bf, tab_eff = st.tabs(
+        ["PCA (real vs generated)", "Predict covariate (classifier test)",
+         "Batch-free space", "Batch effect"])
     with tab_pca:
         _latent_pca_tab(cfg, runs_lat, batch_ids, fkw, md_all, cat_cols)
     with tab_c2st:
         _latent_c2st_tab(cfg, runs_lat, batch_ids, fkw, md_all, cat_cols)
+    with tab_bf:
+        _latent_batchfree_tab()
+    with tab_eff:
+        _latent_effect_tab(runs_lat, cfg, eps_scale)
+
+
+def _latent_effect_tab(runs_lat, cfg, eps_scale: float = 1.0):
+    """Per-batch magnitude of the u→z residual + a clustering of the batch
+    signatures — what the retired Batch (z/v) page used to show, now expressed on
+    the single covariate that actually exists.
+
+    ``eps_scale`` (the page's λ) multiplies the signature matrix, which is exactly
+    consistent with the rest of the page: under z = u + λ·eps the effective
+    residual IS λ·eps, so its magnitude scales by λ. Note the CLUSTERING is
+    unchanged by λ — a uniform scaling cannot reorder batches — so only the
+    magnitudes move, which is the honest behaviour."""
+    import numpy as np
+    import matplotlib.pyplot as plt
+
+    st.caption(
+        "The batch acts on the latent through the u→z residual **eps = z − u**. "
+        "Its magnitude per study is the batch-effect size the model learned; the "
+        "signature matrix (mean eps induced by each batch over a shared reference "
+        "population of u draws, MrVI's counterfactual convention) clusters studies "
+        "by *how* they shift composition. A near-zero eps everywhere means the "
+        "covariate collapsed — check `val_zu_penalty` on the Training curves page.")
+
+    for name, meta in runs_lat:
+        lab = f"{Path(name).name} [{models.nice_name(meta['model_type'])}]"
+        st.subheader(lab)
+        try:
+            model, _mt = models._model(meta["path"], cfg["ref"])
+            _, bundle = models._bundle(cfg["ref"])
+            from treevae.model import covariate_effect_matrix
+            eff = covariate_effect_matrix(model)
+            if eff is not None and eps_scale != 1.0:
+                eff = eff * float(eps_scale)
+        except Exception as e:  # noqa: BLE001
+            st.warning(f"Skipped **{lab}** — {e}")
+            continue
+        if eff is None:
+            st.info("Unconditional model — no covariate residual to show.")
+            continue
+        E = eff.numpy()
+        md = bundle["metadata"]
+        idx2lab = (md.groupby("batch_idx")["batch_label"].first().to_dict()
+                   if "batch_label" in md.columns else {})
+        names = [str(idx2lab.get(i, i)) for i in range(E.shape[0])]
+        norms = np.linalg.norm(E, axis=1)
+        order = np.argsort(norms)[::-1]
+
+        c1, c2 = st.columns([2, 3])
+        with c1:
+            fig, ax = plt.subplots(figsize=(5, max(2.5, 0.28 * len(order))))
+            ax.barh(range(len(order)), norms[order], color="#3b75af")
+            ax.set_yticks(range(len(order)))
+            ax.set_yticklabels([names[i] for i in order], fontsize=7)
+            ax.invert_yaxis(); ax.set_xlabel("‖eps_b‖  (batch effect size)")
+            fig.tight_layout(); st.pyplot(fig); plt.close(fig)
+        with c2:
+            if len(order) > 2:
+                D = np.linalg.norm(E[:, None, :] - E[None, :, :], axis=-1)
+                fig, ax = plt.subplots(figsize=(5.6, 5))
+                im = ax.imshow(D, cmap="magma")
+                ax.set_xticks(range(len(names)))
+                ax.set_xticklabels(names, rotation=90, fontsize=6)
+                ax.set_yticks(range(len(names)))
+                ax.set_yticklabels(names, fontsize=6)
+                ax.set_title("batch × batch counterfactual distance ‖eps_i − eps_j‖")
+                fig.colorbar(im, ax=ax, shrink=0.8)
+                fig.tight_layout(); st.pyplot(fig); plt.close(fig)
+            else:
+                st.info("Need ≥3 batches for the counterfactual distance matrix.")
+        st.dataframe(pd.DataFrame({"batch": [names[i] for i in order],
+                                   "eps_norm": np.round(norms[order], 4)}),
+                     hide_index=True, height=240)
 
 
 def _latent_pca_tab(cfg, runs_lat, batch_ids, fkw, md_all, cat_cols):
@@ -2796,14 +3402,48 @@ def _latent_pca_tab(cfg, runs_lat, batch_ids, fkw, md_all, cat_cols):
     # variable; a multi-select 'Colour by' already composites several at once.
     hue_col = (shade_hue_control(c4, ["batch"] + cat_cols, _sel_cols[0],
                                  "latent_shadehue") if len(_sel_cols) == 1 else None)
+    cm1, cm2 = st.columns([1, 3])
+    method = cm1.radio("Embedding", _latent_methods(), horizontal=True,
+                       key="latent_method",
+                       help="PCA is linear — fit on real, generated projected onto "
+                            "the same axes (explained variance in the title). "
+                            "UMAP/t-SNE are nonlinear and embed real+generated "
+                            "JOINTLY on their Euclidean distance, so positions are "
+                            "shared but carry no variance/axis meaning.")
     separate = st.checkbox(
         "Separate real / generated into stacked panels", key="latent_separate",
         help="Instead of overlaying real (blue) and generated (red) on one "
-             "scatter, show them one above the other on the SAME PCA axes — much "
-             "easier to see each cloud when they overplot.")
+             "scatter, show them one above the other on the SAME embedding axes — "
+             "much easier to see each cloud when they overplot.")
+    # PLOT-LEVEL CAP, separate from the "Cap / batch" control above. That one
+    # bounds sampling PER BATCH, so on a many-batch cohort the TOTAL still scales
+    # with the batch count: HMC at 390 batches x 300/batch is 117k real + 117k
+    # generated, per panel, per model — enough to hang the browser on the scatter
+    # and, for UMAP/t-SNE (which embed real+generated jointly), to never finish.
+    # Beta diversity already bounds its ordination this way (REAL_MAX/GEN_MAX).
+    max_pts = cm2.select_slider(
+        "Max points per side (real / generated)", [500, 1000, 2000, 4000, 8000, 20000],
+        value=4000, key="latent_max_pts",
+        help="Applied AFTER the per-batch cap and the filters, stratified across "
+             "batches so every selected batch stays represented instead of the "
+             "largest ones crowding the rest out. Raise it for a denser cloud; "
+             "UMAP/t-SNE get slow above a few thousand points.")
 
     def _series(md, src, n):
         return multi_color_labels(md, colour_by, src, n)
+
+    def _cap_side(X1, X2, md, cap):
+        """Subsample a row-aligned (u, z, metadata) triple to ``cap`` rows,
+        stratified across batches when the batch label is available."""
+        n = len(X1)
+        if n <= cap:
+            return X1, X2, md, 0
+        lab = (md["batch_label"].astype(str).values
+               if "batch_label" in getattr(md, "columns", []) and len(md) == n
+               else np.zeros(n))
+        idx = _stratified_subsample(lab, cap, seed=cfg["seed"])
+        md_out = md.iloc[idx] if len(md) == n else md
+        return X1[idx], X2[idx], md_out, n
 
     for name, meta in runs_lat:
         lab = f"{Path(name).name} [{models.nice_name(meta['model_type'])}]"
@@ -2820,6 +3460,16 @@ def _latent_pca_tab(cfg, runs_lat, batch_ids, fkw, md_all, cat_cols):
         except Exception as e:  # noqa: BLE001
             st.warning(f"Skipped **{lab}** — {e}")
             continue
+        u_r, z_r, md_r, n_r_full = _cap_side(u_r, z_r, md_r, int(max_pts))
+        u_g, z_g, md_g, n_g_full = _cap_side(u_g, z_g, md_g, int(max_pts))
+        if n_r_full or n_g_full:
+            bits = []
+            if n_r_full:
+                bits.append(f"{len(u_r):,} of {n_r_full:,} real")
+            if n_g_full:
+                bits.append(f"{len(u_g):,} of {n_g_full:,} generated")
+            st.caption("Subsampled for plotting (stratified across batches): "
+                       + " and ".join(bits) + " points shown.")
         # PCA frame = whichever side is present (prefer real); project the other onto it
         anchor = u_r if len(u_r) >= 3 else u_g
         if len(anchor) < 3:
@@ -2844,25 +3494,23 @@ def _latent_pca_tab(cfg, runs_lat, batch_ids, fkw, md_all, cat_cols):
             cmap = colors.stable_discrete_colors(np.concatenate([r_lab, g_lab]))
         cols = st.columns(2)
         for col, lname, Xr, Xg in [(cols[0], "u", u_r, u_g), (cols[1], "z", z_r, z_g)]:
-            fit = None
+            cr, cg, suffix = _latent_embed_2d(Xr, Xg, method, cfg["seed"])
             frames = []
             if len(Xr):
-                cr, frac, fit = _pca2(Xr)
-                d = {"PC1": cr[:, 0], "PC2": cr[:, 1], "source": "real",
-                     "colour": r_lab}
-                frames.append(pd.DataFrame(d))
+                frames.append(pd.DataFrame({"PC1": cr[:, 0], "PC2": cr[:, 1],
+                                            "source": "real", "colour": r_lab}))
             if len(Xg):
-                cg, frac, fit = _pca2(Xg, fit)   # reuse real's axes if fit set
-                d = {"PC1": cg[:, 0], "PC2": cg[:, 1], "source": "generated",
-                     "colour": g_lab}
-                frames.append(pd.DataFrame(d))
+                frames.append(pd.DataFrame({"PC1": cg[:, 0], "PC2": cg[:, 1],
+                                            "source": "generated", "colour": g_lab}))
             plot = pd.concat(frames, ignore_index=True)
+            axname = "PC" if method == "PCA" else method
             scat = dict(x="PC1", y="PC2", color="colour", color_discrete_map=cmap,
+                        labels={"PC1": f"{axname}1", "PC2": f"{axname}2"},
                         category_orders={"colour": colour_order
                                          or io.grouped_category_order(plot["colour"])},
-                        title=f"{lname}   (PC1 {frac[0]*100:.0f}% · PC2 {frac[1]*100:.0f}%)")
+                        title=f"{lname}   ({suffix})")
             if separate and plot["source"].nunique() > 1:
-                # real (top) vs generated (bottom) on the SAME PCA axes
+                # real (top) vs generated (bottom) on the SAME embedding axes
                 fig = px.scatter(plot, facet_row="source", **scat)
                 fig.update_yaxes(matches="y").update_xaxes(matches="x")
                 fig.update_layout(height=680)
@@ -2903,21 +3551,26 @@ def _c2st_stats_table(df: pd.DataFrame) -> pd.DataFrame:
 
 def _latent_c2st_tab(cfg, runs_lat, batch_ids, fkw, md_all, cat_cols):
     st.caption(
-        "Train an MLP to predict a chosen covariate (disease / batch / other) "
+        "Train an MLP to predict a chosen covariate (batch / disease / other) "
         "from the estimated **u** vs **z** latents of REAL samples — a direct "
         "probe of what each latent actually encodes, complementing the PCA tab's "
-        "visual version of the same question. u is the sample-unaware state "
-        "latent (batch-free only under `random_effect` batch_mode); z = u + the "
-        "target(disease) effect. If a covariate is meant to be kept OUT of u "
-        "(e.g. disease, or batch under `random_effect`), AUC≈0.5 there is the "
-        "good outcome; z should show higher AUC if the model actually encodes it.")
+        "visual version of the same question. **u** is batch-corrected by "
+        "construction; **z** = u + the u→z batch residual. So the headline check "
+        "is BATCH: AUC≈chance on u (batch successfully removed) and clearly "
+        "higher on z (the model does encode it). Phenotype columns are metadata "
+        "the model never saw — predictable signal there is inherited from the "
+        "composition itself, not from conditioning.")
 
     run_names = [n for n, _ in runs_lat]
     runs_by_name = dict(runs_lat)
+    def _c2st_run_label(n: str) -> str:
+        dedup = models.dedup_tag(runs_by_name[n])
+        return (f"{Path(n).name} [{models.nice_name(runs_by_name[n]['model_type'])}]"
+                + (f"  ·  ⚠️ {dedup}" if dedup else ""))
+
     sel_names = st.multiselect(
         "Runs", run_names, default=run_names[:1], key="latent_c2st_runs",
-        format_func=lambda n: f"{Path(n).name} "
-                              f"[{models.nice_name(runs_by_name[n]['model_type'])}]",
+        format_func=_c2st_run_label,
         help="Pick ≥1 run — with more than one, each run's u/z is tested "
              "separately and a summary table/chart compares AUC across runs.")
     if not sel_names:
@@ -3511,52 +4164,68 @@ def _mmd_controls(prefix: str):
     return int(cap), int(n_perm), int(seed)
 
 
-def _mmd_real():
-    source, opts, ds = dataset_controls("mmd")
+def _compare_group_picker(key: str):
+    """Shared 'Distribution comparison' controls: dataset + filters + a
+    grouping column -> >=2 mutually-exclusive groups. Reused by every
+    Distribution-comparison sub-tab (MMD², RDR, Alpha, Beta) so the picker
+    only appears once and every measure compares the SAME groups — different
+    metadata cuts of a cohort, or an uploaded cohort against real data (an
+    upload's ``UPLOAD_SET_COL`` is just another groupable column).
+
+    Returns ``(source, ds, props, meta, groups)`` or ``None`` if fewer than 2
+    groups are picked yet."""
+    source, opts, ds = dataset_controls(key)
     props, meta = ds["props"], ds["meta"]
-    keep = filter_controls(ds, props, meta, "mmd", source=source)
+    keep = filter_controls(ds, props, meta, key, source=source)
     if not keep.all():
         props, meta = props[keep], meta[keep]
     if len(props) == 0:
         st.warning("No samples for the current filter selection.")
-        return
+        return None
 
     disease_col = ds.get("disease_col")
     group_cols = list(ds["cat_cols"])
     if ds["batch_col"] not in group_cols:
         group_cols = [ds["batch_col"]] + group_cols
-    gcol = st.selectbox("Grouping column (disease / batch / other)", group_cols,
-                        key="mmd_gcol")
-    groups = _pick_groups(meta[gcol], "mmd_grp", gcol == disease_col)
+    default_gcol = UPLOAD_SET_COL if UPLOAD_SET_COL in group_cols else ds["batch_col"]
+    gcol = st.selectbox(
+        "Grouping column (disease / batch / uploaded cohort / other)",
+        group_cols, index=group_cols.index(default_gcol), key=f"{key}_gcol")
+    groups = _pick_groups(meta[gcol], f"{key}_grp", gcol == disease_col)
     if len(groups) < 2:
         st.info(f"Pick ≥2 {gcol} values/tokens to compare.")
-        return
+        return None
+    return source, ds, props, meta, groups
+
+
+def _mmd_compare(source: str, groups: dict[str, np.ndarray], props: pd.DataFrame):
     sizes = {g: int(m.sum()) for g, m in groups.items()}
     st.caption(" · ".join(f"**{g}**: {n} samples" for g, n in sizes.items()))
     if any(n < 10 for n in sizes.values()):
         st.warning("Need ≥10 samples in every selected group for a stable MMD².")
         return
 
-    cap, n_perm, seed = _mmd_controls("mmd_real")
-    if st.button("Compute pairwise MMD²", key="mmd_real_run"):
-        X = diversity.clr(props.values)
-        Xg = {g: X[m] for g, m in groups.items()}
-        bar = st.progress(0.0, text="Starting…")
-        try:
-            res = mmd.mmd2_pairwise(Xg, n_perm, seed, cap,
-                                    progress_cb=_fold_progress_cb(bar, "pairs"))
-        except Exception as e:  # noqa: BLE001
-            bar.empty()
-            st.error(f"MMD² failed: {e}")
-            return
+    cap, n_perm, seed = _mmd_controls("cmp_mmd")
+    if not st.button("Compute pairwise MMD²", key="cmp_mmd_run"):
+        return
+    X = diversity.clr(props.values)
+    Xg = {g: X[m] for g, m in groups.items()}
+    bar = st.progress(0.0, text="Starting…")
+    try:
+        res = mmd.mmd2_pairwise(Xg, n_perm, seed, cap,
+                                progress_cb=_fold_progress_cb(bar, "pairs"))
+    except Exception as e:  # noqa: BLE001
         bar.empty()
-        _show_mmd_matrix(res, n_perm)
-        M = np.asarray(res["mmd2"]); iu = np.triu_indices(len(M), 1)
-        history.record("mmd", dict(
-            test="real: pairwise group distance", source=source, group_col=gcol,
-            groups=", ".join(res["names"]),
-            mmd2_mean=round(float(M[iu].mean()), 5), mmd2_max=round(float(M[iu].max()), 5),
-            n_perm=int(n_perm), cap=int(cap), seed=int(seed)))
+        st.error(f"MMD² failed: {e}")
+        return
+    bar.empty()
+    _show_mmd_matrix(res, n_perm)
+    M = np.asarray(res["mmd2"]); iu = np.triu_indices(len(M), 1)
+    history.record("mmd", dict(
+        test="compare: pairwise group distance", source=source,
+        groups=", ".join(res["names"]),
+        mmd2_mean=round(float(M[iu].mean()), 5), mmd2_max=round(float(M[iu].max()), 5),
+        n_perm=int(n_perm), cap=int(cap), seed=int(seed)))
 
 
 def _show_mmd_matrix(res: dict, n_perm: int):
@@ -3654,224 +4323,672 @@ def _mmd_models():
         show_plot(fig, width="stretch")
 
 
-def page_mmd():
-    st.header("MMD² (maximum mean discrepancy)")
+# ── Section: RDR (relative density ratio) ──────────────────────────────────────
+def rdr_arch_controls(key: str, n_features: int | None = None,
+                      n_samples: int | None = None) -> dict:
+    """Torch ratio-net architecture controls for the RDR page, prefilled with
+    :func:`lib.rdr.adaptive_arch` (scaled to the CLR feature dimension and the
+    pooled real+generated sample count). Every field is overridable."""
+    d = rdr.adaptive_arch(n_features, n_samples)
+    sig = (f"{n_features}_{n_samples}_"
+           f"{'-'.join(str(h) for h in d['hidden'])}_{d['epochs']}")
+    with st.expander("Ratio-net (MLP) architecture", expanded=False):
+        if n_features is not None and n_samples is not None:
+            st.caption(
+                f"Defaults for {int(n_samples):,} pooled real+generated rows, "
+                f"{int(n_features):,} CLR features — width tracks the feature "
+                "dimension, depth the sample count.")
+        c1, c2, c3 = st.columns(3)
+        hidden_str = c1.text_input(
+            "Hidden layer sizes (comma-sep)",
+            ",".join(str(h) for h in d["hidden"]), key=f"{key}_hidden_{sig}",
+            help="e.g. '128,128,128' = three ReLU hidden layers before the "
+                 "bounded-sigmoid r∈(0,2) head.")
+        epochs = c2.slider("Epochs (full-batch Adam)", 50, 1500, int(d["epochs"]),
+                           50, key=f"{key}_epochs_{sig}")
+        alpha_head = c3.number_input(
+            "Head temperature α", 0.05, 2.0, float(d["alpha_head"]), 0.05,
+            key=f"{key}_alpha_{sig}",
+            help="r = 2·σ(α·h); smaller α keeps the ratio gentler / more stable "
+                 "on higher-dimensional inputs (the paper uses 0.1 for 614-dim).")
+        c4, c5 = st.columns(2)
+        lr = c4.number_input("Learning rate", 1e-5, 1.0, float(d["lr"]),
+                             format="%.5f", key=f"{key}_lr_{sig}")
+        wd = c5.number_input("Weight decay (L2)", 0.0, 1.0, float(d["weight_decay"]),
+                             format="%.5f", key=f"{key}_wd_{sig}")
+    try:
+        hidden = tuple(int(x.strip()) for x in hidden_str.split(",") if x.strip())
+    except ValueError:
+        hidden = None
+    if not hidden:
+        st.warning("Couldn't parse hidden layer sizes — using the default.")
+        hidden = d["hidden"]
+    return dict(hidden=hidden, epochs=int(epochs), alpha_head=float(alpha_head),
+                lr=float(lr), weight_decay=float(wd))
+
+
+def _rdr_histogram(res: dict, nbins: int, key: str):
+    """Overlaid histogram of r(x) on real vs generated points, with the r=1
+    (perfect-fit) reference line."""
+    r_real, r_gen = res["r_real"], res["r_gen"]
+    df = pd.concat([
+        pd.DataFrame({"r": r_real, "points": "real (∼p)"}),
+        pd.DataFrame({"r": r_gen, "points": "generated (∼q)"}),
+    ], ignore_index=True)
+    fig = px.histogram(
+        df, x="r", color="points", nbins=int(nbins), barmode="overlay",
+        histnorm="probability density", range_x=[0, 2],
+        color_discrete_map={"real (∼p)": models.REAL_COLOR,
+                            "generated (∼q)": "#d62728"},
+        title="RDR r(x) — mass at 1 = well-matched; real mass →2 = under-covered, "
+              "generated mass →0 = hallucinated")
+    fig.update_traces(opacity=0.6)
+    fig.add_vline(x=1.0, line_dash="dash", line_color="gray")
+    fig.update_layout(xaxis_title="r(x) = 2p/(p+q)", legend_title_text="")
+    show_plot(fig, width="stretch", key=f"rdr_hist_{key}")
+
+
+def _rdr_per_batch(per_batch: pd.DataFrame, key: str):
+    """Per-batch H²(p,m) bar — which studies the generator fits worst."""
+    df = per_batch.dropna(subset=["hellinger2"])
+    if df.empty:
+        return
+    fig = px.bar(df, x="batch", y="hellinger2",
+                 title="Per-batch Hellinger H²(p, m) (higher = worse fit)")
+    fig.add_hline(y=rdr.MAX_HELLINGER2, line_dash="dot", line_color="gray",
+                  annotation_text="max (disjoint) ≈ 0.293")
+    fig.update_layout(xaxis_title="", yaxis_title="H²(p, m)")
+    show_plot(fig, width="stretch", key=f"rdr_batch_{key}")
+
+
+def _rdr_compare(source: str, groups: dict[str, np.ndarray], props: pd.DataFrame,
+                 meta: pd.DataFrame, ds: dict):
+    """RDR between exactly two of the picked groups. Unlike MMD² (pairwise over
+    all groups at once), each RDR run trains its own ratio-net, so with >2
+    groups picked the user chooses which pair to run rather than paying for
+    every pair automatically."""
     st.caption(
-        "Kernel two-sample distance between groups of CLR-transformed samples — "
-        "the RBF MMD² used by `evaluate_suite` and the writeup's Table 3. "
-        "0 = identical distributions, larger = further apart; a label-permutation "
-        "test gives a p-value (H₀: same distribution). Use it as a real-data "
-        "distance probe (how far is IBD from healthy?) or as a real-vs-generated "
-        "fidelity ranking of trained models.")
-    tab_real, tab_models = ((st.container(), None) if MODEL_FREE else
-                            st.tabs(["Real data (by group)", "Real vs models"]))
-    with tab_real:
-        _mmd_real()
+        "Distributional distance via the **relative density ratio** "
+        "r(x) = 2·p(x)/(p(x)+q(x)) ∈ [0,2] between two groups (Xu, Wei & Ma, "
+        "arXiv 2510.25507). A small ratio-net MLP is trained on CLR-transformed "
+        "samples to estimate r; **r≈1 everywhere ⇒ p≈q**. The global summary is "
+        "the squared Hellinger distance **H²(p, m)** between p and the 50/50 "
+        "mixture m=(p+q)/2 (0 = perfect, max ≈ 0.293).")
+    if not rdr.available():
+        st.error("PyTorch is required for RDR.")
+        return
+    names = list(groups)
+    if len(names) > 2:
+        c1, c2 = st.columns(2)
+        a = c1.selectbox("Group A (∼p)", names, index=0, key="cmp_rdr_a")
+        b = c2.selectbox("Group B (∼q)", [n for n in names if n != a],
+                         key="cmp_rdr_b")
+    else:
+        a, b = names[0], names[1]
+    ma, mb = groups[a], groups[b]
+    if int(ma.sum()) < 20 or int(mb.sum()) < 20:
+        st.warning("Need ≥20 samples in each of the two selected groups.")
+        return
+    X = diversity.clr(props.values)
+    Xa, Xb = X[ma], X[mb]
+    batch_vals = meta[ds["batch_col"]].astype(str).values
+    lab_a, lab_b = batch_vals[ma], batch_vals[mb]
+    st.caption(f"**{a}**: {len(Xa):,} samples · **{b}**: {len(Xb):,} samples "
+              f"(batch-weighted by `{ds['batch_col']}`).")
+
+    arch = rdr_arch_controls("cmp_rdr", n_features=Xa.shape[1],
+                             n_samples=len(Xa) + len(Xb))
+    c1, c2, c3 = st.columns(3)
+    weighting = c1.selectbox(
+        "Batch weighting (final aggregate)", list(rdr.WEIGHTINGS), key="cmp_rdr_weight")
+    n_folds = c2.slider("Cross-fit folds", 2, 5, 3, key="cmp_rdr_folds")
+    nbins = c3.slider("Histogram bins", 20, 100, 50, key="cmp_rdr_bins")
+
+    if not st.button(f"Estimate RDR: {a} vs {b}", key="cmp_rdr_run"):
+        return
+    bar = st.progress(0.0, text="Starting…")
+    try:
+        res = rdr.run_rdr(Xa, Xb, lab_a, lab_b, arch, 0, int(n_folds),
+                          progress_cb=_model_loop_progress(bar, 0, 1, f"{a} vs {b}",
+                                                           "cross-fit"))
+    except Exception as e:  # noqa: BLE001
+        bar.empty()
+        st.error(f"RDR failed: {e}")
+        return
+    bar.empty()
+    agg = rdr.weighted_aggregate(res["per_batch"], weighting)
+    m1, m2, m3, m4 = st.columns(4)
+    m1.metric("Global H²(p, m)", f"{res['global_hellinger2']:.4f}",
+              help=f"pooled; 0 = perfect, max ≈ {rdr.MAX_HELLINGER2:.3f}")
+    m2.metric(f"Final H² ({weighting.split()[0].lower()})",
+              f"{agg['final_hellinger2']:.4f}")
+    m3.metric(f"Mean r on {a} (→1 best)", f"{res['pooled_mean_r']:.3f}")
+    m4.metric("Mean |r−1| (→0 best)", f"{agg['final_mean_abs_dev']:.3f}")
+    _rdr_histogram(res, nbins, key="cmp")
+    _rdr_per_batch(res["per_batch"], key="cmp")
+    with st.expander("Per-batch RDR table"):
+        st.dataframe(res["per_batch"].style.format(
+            {"mean_r": "{:.3f}", "mean_abs_dev": "{:.3f}", "hellinger2": "{:.4f}"}),
+            width="stretch", key="cmp_rdr_tbl")
+    history.record("rdr", dict(
+        test="compare: pairwise group density ratio", source=source,
+        group_a=a, group_b=b, weighting=weighting,
+        global_hellinger2=round(res["global_hellinger2"], 5),
+        final_hellinger2=round(agg["final_hellinger2"], 5),
+        final_mean_abs_dev=round(agg["final_mean_abs_dev"], 4),
+        n_folds=int(n_folds), seed=0))
+
+
+def _alpha_compare(groups: dict[str, np.ndarray], props: pd.DataFrame):
+    alpha = diversity.alpha_diversity(props.values)
+    metric = st.selectbox("Metric", ALPHA_METRICS, key="cmp_alpha_metric")
+    Xg = {g: alpha[metric].values[m] for g, m in groups.items()}
+    sizes = {g: len(v) for g, v in Xg.items()}
+    st.caption(" · ".join(f"**{g}**: {n} samples" for g, n in sizes.items()))
+
+    fig = go.Figure()
+    for g, vals in Xg.items():
+        fig.add_trace(go.Histogram(x=vals, name=g, histnorm="probability density",
+                                   opacity=0.55, nbinsx=40))
+    fig.update_layout(barmode="overlay", title=f"{metric} by group",
+                      xaxis_title=metric, yaxis_title="density")
+    show_plot(fig, width="stretch", key="cmp_alpha_hist")
+
+    rows = [dict(group=g, mean=float(np.mean(v)), std=float(np.std(v)), n=len(v))
+           for g, v in Xg.items()]
+    st.dataframe(pd.DataFrame(rows).set_index("group").style.format(
+        {"mean": "{:.4f}", "std": "{:.4f}"}), width="stretch")
+
+    if not st.button("Compute pairwise KS test", key="cmp_alpha_run"):
+        return
+    try:
+        res = diversity.ks_pairwise(Xg)
+    except Exception as e:  # noqa: BLE001
+        st.error(f"KS test failed: {e}")
+        return
+    names = res["names"]
+    dfk = pd.DataFrame(res["ks"], index=names, columns=names)
+    st.markdown("**KS statistic** (higher = more different; 0 = identical)")
+    figk = px.imshow(dfk, text_auto=".3f", color_continuous_scale="Blues",
+                     aspect="auto", title=f"Pairwise KS statistic ({metric})")
+    show_plot(figk, width="stretch", key="cmp_alpha_ks_fig")
+    dfp = pd.DataFrame(res["p_value"], index=names, columns=names)
+    st.markdown("**KS p-value** (H₀: same distribution — small p ⇒ "
+               "significantly different)")
+    figp = px.imshow(dfp, text_auto=".3f", color_continuous_scale="Reds_r",
+                     zmin=0, zmax=1, aspect="auto", title="KS test p-value")
+    show_plot(figp, width="stretch", key="cmp_alpha_p_fig")
+
+
+def _beta_compare(groups: dict[str, np.ndarray], props: pd.DataFrame):
+    metric = st.selectbox("Distance", list(diversity.DISTANCES), key="cmp_beta_metric")
+    cap = st.slider("Max samples (O(N²) distance)", 100, 2500, 800, 100,
+                    key="cmp_beta_cap")
+
+    union = np.zeros(len(props), dtype=bool)
+    lab = np.full(len(props), "", dtype=object)
+    for g, m in groups.items():
+        union |= m
+        lab[m] = g
+    idx = np.flatnonzero(union)
+    if len(idx) > cap:
+        idx = idx[_stratified_subsample(lab[idx], cap, seed=0)]
+    sub_props = props.values[idx]
+    sub_groups = {g: (lab[idx] == g) for g in groups}
+    sizes = {g: int(m.sum()) for g, m in sub_groups.items()}
+    st.caption(" · ".join(f"**{g}**: {n} samples" for g, n in sizes.items())
+              + f" ({len(idx):,} total after cap)")
+    if any(n < 3 for n in sizes.values()):
+        st.warning("Need ≥3 samples in every selected group.")
+        return
+
+    if not st.button("Compute distance summary", key="cmp_beta_run"):
+        return
+    try:
+        df = diversity.group_distance_summary(sub_props, sub_groups, metric)
+    except Exception as e:  # noqa: BLE001
+        st.error(f"Distance summary failed: {e}")
+        return
+    value_cols = [c for c in df.columns if c not in ("group A", "group B")]
+    st.dataframe(df.set_index(["group A", "group B"]).style.format(
+        {c: "{:.4f}" for c in value_cols}), width="stretch")
+    fig = px.bar(df.assign(pair=[f"{a} vs {b}" for a, b in
+                                 zip(df["group A"], df["group B"])]),
+                x="pair", y="gap vs avg-within (↓)",
+                title=f"Between-group gap vs within-group spread ({metric})")
+    show_plot(fig, width="stretch", key="cmp_beta_gap_fig")
+
+
+def _rdr_models():
+    st.caption(
+        "Distributional model-quality via the **relative density ratio** "
+        "r(x) = 2·p(x)/(p(x)+q(x)) ∈ [0,2] of real (p) vs generated (q) "
+        "(Xu, Wei & Ma, arXiv 2510.25507). A small ratio-net MLP is trained on "
+        "CLR-transformed samples to estimate r; **r≈1 everywhere ⇒ p≈q**. "
+        "Per sample, **r→2** = a real region the generator UNDER-covers, **r→0** "
+        "= a region it OVER-produces (hallucinated). The global summary is the "
+        "squared Hellinger distance **H²(p, m)** between p and the 50/50 mixture "
+        "m=(p+q)/2 (0 = perfect, max ≈ 0.293).")
+    if not rdr.available():
+        st.error("PyTorch is required for RDR.")
+        return
+    cfg = model_comparison_controls("rdr")
+    if not cfg:
+        return
+    batch_ids = tuple(b for b, _, _ in
+                      models.top_batches(cfg["ref"], cfg["top_n"], cfg["sort_by"],
+                                         cfg["batch_min_n"]))
+    fkw = model_filter_spec(cfg["ref"], "rdr", batch_ids)
+    source = models.run_source(cfg["ref"])
+    try:
+        real_c, real_lab, _ = models.real_pooled(cfg["ref"], batch_ids, cfg["cap"],
+                                                 cfg["seed"], **fkw)
+    except Exception as e:  # noqa: BLE001
+        st.error(f"Sampling real cohort failed: {e}")
+        return
+    if len(real_c) < 20:
+        st.warning("Too few real samples for the current selection (need ≥20).")
+        return
+    real_X = diversity.clr(models.counts_to_props(real_c))
+    st.caption(
+        f"Real cohort after filters: {len(real_c):,} samples across "
+        f"{len(pd.unique(real_lab)):,} batches; each model generates a matched "
+        f"per-batch cohort. r(x) is cross-fit out-of-sample.")
+
+    arch = rdr_arch_controls("rdr", n_features=real_X.shape[1],
+                             n_samples=2 * len(real_c))
+    c1, c2, c3 = st.columns(3)
+    weighting = c1.selectbox(
+        "Batch weighting (final aggregate)", list(rdr.WEIGHTINGS), key="rdr_weight",
+        help="How per-batch RDR / Hellinger combine into the headline number. "
+             "Per-sample = big studies dominate (= pooled); Equal per batch = "
+             "macro-average; Inverse = up-weight small studies. The pooled global "
+             "H² is reported alongside and is weighting-independent.")
+    n_folds = c2.slider("Cross-fit folds", 2, 5, 3, key="rdr_folds")
+    nbins = c3.slider("Histogram bins", 20, 100, 50, key="rdr_bins")
+
+    if not st.button("Estimate RDR for every model", key="rdr_run"):
+        return
+    summary = []
+    n_models = len(cfg["runs"])
+    bar = st.progress(0.0, text="Starting…")
+    for i, (name, meta) in enumerate(cfg["runs"]):
+        lab = f"{name} [{models.nice_name(meta['model_type'])}]"
+        bar.progress(i / max(n_models, 1), text=f"{name}: generating…")
+        try:
+            gen_c = models.gen_pooled(meta["path"], cfg["ref"], batch_ids,
+                                      cfg["cap"], cfg["seed"], **fkw)
+            gen_lab = models.gen_batch_labels(cfg["ref"], batch_ids, cfg["cap"],
+                                              cfg["seed"], **fkw)
+            gen_X = diversity.clr(models.counts_to_props(gen_c))
+            res = rdr.run_rdr(real_X, gen_X, real_lab, gen_lab, arch, cfg["seed"],
+                              int(n_folds),
+                              progress_cb=_model_loop_progress(bar, i, n_models,
+                                                               lab, "cross-fit"))
+        except Exception as e:  # noqa: BLE001
+            st.warning(f"Skipped **{lab}** — {e}")
+            continue
+        agg = rdr.weighted_aggregate(res["per_batch"], weighting)
+        st.subheader(lab)
+        m1, m2, m3, m4 = st.columns(4)
+        m1.metric("Global H²(p, m)", f"{res['global_hellinger2']:.4f}",
+                  help=f"pooled; 0 = perfect, max ≈ {rdr.MAX_HELLINGER2:.3f}")
+        m2.metric(f"Final H² ({weighting.split()[0].lower()})",
+                  f"{agg['final_hellinger2']:.4f}")
+        m3.metric("Mean r on real (→1 best)", f"{res['pooled_mean_r']:.3f}")
+        m4.metric("Mean |r−1| (→0 best)", f"{agg['final_mean_abs_dev']:.3f}")
+        _rdr_histogram(res, nbins, key=f"{i}")
+        _rdr_per_batch(res["per_batch"], key=f"{i}")
+        with st.expander("Per-batch RDR table"):
+            st.dataframe(res["per_batch"].style.format(
+                {"mean_r": "{:.3f}", "mean_abs_dev": "{:.3f}",
+                 "hellinger2": "{:.4f}"}), width="stretch", key=f"rdr_tbl_{i}")
+        summary.append(dict(
+            model=lab, global_hellinger2=res["global_hellinger2"],
+            final_hellinger2=agg["final_hellinger2"],
+            final_mean_r=agg["final_mean_r"],
+            final_mean_abs_dev=agg["final_mean_abs_dev"]))
+        history.record("rdr", dict(
+            ref=Path(cfg["ref"]).name, model=lab, weighting=weighting,
+            global_hellinger2=round(res["global_hellinger2"], 5),
+            final_hellinger2=round(agg["final_hellinger2"], 5),
+            final_mean_abs_dev=round(agg["final_mean_abs_dev"], 4),
+            n_folds=int(n_folds), cap=cfg["cap"], seed=cfg["seed"]))
+    bar.empty()
+    if len(summary) > 1:
+        st.subheader("Model comparison (lower Hellinger = closer to real)")
+        df = pd.DataFrame(summary).sort_values("global_hellinger2").set_index("model")
+        st.dataframe(df.style.format(
+            {"global_hellinger2": "{:.4f}", "final_hellinger2": "{:.4f}",
+             "final_mean_r": "{:.3f}", "final_mean_abs_dev": "{:.3f}"}),
+            width="stretch")
+        fig = px.bar(df.reset_index(), x="model", y="global_hellinger2",
+                     title="Global Hellinger H²(p, m) per model (lower = better)")
+        fig.add_hline(y=rdr.MAX_HELLINGER2, line_dash="dot", line_color="gray")
+        show_plot(fig, width="stretch", key="rdr_summary_bar")
+
+
+def page_compare():
+    st.header("Distribution comparison")
+    st.caption(
+        "Compare any two or more groups of samples — different metadata cuts "
+        "of the same cohort, or an uploaded cohort against real data — across "
+        "every distribution-difference measure in the dashboard: **MMD²** "
+        "(kernel two-sample distance, all pairs at once), **RDR** (relative "
+        "density ratio / Hellinger², one pair at a time), **alpha diversity** "
+        "(pairwise KS test on a chosen metric), and **beta diversity** "
+        "(within- vs. between-group distance). Pick the data source, filters, "
+        "and grouping once below; every sub-tab reuses the same groups.")
+    tab_cmp, tab_models = ((st.container(), None) if MODEL_FREE else
+                           st.tabs(["Compare groups", "Real vs models"]))
+    with tab_cmp:
+        picked = _compare_group_picker("cmp")
+        if picked is not None:
+            source, ds, props, meta, groups = picked
+            t_mmd, t_rdr, t_alpha, t_beta = st.tabs(
+                ["MMD²", "RDR", "Alpha diversity", "Beta diversity"])
+            with t_mmd:
+                _mmd_compare(source, groups, props)
+            with t_rdr:
+                _rdr_compare(source, groups, props, meta, ds)
+            with t_alpha:
+                _alpha_compare(groups, props)
+            with t_beta:
+                _beta_compare(groups, props)
     if tab_models is not None:
         with tab_models:
-            _mmd_models()
+            st.caption("Real-vs-generated fidelity ranking across trained "
+                      "model checkpoints (needs torch + `outputs/`).")
+            t_mmd_m, t_rdr_m = st.tabs(["MMD²", "RDR"])
+            with t_mmd_m:
+                _mmd_models()
+            with t_rdr_m:
+                _rdr_models()
     history.render("mmd", "MMD² run history")
+    history.render("rdr", "RDR run history")
 
 
 # ── Section: Batch space (z / v) — the b_n analog of the u/z tab ────────────────
-def page_zb():
-    st.header("Batch space (z / v): real vs generated")
+def _latent_batchfree_tab():
+    """Batch-free space — the u latent and the compositions decoded from it."""
+    import numpy as np
+    import matplotlib.pyplot as plt
     st.caption(
-        "The BATCH (z→v) analog of the u/z tab. **z** = target(disease/age)-aware "
-        "latent; **v** = z + the decoder's batch shift g^{z→v}(z, b). For "
-        "linear/xattn1/attention/mhattn decoders this is the explicit `z + corr(z, b)` "
-        "the decoder already computes internally, so **v ≠ z** — comparing them shows "
-        "how far batch moves the latent (typically far larger than the u→z disease "
-        "shift). FiLM decoders apply batch in *hidden* space, so there v == z. "
-        "'Predict batch (classifier test)' quantifies batch separability in z vs v.")
-    cfg = model_comparison_controls("zb")
-    if not cfg:
-        return
-    # order by training timestamp (newest first); cfg["runs"] otherwise preserves
-    # the multiselect SELECTION order, which is why models weren't time-sorted here.
-    runs_lat = sorted((( n, m) for n, m in cfg["runs"]
-                       if models.latent_supported(m["model_type"])),
-                      key=lambda nm: -float(nm[1].get("mtime", 0.0)))
-    if not runs_lat:
-        st.info("Pick a Tree/Flat/DM VAE run — z/v latents aren't defined for MB-GAN.")
-        return
-    batch_ids = tuple(b for b, _, _ in
-                      models.top_batches(cfg["ref"], cfg["top_n"],
-                                         cfg["sort_by"], cfg["batch_min_n"]))
-    fkw = model_filter_spec(cfg["ref"], "zb", batch_ids)
-    md_all = models.cohort_metadata(cfg["ref"])
-    cat_cols = [c for c in (io.CMD_CAT_COLS + io.HMC_CAT_COLS) if c in md_all.columns]
-    tab_pca, tab_c2st = st.tabs(["PCA (real vs generated)", "Predict batch (classifier test)"])
-    with tab_pca:
-        _zb_pca_tab(cfg, runs_lat, batch_ids, fkw, cat_cols)
-    with tab_c2st:
-        _zb_c2st_tab(cfg, runs_lat, batch_ids, fkw, md_all, cat_cols)
+        "Real samples mapped into the **batch-free space**, coloured by batch, to check "
+        "the batches **mixing**. For every VAE-family model this is now EXACT rather "
+        "than a post-hoc correction: the encoder is FiLM-conditioned on the batch and "
+        "the decoder never sees it, so **u** is batch-corrected by construction and "
+        "everything batch-specific has to travel through the u→z residual. Models "
+        "without an encoder fall back to their own decomposition: LTN-PG → mixed-effects "
+        "residual at the grand mean; DTMM → per-batch node offset removed; MB-GAN → "
+        "best-effort generated at a reference batch. Lower **batch silhouette** ⇒ more "
+        "mixed.")
 
+    if not models.torch_available():
+        st.info("Install torch to use this page."); return
+    all_runs = models.find_model_runs()
+    if not all_runs:
+        st.info("No trained models found under outputs/."); return
+    c0, c1, c2 = st.columns([3, 1, 1])
+    names = [r["name"] for r in all_runs]
+    pick = c0.selectbox("Run", names, key="bf_run")
+    run = next(r for r in all_runs if r["name"] == pick)
+    run_path = run["path"]
+    n_batches_raw = int(run.get("n_batches", 8))
+    nb = max(2, n_batches_raw)
+    # default = top 10% of batches; a global sample cap below keeps the O(N²) PCoA feasible
+    if nb <= 2:
+        c1.caption(f"Top batches: {nb} (cohort has {n_batches_raw})")
+        top_n = nb
+    else:
+        top_n = c1.slider("Top batches", 2, nb, default_top_batches(nb), key=f"bf_topn_{nb}")
+    cap = c2.slider("Cap / batch", 50, 500, 200, step=50, key="bf_cap")
+    if st.button("🔄 Rescan checkpoints", key="bf_rescan"):
+        models.clear_run_caches(); st.rerun()
 
-def _zb_pca_tab(cfg, runs_lat, batch_ids, fkw, cat_cols):
-    c1, c2, c3 = st.columns(3)
-    gen_mode = c1.radio("Generation", ["vamp", "prior"], horizontal=True, key="zb_mode")
-    colour_by = c2.multiselect("Colour by", ["real vs generated", "batch"] + cat_cols,
-                               default=["real vs generated"], key="zb_colour",
-                               help="Pick one OR MORE variables — multiple metadata "
-                                    "columns are composited into one colour (e.g. "
-                                    "disease × country); symbol marks real vs gen.")
-    by_attr = any(c != "real vs generated" for c in colour_by)
-    show = c3.radio("Show", ["both", "real only", "generated only"], horizontal=True,
-                    key="zb_show")
-    separate = st.checkbox(
-        "Separate real / generated into stacked panels", key="zb_separate",
-        help="Instead of overlaying real (blue) and generated (red) on one "
-             "scatter, show them one above the other on the SAME PCA axes — much "
-             "easier to see each cloud when they overplot.")
-
-    def _lab(md, src, n):
-        return multi_color_labels(md, colour_by, src, n)
-
-    for name, meta in runs_lat:
-        st.subheader(f"{Path(name).name} [{models.nice_name(meta['model_type'])}]")
-        try:
-            z_r, v_r, md_r = (models.latent_zv_real(meta["path"], cfg["ref"], batch_ids,
-                                                    cfg["cap"], cfg["seed"], **fkw)
-                              if show != "generated only"
-                              else (np.zeros((0, 2)), np.zeros((0, 2)), pd.DataFrame()))
-            z_g, v_g, md_g = (models.latent_zv_gen(meta["path"], cfg["ref"], batch_ids,
-                                                   cfg["cap"], cfg["seed"], gen_mode, **fkw)
-                              if show != "real only"
-                              else (np.zeros((0, 2)), np.zeros((0, 2)), pd.DataFrame()))
-        except Exception as e:  # noqa: BLE001
-            st.warning(f"Skipped — {e}")
-            continue
-        if max(len(z_r), len(z_g)) < 3:
-            st.warning("Too few samples for the current selection.")
-            continue
-        if np.allclose(np.vstack([z_r, z_g]) if len(z_g) else z_r,
-                       np.vstack([v_r, v_g]) if len(v_g) else v_r):
-            st.info("v == z for this checkpoint — this is a **FiLM decoder**, which "
-                    "applies batch in hidden space (a batch-dependent affine on "
-                    "proj(z)), not as an additive latent residual. Linear/attention "
-                    "decoders show v ≠ z.")
-        cmap = (None if by_attr
-                else {"real": models.REAL_COLOR, "generated": "#d62728"})
-        r_lab, g_lab = _lab(md_r, "real", len(md_r)), _lab(md_g, "generated", len(md_g))
-        if by_attr:
-            cmap = colors.stable_discrete_colors(np.concatenate([r_lab, g_lab]))
-        cols = st.columns(2)
-        for col, lname, Xr, Xg in [(cols[0], "z", z_r, z_g), (cols[1], "v", v_r, v_g)]:
-            frames, fit, frac = [], None, (0, 0)
-            if len(Xr):
-                cr, frac, fit = _pca2(Xr)
-                frames.append(pd.DataFrame({"PC1": cr[:, 0], "PC2": cr[:, 1],
-                                            "source": "real", "colour": r_lab}))
-            if len(Xg):
-                cg, frac, fit = _pca2(Xg, fit)
-                frames.append(pd.DataFrame({"PC1": cg[:, 0], "PC2": cg[:, 1],
-                                            "source": "generated", "colour": g_lab}))
-            plot = pd.concat(frames, ignore_index=True)
-            scat = dict(x="PC1", y="PC2", color="colour", color_discrete_map=cmap,
-                        title=f"{lname}  (PC1 {frac[0]*100:.0f}% · PC2 {frac[1]*100:.0f}%)")
-            if separate and plot["source"].nunique() > 1:
-                # real (top) vs generated (bottom) on the SAME PCA axes
-                fig = px.scatter(plot, facet_row="source", **scat)
-                fig.update_yaxes(matches="y").update_xaxes(matches="x")
-                fig.update_layout(height=680)
-            else:
-                fig = px.scatter(
-                    plot, symbol="source" if by_attr else None,
-                    **scat)
-            fig.update_traces(marker=dict(size=6, opacity=0.6))
-            with col:
-                show_plot(fig, width="stretch")
-
-
-def _zb_c2st_tab(cfg, runs_lat, batch_ids, fkw, md_all, cat_cols):
-    st.caption("Train an MLP to predict a covariate from the **z** vs the **v** latent. "
-               "v = z + the decoder's batch shift, so predicting *batch* should be far "
-               "EASIER from v than from z (v adds the batch residual); a large gap "
-               "quantifies how much of batch lives in that residual vs already in z.")
-    if not c2st.available():
-        st.error("scikit-learn is required for the classifier test.")
-        return
-    run_names = [n for n, _ in runs_lat]
-    runs_by_name = dict(runs_lat)
-    sel_names = st.multiselect(
-        "Runs", run_names, default=run_names[:1], key="zb_c2st_runs",
-        format_func=lambda n: f"{Path(n).name} "
-                              f"[{models.nice_name(runs_by_name[n]['model_type'])}]",
-        help="Pick ≥1 run — with more than one, each run's z/v is tested "
-             "separately and a summary table/chart compares AUC across runs.")
-    if not sel_names:
-        st.info("Pick ≥1 run.")
-        return
-    # md_r (and therefore group membership) is the same real cohort rows for
-    # every run — only the z/v encoding differs by model — so fetch it once
-    # from the first selected run, reusing its (z, v) rather than re-encoding.
+    import torch
+    from lib import diversity
     try:
-        z_r0, v_r0, md_r = models.latent_zv_real(runs_by_name[sel_names[0]]["path"],
-                                                 cfg["ref"], batch_ids, cfg["cap"],
-                                                 cfg["seed"], **fkw)
-    except Exception as e:  # noqa: BLE001
-        st.warning(f"Could not encode: {e}"); return
-    group_cols = (["batch_label"] if "batch_label" in md_r.columns else []) + cat_cols
-    if not group_cols:
-        st.info("No groupable metadata columns for this cohort.")
+        from sklearn.metrics import silhouette_score
+    except Exception:
+        silhouette_score = None
+
+    try:
+        model, mtype = models._model(run_path, run_path)
+        _, bundle = models._bundle(run_path)
+    except Exception as e:
+        st.error(f"Could not load this run: {e}"); return
+
+    counts_all, b_all = bundle["dataset"].counts, bundle["b_n"]
+    md = bundle["metadata"]
+    idx2lab = (md.groupby("batch_idx")["batch_label"].first().to_dict()
+               if "batch_label" in md.columns else {})
+    batch_ids = [t[0] for t in models.top_batches(run_path, top_n, "size", 0)]
+    rng = np.random.default_rng(0)
+    rows = []
+    for bid in batch_ids:
+        r = torch.where(b_all == bid)[0].numpy()
+        if len(r) > cap:
+            r = rng.choice(r, cap, replace=False)
+        rows.append(r)
+    rows = np.concatenate(rows) if rows else np.array([], dtype=int)
+    if len(rows) < 4:
+        st.warning("Not enough samples in the selected batches."); return
+    # Bray–Curtis PCoA is O(N²); cap the pooled sample for feasibility when ALL
+    # batches are selected on a many-batch cohort (e.g. HMC's 390 projects).
+    PCOA_CAP = 4000
+    if len(rows) > PCOA_CAP:
+        # stratified across batches → a representative slice of every selected batch
+        rows = rows[_stratified_subsample(b_all[rows].cpu().numpy(), PCOA_CAP, seed=0)]
+        st.caption(f"Subsampled to ≤{PCOA_CAP:,} samples, evenly across the selected "
+                   "batches, for the O(N²) ordination.")
+    c_t, b_t = counts_all[rows], b_all[rows]
+    real_props = (c_t / c_t.sum(1, keepdim=True)).cpu().numpy()
+    labels = np.array([str(idx2lab.get(int(x), int(x))) for x in b_t.cpu().numpy()])
+
+    latent_ok = models.latent_supported(mtype)
+    z_np = None
+    if latent_ok:
+        with st.spinner("Encoding → u (the batch-corrected latent)…"):
+            try:
+                z_np, _ = models._encode_uz(model, c_t.cpu().numpy(), b_t.cpu().numpy())
+            except Exception as e:
+                st.error(f"u-latent encoding failed for {models.nice_name(mtype)}: {e}")
+                return
+        kind = "latent"
+        note = ("u = the encoder posterior mean. The decoder is covariate-free, so all "
+                "batch structure lives in the u→z residual and u is batch-corrected by "
+                "construction")
+    else:
+        with st.spinner("Computing batch-free compositions…"):
+            try:
+                bf = model.reconstruct(c_t, b_t, cov_free=True)
+                bf = bf.cpu().numpy() if hasattr(bf, "cpu") else np.asarray(bf)
+                kind, note = "exact", ("model's own covariate decomposition removed "
+                                       "(cov_free reconstruction)")
+            except Exception:
+                try:
+                    out = model.generate(0, len(rows), return_counts=False, cov_free=True)
+                    bf = out.cpu().numpy() if hasattr(out, "cpu") else np.asarray(out)
+                    bf = bf / bf.sum(1, keepdims=True)
+                    kind, note = "generated", ("no encoder: GENERATED samples at the "
+                                               "reference batch, not a real-sample debatch")
+                except Exception as e:
+                    st.error(f"Batch-free view failed for {models.nice_name(mtype)}: {e}")
+                    return
+
+    badge = {"exact": "✅ exact (model's own covariate decomposition)",
+             "generated": "⚠️ best-effort (generated, not real-sample debatch)",
+             "latent": "✅ exact (u latent; the decoder never sees the batch)"}.get(kind, kind)
+    st.markdown(f"**{models.nice_name(mtype)}** · {badge} — {note}")
+
+    def _ord_props(P):
+        D = diversity.bray_curtis_matrix(P)
+        xy, _ = diversity.pcoa(D)
+        sil = (silhouette_score(xy, labels) if silhouette_score is not None
+               and len(set(labels)) > 1 else float("nan"))
+        return xy, sil
+
+    def _ord_latent(Z):
+        xy, _, _ = _latent_embed_2d(Z, np.zeros((0, Z.shape[1])), "PCA")
+        sil = (silhouette_score(xy, labels) if silhouette_score is not None
+               and len(set(labels)) > 1 else float("nan"))
+        return xy, sil
+
+    xy_real, sil_real = _ord_props(real_props)
+    xy_bf, sil_bf = _ord_latent(z_np) if latent_ok else _ord_props(bf)
+    right_title = "BATCH-FREE latent (u)" if latent_ok else "BATCH-FREE compositions"
+    uniq = sorted(set(labels))
+    cmap = plt.get_cmap("tab20" if len(uniq) > 10 else "tab10")
+    col = {b: cmap(i % cmap.N) for i, b in enumerate(uniq)}
+    fig, ax = plt.subplots(1, 2, figsize=(11, 4.6), sharex=False)
+    for a, xy, ttl, sil in ((ax[0], xy_real, "REAL compositions", sil_real),
+                            (ax[1], xy_bf, right_title, sil_bf)):
+        for bl in uniq:
+            m = labels == bl
+            a.scatter(xy[m, 0], xy[m, 1], s=8, color=col[bl], label=bl, alpha=0.6, lw=0)
+        a.set_title(f"{ttl}\nbatch silhouette = {sil:.3f}" +
+                    (" (lower = mixed)" if a is ax[1] else ""))
+        a.set_xticks([]); a.set_yticks([])
+    ax[1].legend(fontsize=6, markerscale=1.5, ncol=1, loc="center left",
+                 bbox_to_anchor=(1.0, 0.5), title="batch")
+    fig.suptitle("Does batch-correction mix the batches?" +
+                 (" (Bray–Curtis PCoA vs u-latent PCA)" if latent_ok else " (Bray–Curtis PCoA)"),
+                 y=1.02)
+    fig.tight_layout(); st.pyplot(fig); plt.close(fig)
+    if latent_ok:
+        st.caption(f"REAL Bray–Curtis batch silhouette **{sil_real:.3f}**, u-latent "
+                   f"Euclidean batch silhouette **{sil_bf:.3f}** — different metrics "
+                   "(compositions vs latent), so read the drop qualitatively (u should "
+                   "look far more mixed), not as a directly comparable delta.")
+    else:
+        d = sil_real - sil_bf
+        st.caption(f"Batch silhouette **{sil_real:.3f} → {sil_bf:.3f}** "
+                   f"({'✓ batches mix more' if d > 0 else '× no improvement'}; Δ={d:+.3f}).")
+
+    # DTMM extras: clustering is its native output
+    if mtype == "dtmm":
+        st.divider(); st.subheader("DTMM clustering")
+        cc = Path(run_path) / "dtmm_coclustering.png"
+        cA, cB = st.columns(2)
+        if cc.exists():
+            cA.image(str(cc), caption="Co-clustering matrix Π̂ (samples ordered by cluster)")
+        nsf = getattr(model, "node_select_freq_", None)
+        if nsf is not None:
+            node_order = bundle.get("node_order", list(range(len(nsf))))
+            top = np.argsort(nsf)[::-1][:15]
+            import pandas as pd
+            cB.caption("Top signature nodes (highest selection frequency γ):")
+            cB.dataframe(pd.DataFrame({"node": [str(node_order[i]) for i in top],
+                                       "select_freq": np.round(nsf[top], 3)}),
+                         hide_index=True, height=340)
+
+
+def page_scoreboard():
+    """Spreadsheet-style view of every scored run: filter, sort, export."""
+    st.header("Scoreboard")
+    st.caption("Every scored run in one table. Filter on the left, sort by clicking "
+               "a column header, then export what you selected.")
+
+    df = scoreboard.load_scoreboard()
+    if df.empty:
+        st.info("No scored runs found. Run `experiments/score_one.py --config <cfg>` "
+                "to produce a metrics.json, then hit Rescan below.")
+        if st.button("🔄 Rescan"):
+            scoreboard.load_scoreboard.clear()
+            st.rerun()
         return
-    gcol = st.selectbox("Covariate to predict", group_cols, key="zb_c2st_gcol")
-    groups = _pick_groups(md_r[gcol], "zb_c2st_grp", gcol == "disease")
-    if len(groups) < 2:
-        st.info(f"Pick ≥2 {gcol} values to compare."); return
-    sizes = {g: int(m.sum()) for g, m in groups.items()}
-    if any(n < 10 for n in sizes.values()):
-        st.warning("Need ≥10 samples per group."); return
-    arch = mlp_arch_controls(models.run_source(cfg["ref"]), "zb_c2st",
-                             n_samples=min(sizes.values()), n_features=z_r0.shape[1],
-                             n_classes=len(groups))
-    n_folds = st.slider("CV folds", 2, 10, 5, key="zb_c2st_folds")
-    if st.button("Run classifier test on z and v", key="zb_c2st_btn"):
-        summary_rows = []
-        n_runs = len(sel_names)
-        bar = st.progress(0.0, text="Starting…")
-        for i, rn in enumerate(sel_names):
-            meta = runs_by_name[rn]
-            lab = f"{Path(rn).name} [{models.nice_name(meta['model_type'])}]"
-            if rn == sel_names[0]:
-                z_r, v_r = z_r0, v_r0
-            else:
-                try:
-                    z_r, v_r, _ = models.latent_zv_real(meta["path"], cfg["ref"],
-                                                         batch_ids, cfg["cap"],
-                                                         cfg["seed"], **fkw)
-                except Exception as e:  # noqa: BLE001
-                    st.warning(f"Skipped **{lab}** — {e}")
-                    continue
-            st.markdown(f"**{lab}**")
-            for lname, X in [("z", z_r), ("v", v_r)]:
-                Xg = {g: X[m] for g, m in groups.items()}
-                try:
-                    res = c2st.run_c2st_multi(
-                        Xg, arch, cfg["seed"], int(n_folds),
-                        progress_cb=_model_loop_progress(bar, i, n_runs, lab, lname))
-                except Exception as e:  # noqa: BLE001
-                    st.error(f"{lname}: {e}"); continue
-                st.markdown(f"**{lname} latent** — predict {gcol}: "
-                            f"AUC **{res['auc_mean']:.3f}** ± {res['auc_std']:.3f}")
-                summary_rows.append(dict(run=lab, latent=lname, auc=res["auc_mean"],
-                                         auc_std=res["auc_std"], accuracy=res["acc_mean"],
-                                         n_per_group=res["n_per_group"]))
-        bar.empty()
-        if summary_rows:
-            df = pd.DataFrame(summary_rows)
-            st.subheader(f"Key classifier-test statistics per model — predicting {gcol}")
-            tbl = _c2st_stats_table(df)
-            st.dataframe(tbl, width="stretch")
-            st.download_button("⬇ Download stats (CSV)", tbl.to_csv(),
-                               file_name="c2st_zv_stats.csv", key="zb_c2st_dl")
-            if len(sel_names) > 1:
-                fig = px.bar(df, x="run", y="auc", color="latent", barmode="group",
-                            error_y="auc_std",
-                            title=f"Classifier-test AUC predicting {gcol} from z vs v")
-                fig.add_hline(y=0.5, line_dash="dash", line_color="gray")
-                show_plot(fig, width="stretch", key="zb_c2st_bar")
+
+    with st.sidebar:
+        st.subheader("Scoreboard filters")
+        if st.button("🔄 Rescan scored runs"):
+            scoreboard.load_scoreboard.clear()
+            st.rerun()
+
+        f = df.copy()
+        # categorical filters, only offered where there is something to choose
+        for col, label in [("cohort", "Cohort"), ("likelihood", "Likelihood"),
+                           ("inference", "Fitting"), ("set", "Config set"),
+                           ("gen_mode", "Generation mode"), ("model", "Model type")]:
+            if col not in f.columns:
+                continue
+            opts = sorted(x for x in f[col].dropna().unique() if str(x) != "")
+            if len(opts) < 2:
+                continue
+            sel = st.multiselect(label, opts, default=[], key=f"sb_{col}")
+            if sel:
+                f = f[f[col].isin(sel)]
+
+        q = st.text_input("Run name contains", "", key="sb_q").strip()
+        if q:
+            f = f[f["run"].str.contains(q, case=False, na=False)]
+
+        # numeric range filters on whichever metrics the user picks
+        num_cols = [c for c in f.columns
+                    if pd.api.types.is_numeric_dtype(f[c]) and f[c].notna().any()]
+        pick = st.multiselect("Numeric filters",
+                              [scoreboard.PRETTY.get(c, c) for c in num_cols],
+                              default=[], key="sb_numpick")
+        inv = {scoreboard.PRETTY.get(c, c): c for c in num_cols}
+        for lab in pick:
+            c = inv[lab]
+            lo, hi = float(f[c].min()), float(f[c].max())
+            if not (lo < hi):
+                continue
+            a, b = st.slider(lab, lo, hi, (lo, hi), key=f"sb_rng_{c}")
+            f = f[f[c].between(a, b)]
+
+    left, right = st.columns([3, 1])
+    with right:
+        st.metric("Runs shown", f"{len(f):,}", delta=f"{len(f) - len(df):,}"
+                  if len(f) != len(df) else None)
+        default_sort = next((c for c in scoreboard.HEADLINE if c in f.columns), f.columns[0])
+        sort_by = st.selectbox("Sort by",
+                               [scoreboard.PRETTY.get(c, c) for c in f.columns],
+                               index=list(f.columns).index(default_sort),
+                               key="sb_sort")
+        asc = st.radio("Order", ["Ascending (best first for distances)", "Descending"],
+                       index=0, key="sb_asc").startswith("Asc")
+        compact = st.checkbox("Compact columns", value=True, key="sb_compact",
+                              help="Show the identifying columns plus the headline "
+                                   "metrics only. Uncheck for every column.")
+
+    inv_all = {scoreboard.PRETTY.get(c, c): c for c in f.columns}
+    f = f.sort_values(inv_all[sort_by], ascending=asc, na_position="last")
+
+    show = f
+    if compact:
+        keep = [c for c in ["cohort", "run", "likelihood", "inference", "variant"]
+                if c in f.columns] + [c for c in scoreboard.HEADLINE if c in f.columns]
+        show = f[keep]
+
+    with left:
+        st.dataframe(
+            show.rename(columns=scoreboard.PRETTY),
+            use_container_width=True, hide_index=True, height=560,
+            column_config={
+                scoreboard.PRETTY.get(c, c): st.column_config.NumberColumn(format="%.5f")
+                for c in show.columns if pd.api.types.is_numeric_dtype(show[c])
+            },
+        )
+        st.download_button("⬇ Download this view (CSV)",
+                           show.to_csv(index=False).encode(),
+                           file_name="scoreboard.csv", mime="text/csv")
+
+    # weighting comparison: the same metric under every batch-weighting scheme
+    groups = scoreboard.weighting_columns(f)
+    if groups:
+        with st.expander("Compare batch-weighting schemes", expanded=False):
+            st.caption("Each headline metric averages a PER-STUDY value. These are the "
+                       "same runs re-aggregated with studies weighted equally, by sample "
+                       "count, by √n, by log n, and by 1/n. A ranking that survives all "
+                       "five does not depend on how studies are counted.")
+            met = st.selectbox("Metric", sorted(groups), key="sb_wmet")
+            cols = groups[met]
+            idc = [c for c in ("cohort", "run") if c in f.columns]
+            st.dataframe(f[idc + cols].rename(
+                columns={c: c.split("_w_")[-1] for c in cols}),
+                use_container_width=True, hide_index=True, height=320)
 
 
 PAGES = {
@@ -3880,29 +4997,37 @@ PAGES = {
     "Alpha diversity": page_alpha,
     "Beta diversity": page_beta,
     "Latent (u/z)": page_latent,
-    "Batch (z/v)": page_zb,
     "Classifier test": page_c2st,
-    "MMD²": page_mmd,
+    "Distribution comparison": page_compare,
     "Training curves": page_training,
     "Evaluation plots": page_eval,
+    "Scoreboard": page_scoreboard,
     "Run control": page_runs,
 }
 # these pages exist only to browse/launch trained-model artifacts (checkpoints,
 # training curves, eval images, job control) — drop them entirely in public
 # mode rather than just hiding the "Real vs models" tabs above.
-MODEL_ONLY_PAGES = ("Latent (u/z)", "Batch (z/v)", "Training curves",
-                    "Evaluation plots", "Run control")
+MODEL_ONLY_PAGES = ("Latent (u/z)", "Training curves",
+                    "Evaluation plots", "Scoreboard", "Run control")
 if MODEL_FREE:
     PAGES = {k: v for k, v in PAGES.items() if k not in MODEL_ONLY_PAGES}
 
-AUTH_REQUIRED = os.environ.get("DASHBOARD_REQUIRE_AUTH",
-                               "1" if MODEL_FREE else "0").strip().lower() in {
+# streamlit-cloud-deploy branch: default to REQUIRED (fail closed), matching
+# MODEL_FREE/CMD_ONLY above — a deploy that forgets to set this secret should
+# lock, not sit open on the public internet. Set DASHBOARD_REQUIRE_AUTH=0
+# explicitly to run this branch's checkout without a login.
+AUTH_REQUIRED = os.environ.get("DASHBOARD_REQUIRE_AUTH", "1").strip().lower() in {
                                    "1", "true", "yes", "on"}
 workspace.require_auth(AUTH_REQUIRED)
 
 st.sidebar.title("cmd_eda")
 workspace.render_account_controls(AUTH_REQUIRED)
 workspace.render_view_loader()
+# A section that no longer exists (a removed page, or a saved view / live session
+# that still names one) would make the radio raise on a session_state value
+# outside its options — drop it and fall back to the first page instead.
+if st.session_state.get("dashboard_section") not in PAGES:
+    st.session_state.pop("dashboard_section", None)
 choice = st.sidebar.radio("Section", list(PAGES), key="dashboard_section")
 st.sidebar.caption("Public · cMD + HMC" if MODEL_FREE
                    else "Local dashboard · cMD + HMC")
