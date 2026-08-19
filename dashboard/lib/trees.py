@@ -56,6 +56,34 @@ def cmd_tree(min_prevalence: float = 0.15):
     return tree, matched
 
 
+@st.cache_resource(show_spinner="Rebuilding this run's exact tree…")
+def run_tree(ref_run: str):
+    """Rebuild the exact tree a trained run's own build_dataset()/
+    build_hmc_dataset() call pruned to (same tree_path, same taxa post
+    synonym-matching), instead of the generic prevalence-slider tree above —
+    for a cohort with e.g. exclude_studies/row_filter/batch_presence_filters
+    set, the generic tree's taxa set can differ from what the run actually
+    trained on. Needs torch (to read the checkpoint), unlike the rest of this
+    module — imported lazily here only."""
+    from . import models
+    ck, bundle = models._bundle(ref_run)
+    cfg = ck["config"]
+    taxa = list(bundle["taxa"])
+    tree_utils = _tree_utils()
+    if cfg.get("loader", "cmd") == "hmc":
+        if cfg.get("tree_mode", "metaphlan") == "taxonomy":
+            return tree_utils.build_taxonomy_tree(taxa), taxa
+        tree_path = str(models.ROOT / cfg["tree_path"])
+        return tree_utils.prune_tree_to_genera(tree_path, taxa)
+    tree_path = str(models.ROOT / cfg["tree_path"])
+    tree_taxa = tree_utils.get_tree_taxa(tree_path)
+    syn = tree_utils.build_synonym_map(
+        tree_taxa, taxa,
+        tree_family=tree_utils.tree_tip_families(tree_path),
+        data_family=io.cmd_data_families())
+    return tree_utils.load_and_prune_tree(tree_path, taxa, synonyms=syn)
+
+
 @st.cache_resource(show_spinner="Building HMC taxonomy tree…")
 def hmc_tree(min_prevalence: float = 0.15, max_samples: int = 5000):
     """Genus-level binary taxonomy tree over prevalent HMC genera."""

@@ -15,7 +15,6 @@ from .paths import OUTPUTS_DIR
 _TS_RE = re.compile(r"^(?P<name>.+)_(?P<ts>\d{8}-\d{6})$")
 
 
-@st.cache_data(show_spinner=False)
 def find_runs(_outputs: str = str(OUTPUTS_DIR)) -> list[dict]:
     """Every directory under outputs/ that holds a training_history.csv."""
     root = Path(_outputs)
@@ -30,7 +29,7 @@ def find_runs(_outputs: str = str(OUTPUTS_DIR)) -> list[dict]:
     return runs
 
 
-@st.cache_data(show_spinner=False)
+@st.cache_data(show_spinner=False, ttl=5)
 def load_history(path: str) -> pd.DataFrame:
     return pd.read_csv(path)
 

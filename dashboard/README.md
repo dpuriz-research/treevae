@@ -18,7 +18,7 @@ pip install -r dashboard/requirements.txt          # one-time
 ### Public-safe build (for sharing without exposing trained checkpoints)
 
 `./dashboard/run_dashboard_model_free.sh` runs the identical data-exploration
-features (Data EDA, Trees, Alpha/Beta diversity, Sparsity, C2ST on real data) with
+features (Data, Trees, Alpha/Beta diversity, C2ST on real data) with
 every trained-model feature removed: no "Real vs models" tabs, and the
 Latent/Training curves/Evaluation plots/Run control pages don't exist in the
 sidebar at all. It sets `DASHBOARD_MODEL_FREE=1`, which (a) hides those UI
@@ -38,9 +38,56 @@ immediately on change; there's no separate "apply" step except where a page has 
 explicit **🚀 Launch** button (training / eval reruns), which start a background job
 instead of blocking the page.
 
+## Uploaded sample comparison
+
+Every data-source picker has an **Uploaded samples** expander. It works in the
+public/model-free dashboard and the local dashboard. Upload a CSV or JSON sample
+table and the dashboard appends those rows to the active cMD/HMC bundle, normalized
+to proportions and aligned to the active taxa. The uploaded rows then appear across
+the model-free plots: Data, Alpha diversity, Beta diversity, Classifier test,
+and MMD².
+
+CSV format: rows are samples, columns are taxa, with an optional `sample_id` column.
+Extra non-taxon columns are kept as metadata. The expander includes a template CSV
+for the exact active taxa.
+
+JSON format: either a list of row objects or an object with `samples`. Abundances
+can be flat columns or nested under `taxa`, `abundances`, `props`, or `counts`;
+metadata can be nested under `metadata`/`meta`.
+
+You can also attach a separate metadata CSV/JSON keyed by `sample_id` (or matching
+row order). Uploaded rows get `dashboard_sample_set` / `dashboard_upload` metadata
+columns so they can be selected, filtered, coloured, or used as C2ST/MMD groups.
+
+## Saved cohorts, views, and plots
+
+An uploaded cohort can be saved and reopened later from the same **Uploaded
+samples** panel. **Save current view** in the sidebar persists the selected source,
+cohort, filters, and controls; **Saved views** restores it. Every main Plotly chart
+also has a **Save interactive plot** button, which writes an HTML snapshot and its
+Plotly JSON specification.
+
+On the local `main` dashboard this is deliberately unauthenticated and stored under
+`.dashboard_workspace/local/` (or `DASHBOARD_WORKSPACE_DIR` if set). The directory
+is ignored by git. The public deployment requires a login and isolates files below
+`.dashboard_workspace/<username>/`; configure real persistent storage for that
+directory if your host offers it.
+
+For the public branch, configure at least one account in Streamlit's Secrets UI:
+
+```toml
+[dashboard_auth]
+users = { analyst = "use-a-long-random-password" }
+```
+
+`DASHBOARD_AUTH_USERS` may instead contain the equivalent JSON object for hosts
+that provide environment-variable secrets. A public build with no credentials is
+intentionally locked. This is a simple password gate, not enterprise SSO; use your
+organisation's authenticated reverse proxy if stronger identity controls are needed.
+
 ## How to use each page
 
-**Data EDA** — Start here. Pick a data source (cMD or HMC) at the top; the
+**Data** — Start here. Pick a data source (cMD or HMC) at the top; the
 **Filters** expander (metadata column + value picker, plus a disease one-hot
 multiselect) restricts every plot below it on the page — sample/taxa/batch counts,
 metadata category bars, per-taxon prevalence & mean abundance, and the quantitative
@@ -48,12 +95,22 @@ variables section (age, BMI, sequencing depth, …: summary stats, distribution,
 split-by-category, scatter vs alpha diversity). Leave the filter on "(none)" to see
 the full cohort.
 
+Every Filters expander (here and on the "Real vs models" tabs) also offers **One
+observation per subject** — drop repeated samples of the same participant at
+random, keeping one per (batch, `subject_id`), with its own seed. Longitudinal
+studies otherwise let a handful of individuals dominate any per-sample statistic
+(diversity distributions, C2ST, MMD², silhouettes). The draw happens *after* the
+other filters, so a subject is only lost when none of their samples pass; on the
+model tabs the per-batch generated count follows the deduplicated real count.
+cMD only — HMC ships no per-sample subject id, and the control says so there.
+
 **Trees** — Pick a data source to render its tree (MetaPhlAn3 species tree pruned to
 prevalent cMD stool taxa, or the HMC genus taxonomy tree) as an interactive Plotly
 cladogram. No filters; this is structural, not sample-level.
 
 **Alpha diversity** — Two tabs. *Real data*: pick a metric (richness / Shannon /
-Simpson / Pielou) and optionally group by any categorical column. *Real vs models*:
+Simpson / Pielou / zero fraction) and optionally group by any categorical column.
+*Real vs models*:
 pick a cohort (data source × taxa count), then one or more trained checkpoints to
 overlay — the dashboard generates batch-conditional samples on the fly (cached after
 the first run) and reports a KS-test table against real. The model picker shows each
@@ -67,14 +124,6 @@ picker as Alpha diversity (with training timestamps), ordinates pooled real +
 generated samples per model side by side with the within-real ↔ real–gen distance
 gap. Both tabs cap sample count for the O(N²) distance computation — raise the cap
 slider for a more complete (slower) picture.
-
-**Sparsity** — Zero-structure fidelity (how well a model reproduces real
-presence/absence patterns, not just abundance). *Real data*: per-sample zero
-fraction and richness (optionally grouped), plus the per-taxon prevalence spectrum,
-under the same Filters pattern as Data EDA. *Real vs models*: same model picker;
-toggle "Apply hurdle gate" to see how much of the zero-structure fidelity comes from
-the gate vs the decoder alone, then compare per-taxon detection rate, prevalence
-spectra, and per-sample richness against real.
 
 **Training curves** — Discovers every `training_history.csv` under `outputs/`. The
 run picker shows each run's training timestamp; pick ≥2 to overlay any shared metric
@@ -101,7 +150,7 @@ navigate away; status persists across dashboard reruns):
 - *Jobs*: live status table for every job launched from this page (running / done /
   failed), with a log tail per job. Refresh manually or clear finished jobs.
 
-**Model overlays + Run control need torch.** The Alpha/Beta/Sparsity "Real vs
+**Model overlays + Run control need torch.** The Alpha/Beta "Real vs
 models" tabs and Run control import `torch` + the model package and read the
 `outputs/` checkpoints. They are **gracefully hidden** if torch isn't installed, so
 the rest of the EDA still runs on the lightweight dependency set.
@@ -117,6 +166,8 @@ filter/colour controls and by the EDA "split multi-label" toggle on the disease 
 - `hmc_data/` — `taxonomic_table.csv.gz`, `sample_metadata.tsv`, `projects.csv`
 - `assets/metaphlan3_tree.nwk` — MetaPhlAn3 species tree (committed; 1.5 MB)
 - `outputs/` — training runs + evaluation plots (gitignored)
+- `.dashboard_workspace/` — local/account-scoped uploaded cohorts, saved views, and
+  Plotly HTML/JSON snapshots (gitignored)
 
 These directories must be present on the machine running the dashboard. They are
 large (HMC ≈ 700 MB) so they are **not** in the repo; copy them alongside the code

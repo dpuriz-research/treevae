@@ -100,3 +100,13 @@ Thumbs.db
 *.fdb_latexmk
 *.synctex.gz
 models_overview.*
+.dashboard_run_history/
+.dashboard_workspace/
+
+# per-run script logs (setup_logging writes one timestamped file per invocation)
+# and pulled-down cluster logs — both proliferate at zoo scale, neither is source
+logs/
+dsi_logs/
+
+# archived (dashboard-hidden) non-zoo model runs
+outputs_archive/

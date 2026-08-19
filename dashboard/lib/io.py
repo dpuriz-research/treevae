@@ -25,7 +25,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 import streamlit as st
 
-from .paths import CMD_DIR, HMC_DIR, OUTPUTS_DIR
+from .paths import CMD_DIR, HMC_DIR, OUTPUTS_DIR, ASSETS_DIR
 
 # ── curatedMetagenomicData ────────────────────────────────────────────────────
 
@@ -122,6 +122,81 @@ def multilabel_onehot(series: pd.Series, sep: str = ";") -> pd.DataFrame:
     return oh.astype(bool)
 
 
+# ── one observation per subject ───────────────────────────────────────────────
+#: metadata column holding the participant id (cMD). Mirrors the training-side
+#: ``subject_col`` default in :func:`dataset.load_and_preprocess`.
+SUBJECT_COL = "subject_id"
+
+
+def subject_column(meta: pd.DataFrame, subject_col: str = SUBJECT_COL) -> str | None:
+    """``subject_col`` if this frame carries usable subject ids, else None.
+
+    HMC ships no per-sample subject id (its loader sets ``subj_n=None``), so every
+    control offering per-subject de-duplication has to degrade gracefully rather
+    than silently doing nothing.
+    """
+    if subject_col not in meta.columns:
+        return None
+    return subject_col if meta[subject_col].notna().any() else None
+
+
+def one_per_subject_mask(meta: pd.DataFrame, subject_col: str = SUBJECT_COL,
+                         batch_col: str | None = None, seed: int = 0) -> np.ndarray:
+    """Boolean keep-mask retaining ONE seeded-random row per subject.
+
+    Repeated (longitudinal) sampling of the same participant makes every
+    "one row = one independent observation" statistic — richness/diversity
+    distributions, C2ST, MMD², batch silhouettes — count some individuals many
+    times over. This draws a single observation per subject instead, the viewing
+    analog of the training-side ``one_per_subject`` config flag
+    (``dataset._one_per_subject``).
+
+    Subjects are keyed by **(batch, subject id)**, not the id alone: cMD ids are
+    study-local, and 22,584 samples carry 14,855 distinct ``subject_id`` values
+    against 15,076 distinct (study, subject) pairs — so keying on the id alone
+    would merge 221 pairs of unrelated participants into one. Missing ids are
+    treated as singletons (kept), never pooled into one "NA subject".
+
+    Returns an all-True mask when there is no usable subject column.
+    """
+    n = len(meta)
+    if n == 0 or subject_column(meta, subject_col) is None:
+        return np.ones(n, dtype=bool)
+    subj = meta[subject_col].astype("string").to_numpy(dtype=object)
+    singleton = np.array([f"__row{i}" for i in range(n)], dtype=object)
+    key = np.where(pd.isna(subj), singleton, subj)
+    if batch_col and batch_col in meta.columns:
+        b = meta[batch_col].astype("string").fillna("NA").to_numpy(dtype=object)
+        key = np.char.add(np.char.add(b.astype(str), "||"), key.astype(str))
+    df = pd.DataFrame({"_key": key, "_pos": np.arange(n)})
+    kept = (df.groupby("_key", sort=False)
+              .sample(n=1, random_state=int(seed))["_pos"].to_numpy())
+    mask = np.zeros(n, dtype=bool)
+    mask[kept] = True
+    return mask
+
+
+def one_per_subject_keep(meta: pd.DataFrame, keep: np.ndarray,
+                         subject_col: str = SUBJECT_COL,
+                         batch_col: str | None = None,
+                         seed: int = 0) -> np.ndarray:
+    """``keep`` ANDed with a one-row-per-subject draw taken WITHIN the kept rows.
+
+    Order matters: de-duplicating over the whole table and only then applying the
+    cohort filters would drop a subject entirely whenever their randomly chosen
+    row failed the filter. Drawing inside the filtered cohort keeps every subject
+    that has at least one qualifying sample — the same distinction the training
+    side exposes as ``dedup_before_cohort_filter`` (default False = this order).
+    """
+    idx = np.flatnonzero(keep)
+    if idx.size == 0:
+        return keep
+    sub = one_per_subject_mask(meta.iloc[idx], subject_col, batch_col, seed)
+    out = np.zeros(len(meta), dtype=bool)
+    out[idx[sub]] = True
+    return out
+
+
 @st.cache_data(show_spinner="Loading cMD metadata…")
 def load_cmd_metadata() -> pd.DataFrame:
     md = pd.read_parquet(CMD_DIR / "sample_metadata.parquet")
@@ -187,14 +262,33 @@ CMD_REQUIRED_FILES = ("sample_metadata.parquet", "relative_abundance.parquet")
 HMC_REQUIRED_FILES = ("sample_metadata.tsv", "projects.csv", "taxonomic_table.csv.gz")
 
 
+# Committed compact HMC EDA subsample (assets/hmc_eda/) — lets the public/cloud
+# dashboard (where the 739M raw hmc_data/ is gitignored) still serve the
+# model-free Data / Alpha / Beta / Sparsity pages for HMC. Built by
+# dashboard/build_hmc_eda_artifact.py; io.get_hmc_dataset falls back to it when
+# the raw table is absent.
+_HMC_EDA_ARTIFACT = ASSETS_DIR / "hmc_eda"
+
+
+def _hmc_artifact_available() -> bool:
+    return ((_HMC_EDA_ARTIFACT / "props.parquet").exists()
+            and (_HMC_EDA_ARTIFACT / "meta.json").exists())
+
+
+def _hmc_raw_available() -> bool:
+    return all((HMC_DIR / name).exists() for name in HMC_REQUIRED_FILES)
+
+
 def missing_data_files(source: str) -> list[Path]:
     """Required data files missing for a dashboard source."""
     if source == "cmd":
         return [CMD_DIR / name for name in CMD_REQUIRED_FILES
                 if not (CMD_DIR / name).exists()]
     if source == "hmc":
-        return [HMC_DIR / name for name in HMC_REQUIRED_FILES
-                if not (HMC_DIR / name).exists()]
+        raw_missing = [HMC_DIR / name for name in HMC_REQUIRED_FILES
+                       if not (HMC_DIR / name).exists()]
+        # the committed EDA artifact makes HMC available even without raw data
+        return [] if (not raw_missing or _hmc_artifact_available()) else raw_missing
     raise ValueError(f"unknown source {source!r}")
 
 
@@ -309,11 +403,42 @@ def _hmc_raw_subsample(max_samples: int, stool_only: bool, seed: int
     return df, len(keep_samples)
 
 
+@st.cache_data(show_spinner="Loading HMC EDA sample…")
+def _hmc_dataset_from_artifact(max_samples: int, min_prevalence: float,
+                               seed: int = 42) -> dict:
+    """Serve the committed compact HMC EDA subsample (assets/hmc_eda/) when the
+    raw hmc_data/ table is absent (public/cloud deployment). Re-applies the
+    prevalence filter (the artifact is stored at its floor, so sliders can only
+    raise it) and caps to max_samples, mirroring get_hmc_dataset's output."""
+    import json
+    props = pd.read_parquet(_HMC_EDA_ARTIFACT / "props.parquet")
+    meta = pd.read_parquet(_HMC_EDA_ARTIFACT / "meta.parquet")
+    info = json.loads((_HMC_EDA_ARTIFACT / "meta.json").read_text())
+    prev = (props > 0).mean(axis=0)
+    floor = max(float(min_prevalence), float(info.get("min_prevalence_floor", 0.15)))
+    keep = prev[prev >= floor].sort_values(ascending=False).index
+    props = props[keep]
+    props = props[props.sum(axis=1) > 0]
+    props = props.div(props.sum(axis=1), axis=0).fillna(0.0)
+    if len(props) > max_samples:
+        idx = np.random.default_rng(seed).choice(len(props), max_samples, replace=False)
+        props = props.iloc[np.sort(idx)]
+    meta = meta.loc[props.index]
+    return dict(props=props, meta=meta, batch_col=info["batch_col"],
+                cat_cols=[c for c in info["cat_cols"] if c in meta.columns],
+                num_cols=[c for c in info.get("num_cols", []) if c in meta.columns],
+                disease_col=info.get("disease_col"),
+                taxa=list(props.columns), name=info.get("name", "HMC"),
+                n_total_stool=int(info.get("n_total_stool", len(props))))
+
+
 @st.cache_data(show_spinner="Building HMC dataset…")
 def get_hmc_dataset(max_samples: int = 5000,
                     min_prevalence: float = 0.15,
                     stool_only: bool = True,
                     seed: int = 42) -> dict:
+    if not _hmc_raw_available() and _hmc_artifact_available():
+        return _hmc_dataset_from_artifact(max_samples, min_prevalence, seed)
     md = load_hmc_metadata()
     df, n_total_stool = _hmc_raw_subsample(max_samples, stool_only, seed)
 

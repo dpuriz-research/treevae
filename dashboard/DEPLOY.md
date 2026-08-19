@@ -24,6 +24,24 @@ This is the closest match to "push to GitHub, view results remotely."
    `dashboard/requirements.txt`.
 5. Deploy. You get a public `https://<app>.streamlit.app` URL.
 
+### Public login and saved user workspaces
+
+The `streamlit-cloud-deploy` branch is locked by default. Before deploying, add this
+to **Advanced settings → Secrets** (use a unique, long password for every user):
+
+```toml
+[dashboard_auth]
+users = { analyst = "replace-with-a-long-random-password" }
+```
+
+The app fails closed if this is missing. Logged-in users get separate on-disk
+workspaces for saved uploads, views, and interactive Plotly HTML/JSON exports. On
+Streamlit Community Cloud that disk is ephemeral, so it can be cleared on a reboot
+or redeploy. If saved work must survive those events, set `DASHBOARD_WORKSPACE_DIR`
+to a mounted persistent volume on a host such as Render, Railway, Fly, or your VM.
+For a production public app, prefer your organisation's authenticated reverse proxy
+or SSO over this lightweight password gate.
+
 Other one-command-from-GitHub hosts that run Streamlit natively (use any if you
 want private/more RAM): **Hugging Face Spaces** (pick the *Streamlit* SDK),
 **Render**, **Railway**, **Fly.io**.
@@ -52,7 +70,7 @@ The Alpha/Beta "Real vs models" tabs and the **Run control** page need `torch`, 
 model package, and the `outputs/*/best_model.pt` checkpoints, and Run control
 launches real training/eval subprocesses on the host. None of that belongs on a free
 cloud tier (no GPU, ~1 GB RAM, ephemeral disk), and the features **hide themselves**
-when torch/checkpoints are absent — so a cloud deploy degrades cleanly to data EDA +
+when torch/checkpoints are absent — so a cloud deploy degrades cleanly to Data +
 trees + curves + (committed) eval plots. Use these features on a workstation/VM with
 the project env and `outputs/` present.
 

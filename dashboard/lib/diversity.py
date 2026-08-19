@@ -9,6 +9,9 @@ number of non-zero taxa and Shannon/Simpson use the proportions directly.
 
 from __future__ import annotations
 
+import os
+import tempfile
+
 import numpy as np
 import pandas as pd
 from scipy.spatial.distance import pdist, squareform
@@ -23,7 +26,10 @@ def richness(P) -> np.ndarray:
 
 
 def alpha_diversity(P: np.ndarray) -> pd.DataFrame:
-    """Per-sample richness, Shannon H, Simpson (1-sum p^2), Pielou evenness."""
+    """Per-sample richness, Shannon H, Simpson (1-sum p^2), Pielou evenness,
+    zero fraction (formerly the Sparsity page's own real-data plot — folded in
+    here since it's just 1 - richness/K, a per-sample alpha-diversity-shaped
+    quantity like the rest)."""
     c = np.asarray(P, dtype=float)
     tot = c.sum(1, keepdims=True)
     p = np.divide(c, tot, out=np.zeros_like(c), where=tot > 0)
@@ -34,8 +40,10 @@ def alpha_diversity(P: np.ndarray) -> pd.DataFrame:
     simpson = 1.0 - (p ** 2).sum(1)
     pielou = np.divide(shannon, np.log(richness),
                        out=np.zeros_like(shannon), where=richness > 1)
+    zero_fraction = (c == 0).mean(1)
     return pd.DataFrame(dict(richness=richness, shannon=shannon,
-                             simpson=simpson, pielou=pielou))
+                             simpson=simpson, pielou=pielou,
+                             zero_fraction=zero_fraction))
 
 
 def bray_curtis_matrix(P: np.ndarray) -> np.ndarray:
@@ -92,38 +100,72 @@ def pcoa(dist: np.ndarray, k: int = 2):
     return coords, frac
 
 
+def umap_embed(dist: np.ndarray, k: int = 2, seed: int = 42,
+              n_neighbors: int = 15, min_dist: float = 0.3):
+    """UMAP embedding from a precomputed distance matrix (Bray-Curtis/Aitchison —
+    same input ``pcoa`` takes). Returns (coords N x k, None); unlike PCoA, UMAP has
+    no explained-variance analog. ``n_neighbors`` is clamped below N so small
+    per-batch/per-model panels don't error out.
+    """
+    os.environ.setdefault(
+        "NUMBA_CACHE_DIR",
+        os.path.join(tempfile.gettempdir(), "genai-dashboard-numba-cache"),
+    )
+    import umap
+    n = dist.shape[0]
+    # UMAP's default spectral init calls eigsh for k+1 eigenvectors, which errors
+    # out ("k >= N") on the small per-batch/per-model panels (n can be as low as
+    # 3); random init sidesteps that path entirely for tiny n.
+    init = "spectral" if n > 4 * k else "random"
+    reducer = umap.UMAP(n_components=k, n_neighbors=min(n_neighbors, max(2, n - 1)),
+                        min_dist=min_dist, metric="precomputed", random_state=seed,
+                        init=init)
+    return reducer.fit_transform(dist), None
+
+
+def tsne_embed(dist: np.ndarray, k: int = 2, seed: int = 42, perplexity: float = 30.0):
+    """t-SNE embedding from a precomputed distance matrix. Returns (coords N x k,
+    None). ``perplexity`` is clamped below N/3 (and >=2) per sklearn's constraint
+    that it must be less than the number of samples.
+    """
+    from sklearn.manifold import TSNE
+    n = dist.shape[0]
+    perp = min(perplexity, max(2.0, (n - 1) / 3))
+    reducer = TSNE(n_components=k, metric="precomputed", init="random",
+                   perplexity=perp, random_state=seed)
+    return reducer.fit_transform(dist), None
+
+
+# ordination-method registry used by the Beta-diversity tab, mirroring DISTANCES.
+# Each entry maps a distance matrix -> (coords N x k, explained-variance fractions
+# or None). UMAP only appears when its (heavy, numba-based) dependency actually
+# IMPORTS cleanly — umap-learn is deliberately NOT a hard requirements.txt pin
+# (numba lags new Python releases by months and its resolver can back-track to
+# ancient, install-incompatible versions rather than fail cleanly, which took
+# down the whole app on a cloud host running a brand-new Python). This needs a
+# real ``import umap`` probe, not ``importlib.util.find_spec`` — find_spec only
+# checks the package is *on disk*, but a stale/partial numba install (e.g. left
+# over from a previous deploy's requirements.txt, or a numpy/numba ABI
+# mismatch) can be present on disk yet raise ImportError only once its own
+# __init__.py actually runs numba's internal version-compat check.
+try:
+    import umap  # noqa: F401
+    _UMAP_OK = True
+except Exception:
+    _UMAP_OK = False
+ORDINATIONS = {"PCoA": pcoa}
+if _UMAP_OK:
+    ORDINATIONS["UMAP"] = umap_embed
+ORDINATIONS["t-SNE"] = tsne_embed
+
+
+def ordinate(dist: np.ndarray, method: str, k: int = 2):
+    """Dispatch to the chosen ordination method (see ``ORDINATIONS``)."""
+    return ORDINATIONS[method](dist, k)
+
+
 def clr(P, eps: float = 1e-6):
     """Centred log-ratio transform of a proportions matrix."""
     P = np.clip(np.asarray(P, dtype=float), eps, None)
     L = np.log(P)
     return L - L.mean(1, keepdims=True)
-
-
-# ── sparsity / zero-structure (mirrors experiments/sparsity_analysis.py) ───────
-def taxon_prevalence(C: np.ndarray) -> np.ndarray:
-    """Per-taxon detection rate: fraction of samples with count/abundance > 0."""
-    return (np.asarray(C) > 0).mean(0)
-
-
-def sparsity_summary(real: np.ndarray, sets: dict[str, np.ndarray]) -> pd.DataFrame:
-    """Per-dataset zero fraction / richness / per-taxon prevalence vs `real`.
-
-    `sets` maps a label (including "real" itself) to a sample x taxon matrix of
-    counts or proportions; each is scored against `real`'s per-taxon prevalence.
-    """
-    prev_real = taxon_prevalence(real)
-    rows = []
-    for name, C in sets.items():
-        C = np.asarray(C)
-        pv = taxon_prevalence(C)
-        richness = (C > 0).sum(1)
-        rows.append(dict(
-            dataset=name,
-            zero_fraction=float((C == 0).mean()),
-            mean_richness=float(richness.mean()),
-            median_richness=float(np.median(richness)),
-            prevalence_MAE=float(np.abs(pv - prev_real).mean()),
-            prevalence_pearson=(float(np.corrcoef(pv, prev_real)[0, 1])
-                                if len(pv) > 1 else float("nan")),
-        ))
-    return pd.DataFrame(rows)
