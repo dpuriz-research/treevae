@@ -363,6 +363,8 @@ def _read_uploaded_table(upload, metadata_only: bool = False) -> pd.DataFrame:
     if suffix == ".json":
         obj = json.loads(raw.decode("utf-8"))
         df = pd.DataFrame(_json_records(obj, metadata_only=metadata_only))
+    elif suffix in (".parquet", ".pq"):
+        df = pd.read_parquet(pyio.BytesIO(raw))
     else:
         df = pd.read_csv(pyio.BytesIO(raw), sep=None, engine="python")
     df = df.dropna(axis=1, how="all")
@@ -594,9 +596,10 @@ def sample_upload_controls(source: str, ds: dict) -> tuple[dict, dict | None]:
     """Upload a sample matrix or reopen a saved one, then append it to ``ds``."""
     with st.expander("Uploaded samples", expanded=False):
         st.caption(
-            "Compare external samples against the active data source. CSV rows "
-            "are samples and columns are taxa; JSON may use flat rows or a "
-            "`samples` list with `taxa`/`metadata` objects.")
+            "Compare external samples against the active data source. CSV/"
+            "parquet rows are samples and columns are taxa (column-wise); JSON "
+            "may use flat rows or a `samples` list with `taxa`/`metadata` "
+            "objects. Any non-taxon column is kept as sample metadata.")
         saved = workspace.cohort_picker(source, f"{source}_cohort")
         if saved is not None:
             upload_props, upload_meta, manifest = saved
@@ -621,10 +624,12 @@ def sample_upload_controls(source: str, ds: dict) -> tuple[dict, dict | None]:
             key=f"{source}_upload_template",
         )
         sample_upload = st.file_uploader(
-            "Sample table (CSV or JSON)", type=("csv", "json"),
+            "Sample table (CSV, Parquet, or JSON)",
+            type=("csv", "parquet", "pq", "json"),
             key=f"{source}_sample_upload")
         metadata_upload = st.file_uploader(
-            "Optional metadata table (CSV or JSON)", type=("csv", "json"),
+            "Optional metadata table (CSV, Parquet, or JSON)",
+            type=("csv", "parquet", "pq", "json"),
             key=f"{source}_sample_metadata_upload",
             help="Attach sample-level metadata by sample_id, or by row order if "
                  "the metadata row count exactly matches the sample table.")
@@ -4156,52 +4161,68 @@ def _mmd_controls(prefix: str):
     return int(cap), int(n_perm), int(seed)
 
 
-def _mmd_real():
-    source, opts, ds = dataset_controls("mmd")
+def _compare_group_picker(key: str):
+    """Shared 'Distribution comparison' controls: dataset + filters + a
+    grouping column -> >=2 mutually-exclusive groups. Reused by every
+    Distribution-comparison sub-tab (MMD², RDR, Alpha, Beta) so the picker
+    only appears once and every measure compares the SAME groups — different
+    metadata cuts of a cohort, or an uploaded cohort against real data (an
+    upload's ``UPLOAD_SET_COL`` is just another groupable column).
+
+    Returns ``(source, ds, props, meta, groups)`` or ``None`` if fewer than 2
+    groups are picked yet."""
+    source, opts, ds = dataset_controls(key)
     props, meta = ds["props"], ds["meta"]
-    keep = filter_controls(ds, props, meta, "mmd", source=source)
+    keep = filter_controls(ds, props, meta, key, source=source)
     if not keep.all():
         props, meta = props[keep], meta[keep]
     if len(props) == 0:
         st.warning("No samples for the current filter selection.")
-        return
+        return None
 
     disease_col = ds.get("disease_col")
     group_cols = list(ds["cat_cols"])
     if ds["batch_col"] not in group_cols:
         group_cols = [ds["batch_col"]] + group_cols
-    gcol = st.selectbox("Grouping column (disease / batch / other)", group_cols,
-                        key="mmd_gcol")
-    groups = _pick_groups(meta[gcol], "mmd_grp", gcol == disease_col)
+    default_gcol = UPLOAD_SET_COL if UPLOAD_SET_COL in group_cols else ds["batch_col"]
+    gcol = st.selectbox(
+        "Grouping column (disease / batch / uploaded cohort / other)",
+        group_cols, index=group_cols.index(default_gcol), key=f"{key}_gcol")
+    groups = _pick_groups(meta[gcol], f"{key}_grp", gcol == disease_col)
     if len(groups) < 2:
         st.info(f"Pick ≥2 {gcol} values/tokens to compare.")
-        return
+        return None
+    return source, ds, props, meta, groups
+
+
+def _mmd_compare(source: str, groups: dict[str, np.ndarray], props: pd.DataFrame):
     sizes = {g: int(m.sum()) for g, m in groups.items()}
     st.caption(" · ".join(f"**{g}**: {n} samples" for g, n in sizes.items()))
     if any(n < 10 for n in sizes.values()):
         st.warning("Need ≥10 samples in every selected group for a stable MMD².")
         return
 
-    cap, n_perm, seed = _mmd_controls("mmd_real")
-    if st.button("Compute pairwise MMD²", key="mmd_real_run"):
-        X = diversity.clr(props.values)
-        Xg = {g: X[m] for g, m in groups.items()}
-        bar = st.progress(0.0, text="Starting…")
-        try:
-            res = mmd.mmd2_pairwise(Xg, n_perm, seed, cap,
-                                    progress_cb=_fold_progress_cb(bar, "pairs"))
-        except Exception as e:  # noqa: BLE001
-            bar.empty()
-            st.error(f"MMD² failed: {e}")
-            return
+    cap, n_perm, seed = _mmd_controls("cmp_mmd")
+    if not st.button("Compute pairwise MMD²", key="cmp_mmd_run"):
+        return
+    X = diversity.clr(props.values)
+    Xg = {g: X[m] for g, m in groups.items()}
+    bar = st.progress(0.0, text="Starting…")
+    try:
+        res = mmd.mmd2_pairwise(Xg, n_perm, seed, cap,
+                                progress_cb=_fold_progress_cb(bar, "pairs"))
+    except Exception as e:  # noqa: BLE001
         bar.empty()
-        _show_mmd_matrix(res, n_perm)
-        M = np.asarray(res["mmd2"]); iu = np.triu_indices(len(M), 1)
-        history.record("mmd", dict(
-            test="real: pairwise group distance", source=source, group_col=gcol,
-            groups=", ".join(res["names"]),
-            mmd2_mean=round(float(M[iu].mean()), 5), mmd2_max=round(float(M[iu].max()), 5),
-            n_perm=int(n_perm), cap=int(cap), seed=int(seed)))
+        st.error(f"MMD² failed: {e}")
+        return
+    bar.empty()
+    _show_mmd_matrix(res, n_perm)
+    M = np.asarray(res["mmd2"]); iu = np.triu_indices(len(M), 1)
+    history.record("mmd", dict(
+        test="compare: pairwise group distance", source=source,
+        groups=", ".join(res["names"]),
+        mmd2_mean=round(float(M[iu].mean()), 5), mmd2_max=round(float(M[iu].max()), 5),
+        n_perm=int(n_perm), cap=int(cap), seed=int(seed)))
 
 
 def _show_mmd_matrix(res: dict, n_perm: int):
@@ -4299,25 +4320,6 @@ def _mmd_models():
         show_plot(fig, width="stretch")
 
 
-def page_mmd():
-    st.header("MMD² (maximum mean discrepancy)")
-    st.caption(
-        "Kernel two-sample distance between groups of CLR-transformed samples — "
-        "the RBF MMD² used by `evaluate_suite` and the writeup's Table 3. "
-        "0 = identical distributions, larger = further apart; a label-permutation "
-        "test gives a p-value (H₀: same distribution). Use it as a real-data "
-        "distance probe (how far is IBD from healthy?) or as a real-vs-generated "
-        "fidelity ranking of trained models.")
-    tab_real, tab_models = ((st.container(), None) if MODEL_FREE else
-                            st.tabs(["Real data (by group)", "Real vs models"]))
-    with tab_real:
-        _mmd_real()
-    if tab_models is not None:
-        with tab_models:
-            _mmd_models()
-    history.render("mmd", "MMD² run history")
-
-
 # ── Section: RDR (relative density ratio) ──────────────────────────────────────
 def rdr_arch_controls(key: str, n_features: int | None = None,
                       n_samples: int | None = None) -> dict:
@@ -4396,8 +4398,165 @@ def _rdr_per_batch(per_batch: pd.DataFrame, key: str):
     show_plot(fig, width="stretch", key=f"rdr_batch_{key}")
 
 
-def page_rdr():
-    st.header("RDR (relative density ratio)")
+def _rdr_compare(source: str, groups: dict[str, np.ndarray], props: pd.DataFrame,
+                 meta: pd.DataFrame, ds: dict):
+    """RDR between exactly two of the picked groups. Unlike MMD² (pairwise over
+    all groups at once), each RDR run trains its own ratio-net, so with >2
+    groups picked the user chooses which pair to run rather than paying for
+    every pair automatically."""
+    st.caption(
+        "Distributional distance via the **relative density ratio** "
+        "r(x) = 2·p(x)/(p(x)+q(x)) ∈ [0,2] between two groups (Xu, Wei & Ma, "
+        "arXiv 2510.25507). A small ratio-net MLP is trained on CLR-transformed "
+        "samples to estimate r; **r≈1 everywhere ⇒ p≈q**. The global summary is "
+        "the squared Hellinger distance **H²(p, m)** between p and the 50/50 "
+        "mixture m=(p+q)/2 (0 = perfect, max ≈ 0.293).")
+    if not rdr.available():
+        st.error("PyTorch is required for RDR.")
+        return
+    names = list(groups)
+    if len(names) > 2:
+        c1, c2 = st.columns(2)
+        a = c1.selectbox("Group A (∼p)", names, index=0, key="cmp_rdr_a")
+        b = c2.selectbox("Group B (∼q)", [n for n in names if n != a],
+                         key="cmp_rdr_b")
+    else:
+        a, b = names[0], names[1]
+    ma, mb = groups[a], groups[b]
+    if int(ma.sum()) < 20 or int(mb.sum()) < 20:
+        st.warning("Need ≥20 samples in each of the two selected groups.")
+        return
+    X = diversity.clr(props.values)
+    Xa, Xb = X[ma], X[mb]
+    batch_vals = meta[ds["batch_col"]].astype(str).values
+    lab_a, lab_b = batch_vals[ma], batch_vals[mb]
+    st.caption(f"**{a}**: {len(Xa):,} samples · **{b}**: {len(Xb):,} samples "
+              f"(batch-weighted by `{ds['batch_col']}`).")
+
+    arch = rdr_arch_controls("cmp_rdr", n_features=Xa.shape[1],
+                             n_samples=len(Xa) + len(Xb))
+    c1, c2, c3 = st.columns(3)
+    weighting = c1.selectbox(
+        "Batch weighting (final aggregate)", list(rdr.WEIGHTINGS), key="cmp_rdr_weight")
+    n_folds = c2.slider("Cross-fit folds", 2, 5, 3, key="cmp_rdr_folds")
+    nbins = c3.slider("Histogram bins", 20, 100, 50, key="cmp_rdr_bins")
+
+    if not st.button(f"Estimate RDR: {a} vs {b}", key="cmp_rdr_run"):
+        return
+    bar = st.progress(0.0, text="Starting…")
+    try:
+        res = rdr.run_rdr(Xa, Xb, lab_a, lab_b, arch, 0, int(n_folds),
+                          progress_cb=_model_loop_progress(bar, 0, 1, f"{a} vs {b}",
+                                                           "cross-fit"))
+    except Exception as e:  # noqa: BLE001
+        bar.empty()
+        st.error(f"RDR failed: {e}")
+        return
+    bar.empty()
+    agg = rdr.weighted_aggregate(res["per_batch"], weighting)
+    m1, m2, m3, m4 = st.columns(4)
+    m1.metric("Global H²(p, m)", f"{res['global_hellinger2']:.4f}",
+              help=f"pooled; 0 = perfect, max ≈ {rdr.MAX_HELLINGER2:.3f}")
+    m2.metric(f"Final H² ({weighting.split()[0].lower()})",
+              f"{agg['final_hellinger2']:.4f}")
+    m3.metric(f"Mean r on {a} (→1 best)", f"{res['pooled_mean_r']:.3f}")
+    m4.metric("Mean |r−1| (→0 best)", f"{agg['final_mean_abs_dev']:.3f}")
+    _rdr_histogram(res, nbins, key="cmp")
+    _rdr_per_batch(res["per_batch"], key="cmp")
+    with st.expander("Per-batch RDR table"):
+        st.dataframe(res["per_batch"].style.format(
+            {"mean_r": "{:.3f}", "mean_abs_dev": "{:.3f}", "hellinger2": "{:.4f}"}),
+            width="stretch", key="cmp_rdr_tbl")
+    history.record("rdr", dict(
+        test="compare: pairwise group density ratio", source=source,
+        group_a=a, group_b=b, weighting=weighting,
+        global_hellinger2=round(res["global_hellinger2"], 5),
+        final_hellinger2=round(agg["final_hellinger2"], 5),
+        final_mean_abs_dev=round(agg["final_mean_abs_dev"], 4),
+        n_folds=int(n_folds), seed=0))
+
+
+def _alpha_compare(groups: dict[str, np.ndarray], props: pd.DataFrame):
+    alpha = diversity.alpha_diversity(props.values)
+    metric = st.selectbox("Metric", ALPHA_METRICS, key="cmp_alpha_metric")
+    Xg = {g: alpha[metric].values[m] for g, m in groups.items()}
+    sizes = {g: len(v) for g, v in Xg.items()}
+    st.caption(" · ".join(f"**{g}**: {n} samples" for g, n in sizes.items()))
+
+    fig = go.Figure()
+    for g, vals in Xg.items():
+        fig.add_trace(go.Histogram(x=vals, name=g, histnorm="probability density",
+                                   opacity=0.55, nbinsx=40))
+    fig.update_layout(barmode="overlay", title=f"{metric} by group",
+                      xaxis_title=metric, yaxis_title="density")
+    show_plot(fig, width="stretch", key="cmp_alpha_hist")
+
+    rows = [dict(group=g, mean=float(np.mean(v)), std=float(np.std(v)), n=len(v))
+           for g, v in Xg.items()]
+    st.dataframe(pd.DataFrame(rows).set_index("group").style.format(
+        {"mean": "{:.4f}", "std": "{:.4f}"}), width="stretch")
+
+    if not st.button("Compute pairwise KS test", key="cmp_alpha_run"):
+        return
+    try:
+        res = diversity.ks_pairwise(Xg)
+    except Exception as e:  # noqa: BLE001
+        st.error(f"KS test failed: {e}")
+        return
+    names = res["names"]
+    dfk = pd.DataFrame(res["ks"], index=names, columns=names)
+    st.markdown("**KS statistic** (higher = more different; 0 = identical)")
+    figk = px.imshow(dfk, text_auto=".3f", color_continuous_scale="Blues",
+                     aspect="auto", title=f"Pairwise KS statistic ({metric})")
+    show_plot(figk, width="stretch", key="cmp_alpha_ks_fig")
+    dfp = pd.DataFrame(res["p_value"], index=names, columns=names)
+    st.markdown("**KS p-value** (H₀: same distribution — small p ⇒ "
+               "significantly different)")
+    figp = px.imshow(dfp, text_auto=".3f", color_continuous_scale="Reds_r",
+                     zmin=0, zmax=1, aspect="auto", title="KS test p-value")
+    show_plot(figp, width="stretch", key="cmp_alpha_p_fig")
+
+
+def _beta_compare(groups: dict[str, np.ndarray], props: pd.DataFrame):
+    metric = st.selectbox("Distance", list(diversity.DISTANCES), key="cmp_beta_metric")
+    cap = st.slider("Max samples (O(N²) distance)", 100, 2500, 800, 100,
+                    key="cmp_beta_cap")
+
+    union = np.zeros(len(props), dtype=bool)
+    lab = np.full(len(props), "", dtype=object)
+    for g, m in groups.items():
+        union |= m
+        lab[m] = g
+    idx = np.flatnonzero(union)
+    if len(idx) > cap:
+        idx = idx[_stratified_subsample(lab[idx], cap, seed=0)]
+    sub_props = props.values[idx]
+    sub_groups = {g: (lab[idx] == g) for g in groups}
+    sizes = {g: int(m.sum()) for g, m in sub_groups.items()}
+    st.caption(" · ".join(f"**{g}**: {n} samples" for g, n in sizes.items())
+              + f" ({len(idx):,} total after cap)")
+    if any(n < 3 for n in sizes.values()):
+        st.warning("Need ≥3 samples in every selected group.")
+        return
+
+    if not st.button("Compute distance summary", key="cmp_beta_run"):
+        return
+    try:
+        df = diversity.group_distance_summary(sub_props, sub_groups, metric)
+    except Exception as e:  # noqa: BLE001
+        st.error(f"Distance summary failed: {e}")
+        return
+    value_cols = [c for c in df.columns if c not in ("group A", "group B")]
+    st.dataframe(df.set_index(["group A", "group B"]).style.format(
+        {c: "{:.4f}" for c in value_cols}), width="stretch")
+    fig = px.bar(df.assign(pair=[f"{a} vs {b}" for a, b in
+                                 zip(df["group A"], df["group B"])]),
+                x="pair", y="gap vs avg-within (↓)",
+                title=f"Between-group gap vs within-group spread ({metric})")
+    show_plot(fig, width="stretch", key="cmp_beta_gap_fig")
+
+
+def _rdr_models():
     st.caption(
         "Distributional model-quality via the **relative density ratio** "
         "r(x) = 2·p(x)/(p(x)+q(x)) ∈ [0,2] of real (p) vs generated (q) "
@@ -4504,6 +4663,45 @@ def page_rdr():
                      title="Global Hellinger H²(p, m) per model (lower = better)")
         fig.add_hline(y=rdr.MAX_HELLINGER2, line_dash="dot", line_color="gray")
         show_plot(fig, width="stretch", key="rdr_summary_bar")
+
+
+def page_compare():
+    st.header("Distribution comparison")
+    st.caption(
+        "Compare any two or more groups of samples — different metadata cuts "
+        "of the same cohort, or an uploaded cohort against real data — across "
+        "every distribution-difference measure in the dashboard: **MMD²** "
+        "(kernel two-sample distance, all pairs at once), **RDR** (relative "
+        "density ratio / Hellinger², one pair at a time), **alpha diversity** "
+        "(pairwise KS test on a chosen metric), and **beta diversity** "
+        "(within- vs. between-group distance). Pick the data source, filters, "
+        "and grouping once below; every sub-tab reuses the same groups.")
+    tab_cmp, tab_models = ((st.container(), None) if MODEL_FREE else
+                           st.tabs(["Compare groups", "Real vs models"]))
+    with tab_cmp:
+        picked = _compare_group_picker("cmp")
+        if picked is not None:
+            source, ds, props, meta, groups = picked
+            t_mmd, t_rdr, t_alpha, t_beta = st.tabs(
+                ["MMD²", "RDR", "Alpha diversity", "Beta diversity"])
+            with t_mmd:
+                _mmd_compare(source, groups, props)
+            with t_rdr:
+                _rdr_compare(source, groups, props, meta, ds)
+            with t_alpha:
+                _alpha_compare(groups, props)
+            with t_beta:
+                _beta_compare(groups, props)
+    if tab_models is not None:
+        with tab_models:
+            st.caption("Real-vs-generated fidelity ranking across trained "
+                      "model checkpoints (needs torch + `outputs/`).")
+            t_mmd_m, t_rdr_m = st.tabs(["MMD²", "RDR"])
+            with t_mmd_m:
+                _mmd_models()
+            with t_rdr_m:
+                _rdr_models()
+    history.render("mmd", "MMD² run history")
     history.render("rdr", "RDR run history")
 
 
@@ -4797,8 +4995,7 @@ PAGES = {
     "Beta diversity": page_beta,
     "Latent (u/z)": page_latent,
     "Classifier test": page_c2st,
-    "MMD²": page_mmd,
-    "RDR": page_rdr,
+    "Distribution comparison": page_compare,
     "Training curves": page_training,
     "Evaluation plots": page_eval,
     "Scoreboard": page_scoreboard,

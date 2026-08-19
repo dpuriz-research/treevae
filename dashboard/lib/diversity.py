@@ -169,3 +169,63 @@ def clr(P, eps: float = 1e-6):
     P = np.clip(np.asarray(P, dtype=float), eps, None)
     L = np.log(P)
     return L - L.mean(1, keepdims=True)
+
+
+def ks_pairwise(groups: dict[str, np.ndarray]) -> dict:
+    """Pairwise two-sample KS test across >=2 groups of a single alpha-diversity
+    metric's values. ``groups`` maps a label to its 1-D array of per-sample
+    values (already sliced to that group, like ``mmd.mmd2_pairwise``'s input).
+    Returns ``{names, ks, p_value}`` — symmetric (K, K) matrices, same shape
+    convention as :func:`lib.mmd.mmd2_pairwise` so both render through the
+    same matrix/heatmap UI."""
+    from scipy.stats import ks_2samp
+    names = list(groups)
+    if len(names) < 2:
+        raise ValueError("need >=2 groups")
+    K = len(names)
+    D = np.zeros((K, K))
+    P = np.full((K, K), np.nan)
+    for i in range(K):
+        for j in range(i + 1, K):
+            r = ks_2samp(groups[names[i]], groups[names[j]])
+            D[i, j] = D[j, i] = r.statistic
+            P[i, j] = P[j, i] = r.pvalue
+    return dict(names=names, ks=D, p_value=P)
+
+
+def group_distance_summary(props: np.ndarray, groups: dict[str, np.ndarray],
+                           metric: str) -> pd.DataFrame:
+    """Within- vs. between-group mean distance for every pair of >=2 groups.
+
+    ``props`` is the pooled proportions matrix for every sample across all
+    picked groups; ``groups`` maps a label to a boolean mask into ``props``
+    (the ``_pick_groups`` convention — NOT pre-sliced, since the distance
+    matrix needs to be computed once over the full pool). Generalises the
+    within-real/real<->generated "gap" table already used on the Beta-
+    diversity 'Real vs models' tab to arbitrary groups."""
+    names = list(groups)
+    if len(names) < 2:
+        raise ValueError("need >=2 groups")
+    D = DISTANCES[metric](np.asarray(props))
+    idx = {g: np.flatnonzero(np.asarray(groups[g])) for g in names}
+
+    def _within(g: str) -> float:
+        i = idx[g]
+        if len(i) < 2:
+            return float("nan")
+        sub = D[np.ix_(i, i)]
+        return float(sub[np.triu_indices(len(i), 1)].mean())
+
+    rows = []
+    for i in range(len(names)):
+        for j in range(i + 1, len(names)):
+            a, b = names[i], names[j]
+            between = float(D[np.ix_(idx[a], idx[b])].mean())
+            wa, wb = _within(a), _within(b)
+            rows.append({
+                "group A": a, "group B": b,
+                f"{metric} within A": wa, f"{metric} within B": wb,
+                f"{metric} between": between,
+                "gap vs avg-within (↓)": abs(between - np.nanmean([wa, wb])),
+            })
+    return pd.DataFrame(rows)
