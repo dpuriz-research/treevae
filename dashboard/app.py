@@ -1997,26 +1997,45 @@ def _alpha_models():
     try:
         real_a = None
         series = {}
+        batch_labels = {}   # same keys as `series` -- per-sample batch, for "By batch"
         if show != "generated only":
-            real_c, _, _ = models.real_pooled(cfg["ref"], batch_ids, cfg["cap"],
-                                              cfg["seed"], **fkw)
+            real_c, real_lab, _ = models.real_pooled(cfg["ref"], batch_ids, cfg["cap"],
+                                                      cfg["seed"], **fkw)
             real_a = diversity.alpha_diversity(real_c)[metric].values
             series["real"] = real_a
+            batch_labels["real"] = real_lab
         if show != "real only":
+            # generation is batch-conditional and the per-batch count is
+            # deterministic (cap-limited real count), so every model shares the
+            # SAME per-sample batch labels -- fetch once, not per model.
+            gen_lab = models.gen_batch_labels(cfg["ref"], batch_ids, cfg["cap"],
+                                              cfg["seed"], **fkw)
             for name, meta in cfg["runs"]:
                 gen_c = models.gen_pooled(meta["path"], cfg["ref"], batch_ids,
                                           cfg["cap"], cfg["seed"], **fkw)
-                series[f"{name} [{models.nice_name(meta['model_type'])}]"] = \
-                    diversity.alpha_diversity(gen_c)[metric].values
+                lab = f"{name} [{models.nice_name(meta['model_type'])}]"
+                series[lab] = diversity.alpha_diversity(gen_c)[metric].values
+                batch_labels[lab] = gen_lab
     except Exception as e:  # noqa: BLE001
         st.error(f"Generation failed: {e}")
         return
     if not series:
         st.warning("Nothing to show for the current selection."); return
 
-    disp = st.radio("Display", ["Overlay (same plot)", "Separate plots"],
+    disp = st.radio("Display", ["Overlay (same plot)", "Separate plots",
+                                "By batch (boxplot)"],
                    horizontal=True, key="alpha_cmp_layout")
-    if disp.startswith("Overlay"):
+    if disp.startswith("By batch"):
+        df = pd.concat([
+            pd.DataFrame({metric: vals, "batch": batch_labels[lab], "series": lab})
+            for lab, vals in series.items()
+        ], ignore_index=True)
+        fig = px.box(df, x="batch", y=metric, color="series", points=False,
+                    title=f"{metric} by batch — {show}",
+                    category_orders={"series": list(series)})
+        fig.update_xaxes(categoryorder="category ascending")
+        show_box(fig, width=max(700, 90 * df["batch"].nunique()))
+    elif disp.startswith("Overlay"):
         fig = go.Figure()
         for i, (lab, vals) in enumerate(series.items()):
             is_real = lab == "real"
@@ -2026,6 +2045,7 @@ def _alpha_models():
                 marker_color=models.REAL_COLOR if is_real else None))
         fig.update_layout(barmode="overlay", title=f"{metric}: {show}",
                           xaxis_title=metric, yaxis_title="density")
+        show_plot(fig, width="stretch")
     else:
         from plotly.subplots import make_subplots
         labels = list(series)
@@ -2039,7 +2059,7 @@ def _alpha_models():
                 showlegend=False), row=i, col=1)
         fig.update_layout(title=f"{metric}: {show} (separate)",
                           height=240 * len(labels))
-    show_plot(fig, width="stretch")
+        show_plot(fig, width="stretch")
 
     # summary table: mean ± KS statistic vs real (KS column omitted when real
     # isn't fetched at all, i.e. Show = "generated only")
