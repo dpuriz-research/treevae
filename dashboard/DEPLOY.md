@@ -24,23 +24,29 @@ This is the closest match to "push to GitHub, view results remotely."
    `dashboard/requirements.txt`.
 5. Deploy. You get a public `https://<app>.streamlit.app` URL.
 
-### Public login and saved user workspaces
+### Public access and optional login
 
-The `streamlit-cloud-deploy` branch is locked by default. Before deploying, add this
-to **Advanced settings → Secrets** (use a unique, long password for every user):
+The `streamlit-cloud-deploy` branch starts without a custom login so a new Community
+Cloud deployment works without additional secrets. To add the dashboard's simple
+password gate and separate saved-file workspaces, put this in **Advanced settings
+→ Secrets** (use a unique, long password for every user):
 
 ```toml
+DASHBOARD_REQUIRE_AUTH = true
+
 [dashboard_auth]
 users = { analyst = "replace-with-a-long-random-password" }
 ```
 
-The app fails closed if this is missing. Logged-in users get separate on-disk
-workspaces for saved uploads, views, and interactive Plotly HTML/JSON exports. On
-Streamlit Community Cloud that disk is ephemeral, so it can be cleared on a reboot
-or redeploy. If saved work must survive those events, set `DASHBOARD_WORKSPACE_DIR`
-to a mounted persistent volume on a host such as Render, Railway, Fly, or your VM.
-For a production public app, prefer your organisation's authenticated reverse proxy
-or SSO over this lightweight password gate.
+If `DASHBOARD_REQUIRE_AUTH` is enabled but no users are configured, the app fails
+closed and explains which secret is missing. Logged-in users get separate on-disk
+workspaces for saved uploads, views, and interactive Plotly HTML/JSON exports.
+Without authentication, all visitors use the shared `local` workspace. On Streamlit
+Community Cloud that disk is ephemeral, so it can be cleared on a reboot or redeploy.
+If saved work must survive those events, set `DASHBOARD_WORKSPACE_DIR` to a mounted
+persistent volume on a host such as Render, Railway, Fly, or your VM. For a
+production private app, prefer Streamlit's access controls or your organisation's
+authenticated reverse proxy/SSO over this lightweight password gate.
 
 Other one-command-from-GitHub hosts that run Streamlit natively (use any if you
 want private/more RAM): **Hugging Face Spaces** (pick the *Streamlit* SDK),

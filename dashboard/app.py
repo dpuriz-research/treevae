@@ -5046,11 +5046,11 @@ MODEL_ONLY_PAGES = ("Latent (u/z)", "Training curves",
 if MODEL_FREE:
     PAGES = {k: v for k, v in PAGES.items() if k not in MODEL_ONLY_PAGES}
 
-# streamlit-cloud-deploy branch: default to REQUIRED (fail closed), matching
-# MODEL_FREE/CMD_ONLY above — a deploy that forgets to set this secret should
-# lock, not sit open on the public internet. Set DASHBOARD_REQUIRE_AUTH=0
-# explicitly to run this branch's checkout without a login.
-AUTH_REQUIRED = os.environ.get("DASHBOARD_REQUIRE_AUTH", "1").strip().lower() in {
+# Streamlit Community Cloud apps are already public unless access is restricted
+# in Streamlit's deployment settings. Keep the app usable with no custom secrets,
+# and make this lightweight, workspace-isolating password gate explicitly opt-in.
+# Set DASHBOARD_REQUIRE_AUTH=1 together with dashboard_auth.users to enable it.
+AUTH_REQUIRED = os.environ.get("DASHBOARD_REQUIRE_AUTH", "0").strip().lower() in {
                                    "1", "true", "yes", "on"}
 workspace.require_auth(AUTH_REQUIRED)
 

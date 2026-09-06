@@ -1,9 +1,9 @@
 """Small, filesystem-backed workspaces for dashboard uploads and saved views.
 
-The public dashboard uses the authenticated username as the workspace owner.
-The local dashboard deliberately has no login by default and stores everything
-under the ``local`` workspace.  This keeps custom cohorts and Plotly snapshots
-out of the shared project data while giving each public user an isolated area.
+When authentication is enabled, the dashboard uses the authenticated username
+as the workspace owner. Without it, the dashboard stores everything under the
+``local`` workspace. This keeps custom cohorts and Plotly snapshots out of the
+shared project data and can give each configured user an isolated area.
 """
 
 from __future__ import annotations
@@ -87,11 +87,11 @@ def _credentials() -> dict[str, str]:
 
 
 def require_auth(public_default: bool) -> str:
-    """Gate a public deployment and return the current workspace owner.
+    """Optionally gate a deployment and return the current workspace owner.
 
     Authentication is intentionally simple (a server-side password gate), not
-    a substitute for SSO.  A public deployment without configured credentials
-    is fail-closed rather than accidentally becoming open.
+    a substitute for SSO. If authentication is enabled without configured
+    credentials, fail closed rather than accidentally becoming open.
     """
     required = _flag("DASHBOARD_REQUIRE_AUTH", public_default)
     if not required:

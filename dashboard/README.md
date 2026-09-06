@@ -68,23 +68,28 @@ cohort, filters, and controls; **Saved views** restores it. Every main Plotly ch
 also has a **Save interactive plot** button, which writes an HTML snapshot and its
 Plotly JSON specification.
 
-On the local `main` dashboard this is deliberately unauthenticated and stored under
-`.dashboard_workspace/local/` (or `DASHBOARD_WORKSPACE_DIR` if set). The directory
-is ignored by git. The public deployment requires a login and isolates files below
-`.dashboard_workspace/<username>/`; configure real persistent storage for that
-directory if your host offers it.
+Without authentication, saved files are stored under `.dashboard_workspace/local/`
+(or `DASHBOARD_WORKSPACE_DIR` if set). The directory is ignored by git. When login
+is enabled, files are isolated below `.dashboard_workspace/<username>/`; configure
+real persistent storage for that directory if your host offers it.
 
-For the public branch, configure at least one account in Streamlit's Secrets UI:
+The public branch is open by default so it boots without custom secrets. To enable
+the optional password gate, configure the flag and at least one account in
+Streamlit's Secrets UI:
 
 ```toml
+DASHBOARD_REQUIRE_AUTH = true
+
 [dashboard_auth]
 users = { analyst = "use-a-long-random-password" }
 ```
 
 `DASHBOARD_AUTH_USERS` may instead contain the equivalent JSON object for hosts
-that provide environment-variable secrets. A public build with no credentials is
-intentionally locked. This is a simple password gate, not enterprise SSO; use your
-organisation's authenticated reverse proxy if stronger identity controls are needed.
+that provide environment-variable secrets. Enabling authentication with no valid
+credentials intentionally locks the app. This is a simple password gate, not
+enterprise SSO; use Streamlit's access controls or your organisation's authenticated
+reverse proxy if stronger identity controls are needed. Without authentication,
+all visitors share the `local` workspace, so do not use it for private uploads.
 
 ## How to use each page
 
