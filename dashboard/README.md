@@ -38,27 +38,35 @@ immediately on change; there's no separate "apply" step except where a page has 
 explicit **🚀 Launch** button (training / eval reruns), which start a background job
 instead of blocking the page.
 
-## Uploaded sample comparison
+## Generated and uploaded sample comparison
 
-Every data-source picker has an **Uploaded samples** expander. It works in the
-public/model-free dashboard and the local dashboard. Upload a CSV, Parquet, or
-JSON sample table and the dashboard appends those rows to the active cMD/HMC
-bundle, normalized to proportions and aligned to the active taxa. The uploaded
-rows then appear across the model-free plots: Data, Alpha diversity, Beta
-diversity, Classifier test, and Distribution comparison.
+Every data-source picker has a **Generated / comparison samples** expander. It
+works in the public/model-free dashboard and the local dashboard. First select
+cMD or HMC, then upload one or more CSV, Parquet, or JSON tables produced by a
+generator. Each file is normalized to proportions, aligned to that source's
+active taxa, and added as a separate `generated: <file>` group alongside the
+real reference. You can upload several generators at once and compare all of
+them on Data, Alpha diversity, Beta diversity, Classifier test, and Distribution
+comparison. Select **Other comparison samples** instead for an external real
+cohort.
 
 CSV/Parquet format: rows are samples, columns are taxa (column-wise), with an
 optional `sample_id` column. Extra non-taxon columns are kept as metadata. The
-expander includes a template CSV for the exact active taxa.
+expander includes a template CSV for the exact active taxa and reference batch
+column. A generated matrix exported with columns `0..K-1` is also accepted when
+it has exactly K numeric columns, interpreted in template order.
 
 JSON format: either a list of row objects or an object with `samples`. Abundances
 can be flat columns or nested under `taxa`, `abundances`, `props`, or `counts`;
 metadata can be nested under `metadata`/`meta`.
 
-You can also attach a separate metadata CSV/Parquet/JSON keyed by `sample_id`
-(or matching row order). Uploaded rows get `dashboard_sample_set` /
-`dashboard_upload` metadata columns so they can be selected, filtered,
-coloured, or used as Classifier-test/Distribution-comparison groups.
+With one sample table you can attach a separate metadata CSV/Parquet/JSON keyed
+by `sample_id` (or matching row order). With multiple tables, include metadata
+columns such as batch/group directly in each table. Uploaded rows get
+`dashboard_sample_kind`, `dashboard_sample_set`, and `dashboard_upload` metadata
+columns so real/generated cohorts can be selected, filtered, coloured, or used
+as Classifier-test/Distribution-comparison groups. Distribution comparison
+defaults to `dashboard_sample_set`, giving real versus every uploaded generator.
 
 ## Saved cohorts, views, and plots
 
@@ -132,8 +140,10 @@ gap. Both tabs cap sample count for the O(N²) distance computation — raise th
 slider for a more complete (slower) picture.
 
 **Distribution comparison** — Two tabs. *Compare groups*: pick a data source,
-filters, and a grouping column (metadata, disease, batch, or an uploaded
-cohort's own label) once, then pick ≥2 groups; every sub-tab reuses that same
+upload one or more generated cMD/HMC cohorts if desired, then choose filters and
+a grouping column (defaulting to the real reference versus each generated file;
+metadata, disease, batch, or an uploaded cohort's own label also work). Pick ≥2
+groups once; every sub-tab reuses that same
 selection — **MMD²** (pairwise kernel two-sample distance across all picked
 groups at once, with an optional permutation p-value), **RDR** (relative
 density ratio / Hellinger² between exactly two of the picked groups — pick

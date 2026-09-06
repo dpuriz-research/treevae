@@ -183,7 +183,7 @@ def list_cohorts(source: str) -> list[dict]:
 
 
 def save_cohort(source: str, label: str, props: pd.DataFrame,
-                meta: pd.DataFrame) -> dict:
+                meta: pd.DataFrame, kind: str = "comparison") -> dict:
     """Persist an already-normalised uploaded cohort, atomically where possible."""
     if props.empty:
         raise ValueError("Cannot save an empty uploaded cohort.")
@@ -199,6 +199,7 @@ def save_cohort(source: str, label: str, props: pd.DataFrame,
         manifest = {
             "id": cohort_id,
             "label": str(label).strip() or "uploaded cohort",
+            "kind": "generated" if kind == "generated" else "comparison",
             "source": source,
             "rows": int(len(props)),
             "taxa": int(props.shape[1]),
@@ -235,7 +236,8 @@ def cohort_picker(source: str, key: str) -> tuple[pd.DataFrame, pd.DataFrame, di
     rows = list_cohorts(source)
     if not rows:
         return None
-    labels = {f"{row['label']} · {row['rows']:,} samples · {row['saved_at']} "
+    labels = {f"{row['label']} · {row.get('kind', 'comparison')} "
+              f"· {row['rows']:,} samples · {row['saved_at']} "
               f"· {row['id'][-8:]}": row
               for row in rows}
     pending = st.session_state.pop("_dashboard_pending_cohort", None)

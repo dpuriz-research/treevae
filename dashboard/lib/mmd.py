@@ -102,7 +102,8 @@ def mmd2_test(X: np.ndarray, Y: np.ndarray, n_perm: int = 200, seed: int = 0,
         perm[i] = m
         ge += int(m >= observed)
     return dict(mmd2=observed, p_value=(1 + ge) / (1 + n_perm),
-                null_mean=float(perm.mean()), n_perm=n_perm,
+                null_mean=(float(perm.mean()) if n_perm else float("nan")),
+                n_perm=n_perm,
                 n_x=nx, n_y=len(Y))
 
 

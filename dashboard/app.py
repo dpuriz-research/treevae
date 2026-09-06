@@ -89,6 +89,7 @@ ALPHA_METRICS = ["richness", "shannon", "simpson", "pielou", "zero_fraction"]
 
 UPLOAD_SET_COL = "dashboard_sample_set"
 UPLOAD_LABEL_COL = "dashboard_upload"
+UPLOAD_KIND_COL = "dashboard_sample_kind"
 UPLOAD_ID_COL = "uploaded_sample_id"
 _SAMPLE_ID_ALIASES = ("sample_id", "sample", "id", "sampleid", "sample_name")
 _ABUNDANCE_JSON_KEYS = (
@@ -486,10 +487,28 @@ def _parse_uploaded_samples(sample_upload, metadata_upload, taxa: list[str],
 
     candidate_cols = [c for c in sample_df.columns if c not in drop_cols]
     matches = _match_taxa_columns(candidate_cols, taxa)
+    warnings: list[str] = []
     if not matches:
-        raise ValueError(
-            "No uploaded abundance columns matched the active taxa. Use the "
-            "template CSV or exact taxon names from the current data source.")
+        # A raw generated matrix is often exported from NumPy/Pandas with
+        # columns 0..K-1. Accept that shape when it has exactly the active K
+        # numeric columns; the downloadable template defines the order.
+        numeric_cols = []
+        for col in candidate_cols:
+            raw = sample_df[col]
+            converted = pd.to_numeric(raw, errors="coerce")
+            present = raw.notna()
+            if present.any() and converted[present].notna().all():
+                numeric_cols.append(col)
+        if len(numeric_cols) == len(taxa):
+            matches = dict(zip(numeric_cols, taxa))
+            warnings.append(
+                f"No taxon names were found; mapped {len(taxa):,} numeric "
+                "columns positionally to the active taxa template.")
+        else:
+            raise ValueError(
+                "No uploaded abundance columns matched the active taxa. Use "
+                "the template's taxon names, or provide exactly one numeric "
+                "column per active taxon in template order.")
 
     aligned = pd.DataFrame(0.0, index=sample_ids, columns=taxa)
     for taxon in sorted(set(matches.values())):
@@ -512,7 +531,6 @@ def _parse_uploaded_samples(sample_upload, metadata_upload, taxa: list[str],
     meta.index = sample_ids
     meta = _scalarize_metadata(meta)
 
-    warnings: list[str] = []
     attached = _aligned_metadata_upload(metadata_upload, sample_ids, warnings)
     for col in attached.columns:
         meta[col] = attached[col]
@@ -555,13 +573,20 @@ def _extra_cat_cols(meta: pd.DataFrame, base: list[str]) -> list[str]:
 
 
 def _with_uploaded_samples(ds: dict, upload_props: pd.DataFrame,
-                           upload_meta: pd.DataFrame, label: str) -> dict:
+                           upload_meta: pd.DataFrame, label: str,
+                           kind: str = "comparison") -> dict:
+    """Append one aligned upload while preserving any uploads already present."""
     taxa = list(ds["taxa"])
     base_props = ds["props"][taxa]
     base_meta = ds["meta"].copy()
-    base_meta[UPLOAD_SET_COL] = ds.get("name", "reference")
-    base_meta[UPLOAD_LABEL_COL] = "(reference)"
-    base_meta[UPLOAD_ID_COL] = ""
+    if UPLOAD_SET_COL not in base_meta:
+        base_meta[UPLOAD_SET_COL] = ds.get("name", "reference")
+    if UPLOAD_LABEL_COL not in base_meta:
+        base_meta[UPLOAD_LABEL_COL] = "(reference)"
+    if UPLOAD_KIND_COL not in base_meta:
+        base_meta[UPLOAD_KIND_COL] = "reference"
+    if UPLOAD_ID_COL not in base_meta:
+        base_meta[UPLOAD_ID_COL] = ""
 
     # A saved upload may be reopened with a different prevalence/taxa setting.
     # Keep only taxa shared with the active cohort and renormalise rather than
@@ -571,14 +596,16 @@ def _with_uploaded_samples(ds: dict, upload_props: pd.DataFrame,
     add_props = add_props.loc[add_sums > 0]
     add_props = add_props.div(add_props.sum(axis=1), axis=0).fillna(0.0)
     add_meta = upload_meta.reindex(add_props.index).copy()
-    add_meta[UPLOAD_SET_COL] = f"upload: {label}"
+    kind = "generated" if kind == "generated" else "comparison"
+    add_meta[UPLOAD_SET_COL] = f"{kind}: {label}"
     add_meta[UPLOAD_LABEL_COL] = label
+    add_meta[UPLOAD_KIND_COL] = kind
     batch_col = ds["batch_col"]
     if batch_col not in add_meta.columns:
-        add_meta[batch_col] = f"upload: {label}"
+        add_meta[batch_col] = f"{kind}: {label}"
     else:
         add_meta[batch_col] = add_meta[batch_col].astype("string").fillna(
-            f"upload: {label}")
+            f"{kind}: {label}")
     disease_col = ds.get("disease_col")
     if disease_col and disease_col not in add_meta.columns:
         add_meta[disease_col] = "unknown"
@@ -586,7 +613,7 @@ def _with_uploaded_samples(ds: dict, upload_props: pd.DataFrame,
     props = pd.concat([base_props, add_props], axis=0)
     meta = pd.concat([base_meta, add_meta], axis=0, sort=False).reindex(props.index)
 
-    cat_base = [UPLOAD_SET_COL, UPLOAD_LABEL_COL] + list(ds["cat_cols"])
+    cat_base = [UPLOAD_SET_COL, UPLOAD_KIND_COL, UPLOAD_LABEL_COL] + list(ds["cat_cols"])
     cat_cols = list(dict.fromkeys([c for c in cat_base if c in meta.columns]))
     cat_cols += _extra_cat_cols(meta, cat_cols)
     num_cols = list(dict.fromkeys((ds.get("num_cols") or []) + io.numeric_columns(meta)))
@@ -598,13 +625,14 @@ def _with_uploaded_samples(ds: dict, upload_props: pd.DataFrame,
 
 
 def sample_upload_controls(source: str, ds: dict) -> tuple[dict, dict | None]:
-    """Upload a sample matrix or reopen a saved one, then append it to ``ds``."""
-    with st.expander("Uploaded samples", expanded=False):
+    """Upload generated/comparison matrices or reopen a saved cohort."""
+    with st.expander("Generated / comparison samples", expanded=False):
         st.caption(
-            "Compare external samples against the active data source. CSV/"
-            "parquet rows are samples and columns are taxa (column-wise); JSON "
-            "may use flat rows or a `samples` list with `taxa`/`metadata` "
-            "objects. Any non-taxon column is kept as sample metadata.")
+            f"Upload one or more generated cohorts to compare with the selected "
+            f"**{source.upper()}** reference. CSV/Parquet rows are samples and "
+            "columns are taxa; JSON may use flat rows or a `samples` list with "
+            "`taxa`/`metadata` objects. Counts or proportions are accepted and "
+            "normalised. Any non-taxon column is kept as sample metadata.")
         saved = workspace.cohort_picker(source, f"{source}_cohort")
         if saved is not None:
             upload_props, upload_meta, manifest = saved
@@ -618,9 +646,15 @@ def sample_upload_controls(source: str, ds: dict) -> tuple[dict, dict | None]:
                 f"Using saved cohort **{manifest['label']}** "
                 f"({manifest['rows']:,} sample(s); {matched:,} matching taxa).")
             return (_with_uploaded_samples(ds, upload_props, upload_meta,
-                                           manifest["label"]), manifest)
-        st.caption("Save an upload below to reuse it in future sessions and saved views.")
-        template_cols = ["sample_id"] + list(ds["taxa"]) + ["group", "notes"]
+                                           manifest["label"],
+                                           manifest.get("kind", "comparison")),
+                    manifest)
+        st.caption(
+            "Each file becomes its own comparison group. On **Distribution "
+            "comparison**, grouping defaults to the real reference versus each "
+            "uploaded file. Save an upload to reuse it in future sessions/views.")
+        template_cols = (["sample_id"] + list(ds["taxa"])
+                         + [ds["batch_col"], "group", "notes"])
         st.download_button(
             "Download taxa template CSV",
             data=pd.DataFrame(columns=template_cols).to_csv(index=False),
@@ -628,58 +662,97 @@ def sample_upload_controls(source: str, ds: dict) -> tuple[dict, dict | None]:
             mime="text/csv",
             key=f"{source}_upload_template",
         )
-        sample_upload = st.file_uploader(
-            "Sample table (CSV, Parquet, or JSON)",
+        upload_kind_label = st.selectbox(
+            "Upload type", ["Generated samples", "Other comparison samples"],
+            key=f"{source}_sample_upload_kind",
+            help="Generated samples are labelled separately from the real cMD/HMC "
+                 "reference. Use other comparison samples for external real cohorts.")
+        upload_kind = ("generated" if upload_kind_label == "Generated samples"
+                       else "comparison")
+        sample_uploads = st.file_uploader(
+            "Sample table(s) (CSV, Parquet, or JSON)",
             type=("csv", "parquet", "pq", "json"),
-            key=f"{source}_sample_upload")
-        metadata_upload = st.file_uploader(
-            "Optional metadata table (CSV, Parquet, or JSON)",
-            type=("csv", "parquet", "pq", "json"),
-            key=f"{source}_sample_metadata_upload",
-            help="Attach sample-level metadata by sample_id, or by row order if "
-                 "the metadata row count exactly matches the sample table.")
-        if sample_upload is None:
+            accept_multiple_files=True, key=f"{source}_sample_upload")
+        if not sample_uploads:
             return ds, None
-        default_label = Path(sample_upload.name).stem
-        label = _upload_label(
-            st.text_input("Upload label", value=default_label,
-                          key=f"{source}_sample_upload_label"),
-            default_label)
-        include = st.checkbox("Include uploaded samples in plots", value=True,
-                              key=f"{source}_sample_upload_include")
-        try:
-            upload_props, upload_meta, stats = _parse_uploaded_samples(
-                sample_upload, metadata_upload, list(ds["taxa"]), label)
-        except Exception as e:  # noqa: BLE001
-            st.error(f"Could not load uploaded samples: {e}")
-            return ds, None
-        st.success(
-            f"Loaded {stats['rows']:,} uploaded sample(s); matched "
-            f"{stats['matched_taxa']:,}/{len(ds['taxa']):,} active taxa.")
-        if stats["dropped_zero"]:
-            st.warning(f"Dropped {stats['dropped_zero']:,} zero-total sample(s).")
-        if stats["unmatched_numeric"]:
-            preview = ", ".join(stats["unmatched_numeric"][:8])
-            more = "..." if len(stats["unmatched_numeric"]) > 8 else ""
-            st.caption(f"Unmatched numeric columns kept as metadata: {preview}{more}")
-        for msg in stats["warnings"]:
-            st.warning(msg)
+
+        metadata_upload = None
+        if len(sample_uploads) == 1:
+            metadata_upload = st.file_uploader(
+                "Optional metadata table (CSV, Parquet, or JSON)",
+                type=("csv", "parquet", "pq", "json"),
+                key=f"{source}_sample_metadata_upload",
+                help="Attach sample-level metadata by sample_id, or by row order if "
+                     "the metadata row count exactly matches the sample table.")
+        else:
+            st.caption(
+                "For multiple files, put batch/group metadata directly in each "
+                "sample table. A separate metadata file is available when one "
+                "sample table is selected.")
+
+        out = ds
         saved_manifest = None
-        save_name = st.text_input("Saved cohort name", value=label,
-                                  key=f"{source}_sample_upload_save_name")
-        if st.button("Save uploaded cohort", key=f"{source}_sample_upload_save"):
-            try:
-                saved_manifest = workspace.save_cohort(
-                    source, save_name, upload_props, upload_meta)
-            except Exception as e:  # noqa: BLE001
-                st.error(f"Could not save uploaded cohort: {e}")
-            else:
+        seen_namespaces: dict[str, int] = {}
+        for i, sample_upload in enumerate(sample_uploads):
+            default_label = Path(sample_upload.name).stem
+            suffix = "" if len(sample_uploads) == 1 else f" ({i + 1})"
+            with st.container(border=len(sample_uploads) > 1):
+                st.markdown(f"**{sample_upload.name}**")
+                label = _upload_label(
+                    st.text_input(
+                        f"Upload label{suffix}", value=default_label,
+                        key=f"{source}_sample_upload_label_{i}"),
+                    default_label)
+                include = st.checkbox(
+                    f"Include in plots{suffix}", value=True,
+                    key=f"{source}_sample_upload_include_{i}")
+                # Keep row IDs unique even when the user intentionally gives two
+                # files the same visible group label.
+                namespace = _upload_slug(label)
+                occurrence = seen_namespaces.get(namespace, 0) + 1
+                seen_namespaces[namespace] = occurrence
+                id_label = label if occurrence == 1 else f"{label}_{occurrence}"
+                try:
+                    upload_props, upload_meta, stats = _parse_uploaded_samples(
+                        sample_upload, metadata_upload, list(ds["taxa"]), id_label)
+                except Exception as e:  # noqa: BLE001
+                    st.error(f"Could not load {sample_upload.name}: {e}")
+                    continue
                 st.success(
-                    f"Saved **{saved_manifest['label']}** to this workspace. "
-                    "Choose it above after the next rerun to reuse it.")
-        if not include:
+                    f"Loaded {stats['rows']:,} sample(s); matched "
+                    f"{stats['matched_taxa']:,}/{len(ds['taxa']):,} active taxa.")
+                if stats["dropped_zero"]:
+                    st.warning(
+                        f"Dropped {stats['dropped_zero']:,} zero-total sample(s).")
+                if stats["unmatched_numeric"]:
+                    preview = ", ".join(stats["unmatched_numeric"][:8])
+                    more = "..." if len(stats["unmatched_numeric"]) > 8 else ""
+                    st.caption(
+                        f"Unmatched numeric columns kept as metadata: {preview}{more}")
+                for msg in stats["warnings"]:
+                    st.warning(msg)
+                save_name = st.text_input(
+                    f"Saved cohort name{suffix}", value=label,
+                    key=f"{source}_sample_upload_save_name_{i}")
+                if st.button(
+                        f"Save {label}", key=f"{source}_sample_upload_save_{i}"):
+                    try:
+                        saved_manifest = workspace.save_cohort(
+                            source, save_name, upload_props, upload_meta,
+                            kind=upload_kind)
+                    except Exception as e:  # noqa: BLE001
+                        st.error(f"Could not save uploaded cohort: {e}")
+                    else:
+                        st.success(
+                            f"Saved **{saved_manifest['label']}** to this workspace. "
+                            "Choose it above after the next rerun to reuse it.")
+                if include:
+                    out = _with_uploaded_samples(
+                        out, upload_props, upload_meta, label, upload_kind)
+
+        if out is ds:
             return ds, saved_manifest
-        return _with_uploaded_samples(ds, upload_props, upload_meta, label), saved_manifest
+        return out, saved_manifest
 
 
 # ── shared dataset controls ───────────────────────────────────────────────────
@@ -3824,7 +3897,8 @@ def _show_c2st_result(res: dict, label_a: str = "real", label_b: str = "generate
                  key=f"c2st_fold_{key}")
 
 
-def _pick_groups(vals: pd.Series, key: str, is_disease: bool
+def _pick_groups(vals: pd.Series, key: str, is_disease: bool,
+                 default: list[str] | None = None
                  ) -> dict[str, np.ndarray]:
     """Pick >=2 groups (disease tokens = one-hot; else exact value match) from
     one multiselect — each picked value becomes its own class. A sample only
@@ -3871,7 +3945,9 @@ def _pick_groups(vals: pd.Series, key: str, is_disease: bool
                       "into an all-groups-at-once multi-class C2ST."):
         st.session_state[sel_key] = opts
         st.rerun()
-    sel = st.multiselect(f"Groups ({label}s — pick ≥2)", opts, key=sel_key)
+    default = [value for value in (default or []) if value in opts]
+    sel = st.multiselect(f"Groups ({label}s — pick ≥2)", opts,
+                         default=default, key=sel_key)
 
     if len(sel) < 2:
         return {}
@@ -4219,10 +4295,28 @@ def _compare_group_picker(key: str):
     if ds["batch_col"] not in group_cols:
         group_cols = [ds["batch_col"]] + group_cols
     default_gcol = UPLOAD_SET_COL if UPLOAD_SET_COL in group_cols else ds["batch_col"]
+    gcol_key = f"{key}_gcol"
+    upload_default_key = f"{key}_upload_grouping_defaulted"
+    has_uploads = (UPLOAD_KIND_COL in meta
+                   and meta[UPLOAD_KIND_COL].astype(str).ne("reference").any())
+    if has_uploads and not st.session_state.get(upload_default_key):
+        # The picker is rendered once before files are selected, which seeds it
+        # with the batch column. Switch it exactly once when uploads first
+        # appear, then leave any later user-selected grouping alone.
+        st.session_state[gcol_key] = UPLOAD_SET_COL
+        st.session_state.pop(f"{key}_grp_sel", None)
+        st.session_state[upload_default_key] = True
+    elif not has_uploads:
+        st.session_state.pop(upload_default_key, None)
+        if st.session_state.get(gcol_key) not in group_cols:
+            st.session_state.pop(gcol_key, None)
     gcol = st.selectbox(
         "Grouping column (disease / batch / uploaded cohort / other)",
-        group_cols, index=group_cols.index(default_gcol), key=f"{key}_gcol")
-    groups = _pick_groups(meta[gcol], f"{key}_grp", gcol == disease_col)
+        group_cols, index=group_cols.index(default_gcol), key=gcol_key)
+    default_groups = (meta[gcol].astype("string").fillna("NA").unique().tolist()
+                      if gcol == UPLOAD_SET_COL else None)
+    groups = _pick_groups(meta[gcol], f"{key}_grp", gcol == disease_col,
+                          default=default_groups)
     if len(groups) < 2:
         st.info(f"Pick ≥2 {gcol} values/tokens to compare.")
         return None
@@ -4464,8 +4558,21 @@ def _rdr_compare(source: str, groups: dict[str, np.ndarray], props: pd.DataFrame
     Xa, Xb = X[ma], X[mb]
     batch_vals = meta[ds["batch_col"]].astype(str).values
     lab_a, lab_b = batch_vals[ma], batch_vals[mb]
+    common_batches = set(lab_a).intersection(lab_b)
+    if common_batches:
+        batch_note = f"batch-weighted by `{ds['batch_col']}`"
+    else:
+        # Generated uploads need not carry reference batch labels. Treat the
+        # comparison as one pooled batch in that case so the final weighted
+        # summary remains meaningful instead of comparing each real batch to
+        # an empty generated slice.
+        lab_a = np.full(len(Xa), "pooled", dtype=object)
+        lab_b = np.full(len(Xb), "pooled", dtype=object)
+        batch_note = (f"pooled because the groups share no `{ds['batch_col']}` "
+                      "labels; include matching labels in the upload for "
+                      "per-batch RDR")
     st.caption(f"**{a}**: {len(Xa):,} samples · **{b}**: {len(Xb):,} samples "
-              f"(batch-weighted by `{ds['batch_col']}`).")
+               f"({batch_note}).")
 
     arch = rdr_arch_controls("cmp_rdr", n_features=Xa.shape[1],
                              n_samples=len(Xa) + len(Xb))
@@ -4703,7 +4810,8 @@ def page_compare():
     st.header("Distribution comparison")
     st.caption(
         "Compare any two or more groups of samples — different metadata cuts "
-        "of the same cohort, or an uploaded cohort against real data — across "
+        "of the same cohort, or one or more uploaded generated cohorts against "
+        "the selected real cMD/HMC reference — across "
         "every distribution-difference measure in the dashboard: **MMD²** "
         "(kernel two-sample distance, all pairs at once), **RDR** (relative "
         "density ratio / Hellinger², one pair at a time), **alpha diversity** "
