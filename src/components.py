@@ -1,18 +1,10 @@
 """
 components.py — Shared neural building blocks for all MrVI variants.
 
-Exported
---------
-ResnetBlock, MLP
-ConditionalNormalization       — FiLM-style affine conditioning
-AttentionBlock                 — outer-product token attention
-Encoder                        — q(u | x, s)
-EncoderUZ                      — u -> z  conditioned on disease
-Decoder                        — p(x | z, b); returns (h_n, phi, v_n, logits)
-MoGPrior                       — subject-aware mixture-of-Gaussians prior
-dirichlet_multinomial_log_prob — DM log-likelihood (shared across DM/hurdle models)
-negative_binomial_log_prob     — NB log-likelihood (shared across NB models)
-masked_dirichlet_log_prob      — vectorised sub-Dirichlet log density
+Active exports are the shared MLP/FiLM blocks, the u→z conditioner family, and
+the two zero-inflation likelihood helpers used by TreeRatioVAE/LN/DTM. Retired
+decoder, flat-DM, PLN, and legacy subject-prior helpers are preserved under
+``archive/legacy_20260823_model_prune/snapshots/src/components.py``.
 """
 
 import math
@@ -141,57 +133,6 @@ class AttentionBlock(nn.Module):
         return out.reshape(B, M, -1) if has_mc else out
 
 
-# ── Encoder  q(u_n | x_n, s_n) ───────────────────────────────────────────────
-
-class Encoder(nn.Module):
-    """
-    FiLM-conditioned encoder: q(u | x, s_n, b_n).
-
-    Architecture (per hidden layer):
-        Dense → FiLM(s_n) → FiLM(b_n) → GELU
-    Then: + sample_emb(s_n) + batch_emb(b_n)  →  ResnetBlock head  →  (mu, scale)
-
-    Conditioning on both disease label s_n and batch b_n lets the encoder
-    separate technical batch variation from biological signal before producing u_n.
-    """
-    def __init__(self, G: int, L_u: int, n_samples: int, n_batches: int = 1,
-                 hidden_dim: int = 64, n_layers: int = 2, head_layers: int = 1):
-        super().__init__()
-        self.cond_layers = nn.ModuleList()
-        d = G
-        for _ in range(n_layers):
-            self.cond_layers.append(nn.ModuleDict({
-                "dense": nn.Linear(d, hidden_dim),
-                "cn_s":  ConditionalNormalization(hidden_dim, n_samples),
-                "cn_b":  ConditionalNormalization(hidden_dim, n_batches),
-            }))
-            d = hidden_dim
-        self.act        = nn.GELU()
-        self.sample_emb = nn.Embedding(n_samples, hidden_dim)
-        nn.init.normal_(self.sample_emb.weight, std=0.1)
-        self.batch_emb  = nn.Embedding(n_batches, hidden_dim)
-        nn.init.normal_(self.batch_emb.weight, std=0.1)
-        self.head = nn.Sequential(*[
-            ResnetBlock(hidden_dim, hidden_dim, n_hidden=hidden_dim)
-            for _ in range(head_layers)
-        ])
-        self.mu_head    = nn.Linear(hidden_dim, L_u)
-        self.scale_head = nn.Linear(hidden_dim, L_u)
-
-    def forward(self, x_n: torch.Tensor, s: torch.Tensor, b: torch.Tensor) -> tuple:
-        h = torch.log1p(x_n)
-        for layer in self.cond_layers:
-            h = layer["dense"](h)
-            h = layer["cn_s"](h, s)
-            h = layer["cn_b"](h, b)
-            h = self.act(h)
-        h     = h + self.sample_emb(s) + self.batch_emb(b)
-        h     = self.head(h)
-        mu    = self.mu_head(h)
-        scale = F.softplus(self.scale_head(h)) + 1e-3
-        return mu, scale
-
-
 # ── EncoderUZ  (g_theta^{u->z}) ──────────────────────────────────────────────
 
 class EncoderUZ(nn.Module):
@@ -234,234 +175,6 @@ class EncoderUZ(nn.Module):
         residual = self.attn(self.u_ln(u), kv)
         z_base   = self.u_to_z_base(u) if self.different_dim else u
         return z_base, residual
-
-
-# ── Decoder  p(x_n | z_n, b_n) ───────────────────────────────────────────────
-
-class Decoder(nn.Module):
-    """
-    v_n    = z_n + g_phi(z_n, b_n)      batch-corrected latent
-    logits = A_zh(v_n)                   pre-softmax scores  (B, G)
-    h_n    = softmax(logits)             compositional mean
-    phi    = exp(log_phi)                scalar Dirichlet precision
-
-    Returns: (h_n, phi, v_n, logits)
-    Callers that do not need logits or v_n use `_` to discard them.
-    """
-    def __init__(self, G: int, L: int, n_batches: int,
-                 emb_dim: int = 16, outerprod_dim: int = 8,
-                 n_channels: int = 2, n_heads: int = 2,
-                 n_hidden_mlp: int = 16, n_layers_mlp: int = 1,
-                 dropout_rate: float = 0.03,
-                 log_phi_init: float = math.log(100.0)):
-        super().__init__()
-        self.batch_emb = nn.Embedding(n_batches, emb_dim)
-        nn.init.normal_(self.batch_emb.weight, std=0.1)
-        self.z_ln = nn.LayerNorm(L)
-        self.b_ln = nn.LayerNorm(emb_dim)
-
-        self.attn_z_to_h = AttentionBlock(
-            query_dim=L, kv_dim=emb_dim, out_dim=L,
-            outerprod_dim=outerprod_dim, n_channels=n_channels,
-            n_heads=n_heads, n_hidden_mlp=n_hidden_mlp,
-            n_layers_mlp=n_layers_mlp, dropout_rate=dropout_rate,
-            stop_gradients_mlp=True,
-        )
-        self.A_zh    = nn.Linear(L, G, bias=True)
-        self.log_phi = nn.Parameter(torch.tensor(log_phi_init))
-
-    def forward(self, z_n: torch.Tensor, b_n: torch.Tensor):
-        b_   = self.b_ln(self.batch_emb(b_n))
-        v_n  = z_n + self.attn_z_to_h(self.z_ln(z_n), b_)
-        logits = self.A_zh(v_n)
-        h_n  = F.softmax(logits, dim=-1)
-        return h_n, self.log_phi.exp(), v_n, logits
-
-
-# ── FiLMDecoder ──────────────────────────────────────────────────────────────
-
-class FiLMDecoder(nn.Module):
-    """
-    FiLM batch-corrected decoder.  Same interface as Decoder.
-
-    v_n = z_n + γ(b_n) ⊙ LayerNorm(z_n) + β(b_n)
-    γ, β are per-batch embeddings initialised to 1 / 0.
-    """
-    def __init__(self, G: int, L: int, n_batches: int,
-                 emb_dim: int = 16, n_heads: int = 2,
-                 log_phi_init: float = math.log(100.0), **_):
-        super().__init__()
-        self.ln    = nn.LayerNorm(L)
-        self.gamma = nn.Embedding(n_batches, L)
-        self.beta  = nn.Embedding(n_batches, L)
-        nn.init.ones_(self.gamma.weight)
-        nn.init.zeros_(self.beta.weight)
-        self.A_zh    = nn.Linear(L, G, bias=True)
-        self.log_phi = nn.Parameter(torch.tensor(log_phi_init))
-
-    def forward(self, z_n: torch.Tensor, b_n: torch.Tensor):
-        v_n    = z_n + self.gamma(b_n) * self.ln(z_n) + self.beta(b_n)
-        logits = self.A_zh(v_n)
-        return F.softmax(logits, dim=-1), self.log_phi.exp(), v_n, logits
-
-
-# ── LinearDecoder ─────────────────────────────────────────────────────────────
-
-class LinearDecoder(nn.Module):
-    """
-    Linear batch-corrected decoder.  Same interface as Decoder.
-
-    v_n = z_n + W_b · emb(b_n)   (additive batch offset, no normalisation)
-    """
-    def __init__(self, G: int, L: int, n_batches: int,
-                 emb_dim: int = 16, n_heads: int = 2,
-                 log_phi_init: float = math.log(100.0), **_):
-        super().__init__()
-        self.batch_emb = nn.Embedding(n_batches, emb_dim)
-        nn.init.normal_(self.batch_emb.weight, std=0.1)
-        self.proj_b  = nn.Linear(emb_dim, L, bias=False)
-        self.A_zh    = nn.Linear(L, G, bias=True)
-        self.log_phi = nn.Parameter(torch.tensor(log_phi_init))
-
-    def forward(self, z_n: torch.Tensor, b_n: torch.Tensor):
-        v_n    = z_n + self.proj_b(self.batch_emb(b_n))
-        logits = self.A_zh(v_n)
-        return F.softmax(logits, dim=-1), self.log_phi.exp(), v_n, logits
-
-
-# ── StandardCrossAttnDecoder ──────────────────────────────────────────────────
-
-class StandardCrossAttnDecoder(nn.Module):
-    """
-    Single-head standard cross-attention decoder.  Same interface as Decoder.
-
-    Each of the L z-dimensions is a query token attending to the batch embedding.
-    """
-    def __init__(self, G: int, L: int, n_batches: int,
-                 emb_dim: int = 16, n_heads: int = 2,
-                 log_phi_init: float = math.log(100.0), **_):
-        super().__init__()
-        d_head = 16
-        self.batch_emb = nn.Embedding(n_batches, emb_dim)
-        nn.init.normal_(self.batch_emb.weight, std=0.1)
-        self.z_ln   = nn.LayerNorm(L)
-        self.b_ln   = nn.LayerNorm(emb_dim)
-        self.q_proj = nn.Linear(1,      d_head, bias=False)
-        self.k_proj = nn.Linear(emb_dim, d_head, bias=False)
-        self.v_proj = nn.Linear(emb_dim, d_head, bias=False)
-        self.out    = nn.Linear(L * d_head, L)
-        self.scale  = d_head ** -0.5
-        self.A_zh    = nn.Linear(L, G, bias=True)
-        self.log_phi = nn.Parameter(torch.tensor(log_phi_init))
-        for m in (self.q_proj, self.k_proj, self.v_proj):
-            nn.init.xavier_uniform_(m.weight)
-
-    def forward(self, z_n: torch.Tensor, b_n: torch.Tensor):
-        B   = z_n.shape[0]
-        e_b = self.b_ln(self.batch_emb(b_n))         # (B, emb_dim)
-        q   = self.q_proj(self.z_ln(z_n).unsqueeze(-1))  # (B, L, d_head)
-        k   = self.k_proj(e_b).unsqueeze(1)           # (B, 1, d_head)
-        v   = self.v_proj(e_b).unsqueeze(1)           # (B, 1, d_head)
-        w   = F.softmax(torch.matmul(q, k.transpose(-2, -1)) * self.scale, dim=-1)
-        corr = torch.matmul(w, v).reshape(B, -1)      # (B, L·d_head)
-        v_n  = z_n + self.out(corr)
-        logits = self.A_zh(v_n)
-        return F.softmax(logits, dim=-1), self.log_phi.exp(), v_n, logits
-
-
-class MHAttnDecoder(nn.Module):
-    """
-    Multi-head version of StandardCrossAttnDecoder + stacked self-attention.
-
-    Same scaled dot-product cross-attention as xattn1 but with n_heads
-    parallel heads, followed by n_sa_layers of multi-head self-attention
-    over the L z-token sequence to allow z-dimensions to interact.
-
-    Does NOT use the outer-product attention from the MrVI paper.
-    """
-    def __init__(self, G: int, L: int, n_batches: int,
-                 emb_dim: int = 16, n_heads: int = 4, d_head: int = 8,
-                 n_sa_layers: int = 1,
-                 log_phi_init: float = math.log(100.0), **_):
-        super().__init__()
-        d = n_heads * d_head
-        self.n_heads = n_heads
-        self.d_head  = d_head
-        self.d       = d
-        self.scale   = d_head ** -0.5
-
-        self.batch_emb = nn.Embedding(n_batches, emb_dim)
-        nn.init.normal_(self.batch_emb.weight, std=0.1)
-        self.z_ln = nn.LayerNorm(L)
-        self.b_ln = nn.LayerNorm(emb_dim)
-
-        # Multi-head cross-attention: z-tokens (L of them, scalar) → batch emb
-        self.q_proj = nn.Linear(1,       d, bias=False)
-        self.k_proj = nn.Linear(emb_dim, d, bias=False)
-        self.v_proj = nn.Linear(emb_dim, d, bias=False)
-
-        # Stacked multi-head self-attention over the L token sequence
-        self.sa_layers = nn.ModuleList([
-            nn.MultiheadAttention(d, n_heads, batch_first=True, bias=False)
-            for _ in range(n_sa_layers)
-        ])
-        self.sa_norms = nn.ModuleList([nn.LayerNorm(d) for _ in range(n_sa_layers)])
-
-        # Concat L tokens × d → project back to L
-        self.out = nn.Linear(L * d, L)
-
-        self.A_zh    = nn.Linear(L, G, bias=True)
-        self.log_phi = nn.Parameter(torch.tensor(log_phi_init))
-        for m in (self.q_proj, self.k_proj, self.v_proj):
-            nn.init.xavier_uniform_(m.weight)
-
-    def forward(self, z_n: torch.Tensor, b_n: torch.Tensor):
-        B, L = z_n.shape
-        H, dh = self.n_heads, self.d_head
-        e_b = self.b_ln(self.batch_emb(b_n))                           # (B, emb_dim)
-
-        # Multi-head cross-attention (q over L tokens, kv from single emb)
-        q = self.q_proj(self.z_ln(z_n).unsqueeze(-1))                  # (B, L, d)
-        q = q.view(B, L, H, dh).transpose(1, 2)                        # (B, H, L, dh)
-        k = self.k_proj(e_b).view(B, H, dh).unsqueeze(2)               # (B, H, 1, dh)
-        v = self.v_proj(e_b).view(B, H, dh).unsqueeze(2)               # (B, H, 1, dh)
-        w   = F.softmax((q @ k.transpose(-2, -1)) * self.scale, dim=-1)
-        out = (w @ v).transpose(1, 2).contiguous().view(B, L, self.d)  # (B, L, d)
-
-        # Stacked self-attention (lets z-dimensions talk to each other)
-        for sa, ln in zip(self.sa_layers, self.sa_norms):
-            attn_out, _ = sa(out, out, out, need_weights=False)
-            out = ln(out + attn_out)
-
-        v_n = z_n + self.out(out.reshape(B, -1))                       # (B, L)
-        logits = self.A_zh(v_n)
-        return F.softmax(logits, dim=-1), self.log_phi.exp(), v_n, logits
-
-
-# ── Decoder factory ───────────────────────────────────────────────────────────
-
-def make_decoder(dec_type: str, G: int, L: int, n_batches: int,
-                 emb_dim: int = 16, n_heads: int = 2,
-                 log_phi_init: float = math.log(100.0)) -> nn.Module:
-    """
-    Instantiate a decoder by name.  All variants share the same forward
-    signature: (z_n, b_n) → (h_n, phi, v_n, logits).
-
-    dec_type choices
-    ----------------
-    "attention"  Decoder                outer-product multi-head attention (default)
-    "film"       FiLMDecoder             FiLM scale/shift per batch
-    "linear"     LinearDecoder           linear additive batch offset
-    "xattn1"     StandardCrossAttnDecoder  single-head standard cross-attention
-    "mhattn"     MHAttnDecoder           multi-head xattn + stacked self-attention
-    """
-    kwargs = dict(G=G, L=L, n_batches=n_batches, emb_dim=emb_dim,
-                  n_heads=n_heads, log_phi_init=log_phi_init)
-    if dec_type == "film":   return FiLMDecoder(**kwargs)
-    if dec_type == "linear": return LinearDecoder(**kwargs)
-    if dec_type == "xattn1": return StandardCrossAttnDecoder(**kwargs)
-    if dec_type == "mhattn": return MHAttnDecoder(**kwargs)
-    return Decoder(**kwargs)
 
 
 # ── LightweightUZ ─────────────────────────────────────────────────────────────
@@ -512,16 +225,33 @@ class FiLMUZ(nn.Module):
     """
     FiLM-conditioned u→z mapping.
 
-    z_base = W_u · u_n                               (label-independent)
-    eps_n  = γ(s_n) ⊙ LayerNorm(z_base) + β(s_n)   (FiLM residual)
-    z_n    = z_base + eps_n
+        eps_n = γ(s_n) ⊙ LayerNorm(W_u · u_n) + β(s_n)
+        z_n   = z_base + eps_n
 
-    γ and β are learned per-label embeddings, initialised to 1 / 0 so the
-    model starts as a pure linear mapping and the FiLM shift emerges during
-    training.
+    ``W_u`` (``u_proj``) is a LEARNED linear projection of u_n, applied to the
+    LayerNorm input only. ``z_base`` stays u_n whenever the two latents share a
+    dimension, which is what keeps this model's z = u + eps conditioning
+    contract intact -- the projection buys the FiLM residual an extra degree of
+    freedom without changing what z is.
+
+    CHANGED 2026-09-08. The docstring previously claimed ``z_base = W_u · u_n``,
+    but ``u_to_z_base`` was only constructed when ``L_u != L``. u and z share a
+    dimension throughout this project, so in every run that has ever been
+    trained here that branch was dead and the LayerNorm saw u_n RAW -- there was
+    no projection at all. ``u_proj`` is now always built, so the code matches
+    the model as written up.
+
+    ``u_proj=False`` reproduces the old behaviour exactly and exists for
+    checkpoint reload: a run trained before this change has no ``u_proj.*``
+    weights, and ``loader._uz_flags_from_state_dict`` detects that and passes it,
+    the same mechanism ``psi_explicit_effects`` uses.
+
+    ``u_proj`` is IDENTITY-initialised, so a fresh model starts exactly where the
+    old one did and the projection has to earn any departure from it. γ and β
+    start at 1 / 0.
     """
     def __init__(self, L: int, n_samples: int, L_u: int,
-                 emb_dim: int = 8, **_):
+                 emb_dim: int = 8, u_proj: bool = True, **_):
         super().__init__()
         self.ln    = nn.LayerNorm(L)
         self.gamma = nn.Embedding(n_samples, L)
@@ -531,11 +261,26 @@ class FiLMUZ(nn.Module):
         self._diff = L_u != L
         if self._diff:
             self.u_to_z_base = nn.Linear(L_u, L)
+        self.use_u_proj = bool(u_proj)
+        if self.use_u_proj:
+            self.u_proj = nn.Linear(L_u, L)
+            # Identity start: with L_u == L this makes LayerNorm(W_u u) ==
+            # LayerNorm(u) at step 0, so the new parameter is a strict addition
+            # rather than a different initial model.
+            with torch.no_grad():
+                if L_u == L:
+                    self.u_proj.weight.copy_(torch.eye(L))
+                else:
+                    nn.init.xavier_uniform_(self.u_proj.weight)
+                self.u_proj.bias.zero_()
 
     def forward(self, u: torch.Tensor, s: torch.Tensor,
                 age_cat: Optional[torch.Tensor] = None):
         z_base = self.u_to_z_base(u) if self._diff else u
-        eps_n  = self.gamma(s) * self.ln(z_base) + self.beta(s)
+        # The projection feeds the FiLM path ONLY -- z_base is untouched, so
+        # z = u + eps still holds.
+        h = self.u_proj(u) if self.use_u_proj else z_base
+        eps_n = self.gamma(s) * self.ln(h) + self.beta(s)
         return z_base, eps_n
 
 
@@ -578,20 +323,32 @@ class MLPUZ(nn.Module):
 
 class StandardCrossAttnUZ(nn.Module):
     """
-    Single-head standard scaled dot-product cross-attention u→z.
+    Single-head scaled dot-product cross-attention u→z.
 
-    u_n is reshaped to L_u query tokens of dimension 1; the sample
-    embedding e(s_n) serves as the single key / value context token.
-    Each query attends to the context, and the L_u attended outputs are
-    concatenated and projected to L dimensions.
+    u_n is reshaped to L_u query tokens of dimension 1; the covariate (batch)
+    embedding supplies ``n_ctx`` key/value context tokens.  Each query attends
+    over that context, and the L_u attended outputs are concatenated and
+    projected to L dimensions.
 
-    This is a lighter alternative to the outer-product AttentionBlock used
-    in EncoderUZ — same cross-attention semantics, half the parameters.
+    ``n_ctx`` MUST BE > 1.  With a single context token the softmax is taken over
+    one element and is therefore identically 1, so the attended output collapses
+    to ``v_proj(e_s)`` for every query — the module degenerates into a plain
+    additive per-covariate embedding whose output does not depend on u at all.
+    That was the original implementation, and it was measurably degenerate:
+    holding s fixed and varying u gave std(eps) = 0 exactly.  Several learned
+    context tokens per covariate level make the attention weights a genuine
+    function of the query, which is the entire point of using attention here.
+    ``tests/test_uz_modules.py`` asserts the non-degeneracy.
     """
     def __init__(self, L: int, n_samples: int, L_u: int,
-                 emb_dim: int = 8, d_head: int = 16, **_):
+                 emb_dim: int = 8, d_head: int = 16, n_ctx: int = 4, **_):
         super().__init__()
-        self.sample_emb = nn.Embedding(n_samples, emb_dim)
+        if n_ctx < 2:
+            raise ValueError("n_ctx must be >= 2; a single context token makes the "
+                             "softmax identically 1 and the attention degenerate.")
+        self.n_ctx, self.emb_dim = n_ctx, emb_dim
+        # n_ctx context tokens per covariate level, stored as one flat embedding
+        self.sample_emb = nn.Embedding(n_samples, n_ctx * emb_dim)
         nn.init.normal_(self.sample_emb.weight, std=0.1)
         self.u_ln   = nn.LayerNorm(L_u)
         self.s_ln   = nn.LayerNorm(emb_dim)
@@ -606,16 +363,21 @@ class StandardCrossAttnUZ(nn.Module):
         for m in (self.q_proj, self.k_proj, self.v_proj):
             nn.init.xavier_uniform_(m.weight)
 
+    def _context(self, s: torch.Tensor) -> torch.Tensor:
+        """(B, n_ctx, emb_dim) context tokens for the covariate level s."""
+        return self.s_ln(self.sample_emb(s).view(-1, self.n_ctx, self.emb_dim))
+
     def forward(self, u: torch.Tensor, s: torch.Tensor,
                 age_cat: Optional[torch.Tensor] = None):
         B   = u.shape[0]
-        e_s = self.s_ln(self.sample_emb(s))         # (B, emb_dim)
+        e_s = self._context(s)                       # (B, n_ctx, emb_dim)
         u_n = self.u_ln(u)                           # (B, L_u)
 
-        q = self.q_proj(u_n.unsqueeze(-1))           # (B, L_u, d_head)
-        k = self.k_proj(e_s).unsqueeze(1)            # (B,  1,  d_head)
-        v = self.v_proj(e_s).unsqueeze(1)            # (B,  1,  d_head)
+        q = self.q_proj(u_n.unsqueeze(-1))           # (B, L_u,  d_head)
+        k = self.k_proj(e_s)                         # (B, n_ctx, d_head)
+        v = self.v_proj(e_s)                         # (B, n_ctx, d_head)
 
+        # (B, L_u, n_ctx): now a real, query-dependent attention distribution
         w   = F.softmax(torch.matmul(q, k.transpose(-2, -1)) * self.scale, dim=-1)
         out = torch.matmul(w, v).reshape(B, -1)      # (B, L_u * d_head)
         eps_n  = self.out(out)                       # (B, L)
@@ -631,19 +393,30 @@ class MHAttnUZ(nn.Module):
     parallel heads, followed by n_sa_layers of multi-head self-attention
     over the L_u u-token sequence.
 
+    ``n_ctx`` MUST BE > 1, for the same reason as ``StandardCrossAttnUZ`` — with
+    one context token the cross-attention softmax is identically 1 and every
+    query gets the same value vector, which the downstream self-attention cannot
+    undo (it would be attending over L_u identical tokens). The result is an
+    eps that does not depend on u at all.
+
     Does NOT use the outer-product attention from the MrVI paper.
     """
     def __init__(self, L: int, n_samples: int, L_u: int,
                  emb_dim: int = 8, n_heads: int = 4, d_head: int = 8,
-                 n_sa_layers: int = 1, **_):
+                 n_sa_layers: int = 1, n_ctx: int = 4, **_):
         super().__init__()
+        if n_ctx < 2:
+            raise ValueError("n_ctx must be >= 2; a single context token makes the "
+                             "cross-attention softmax identically 1 and eps "
+                             "independent of u.")
         d = n_heads * d_head
         self.n_heads = n_heads
         self.d_head  = d_head
         self.d       = d
         self.scale   = d_head ** -0.5
+        self.n_ctx, self.emb_dim = n_ctx, emb_dim
 
-        self.sample_emb = nn.Embedding(n_samples, emb_dim)
+        self.sample_emb = nn.Embedding(n_samples, n_ctx * emb_dim)
         nn.init.normal_(self.sample_emb.weight, std=0.1)
         self.u_ln = nn.LayerNorm(L_u)
         self.s_ln = nn.LayerNorm(emb_dim)
@@ -670,15 +443,16 @@ class MHAttnUZ(nn.Module):
     def forward(self, u: torch.Tensor, s: torch.Tensor,
                 age_cat: Optional[torch.Tensor] = None):
         B, L_u = u.shape
-        H, dh = self.n_heads, self.d_head
-        e_s = self.s_ln(self.sample_emb(s))                           # (B, emb_dim)
+        H, dh, C = self.n_heads, self.d_head, self.n_ctx
+        e_s = self.s_ln(self.sample_emb(s).view(B, C, self.emb_dim))   # (B, C, emb_dim)
         u_n = self.u_ln(u)                                             # (B, L_u)
 
-        # Multi-head cross-attention
+        # Multi-head cross-attention over C context tokens
         q = self.q_proj(u_n.unsqueeze(-1))                             # (B, L_u, d)
         q = q.view(B, L_u, H, dh).transpose(1, 2)                      # (B, H, L_u, dh)
-        k = self.k_proj(e_s).view(B, H, dh).unsqueeze(2)               # (B, H, 1, dh)
-        v = self.v_proj(e_s).view(B, H, dh).unsqueeze(2)               # (B, H, 1, dh)
+        k = self.k_proj(e_s).view(B, C, H, dh).transpose(1, 2)         # (B, H, C, dh)
+        v = self.v_proj(e_s).view(B, C, H, dh).transpose(1, 2)         # (B, H, C, dh)
+        # (B, H, L_u, C): a real, query-dependent attention distribution
         w   = F.softmax((q @ k.transpose(-2, -1)) * self.scale, dim=-1)
         out = (w @ v).transpose(1, 2).contiguous().view(B, L_u, self.d)  # (B, L_u, d)
 
@@ -696,7 +470,7 @@ class MHAttnUZ(nn.Module):
 
 def make_uz(uz_type: str, L: int, n_samples: int, L_u: int,
             emb_dim: int = 8, n_heads: int = 2,
-            n_age_cats: int = 0) -> nn.Module:
+            n_age_cats: int = 0, uz_kwargs: dict = None) -> nn.Module:
     """
     Instantiate a u→z encoder by name.
 
@@ -708,220 +482,162 @@ def make_uz(uz_type: str, L: int, n_samples: int, L_u: int,
     "mlp"        MLPUZ           ResNet-MLP on [z_base ; label embedding]
     "xattn1"     StandardCrossAttnUZ  single-head standard cross-attention
     "mhattn"     MHAttnUZ        multi-head xattn + stacked self-attention
+
+    ``uz_kwargs`` forwards extra constructor knobs: n_ctx / d_head (and
+    mhattn's own n_heads / n_sa_layers) for xattn1 and mhattn, and ``u_proj``
+    for film. Every one of those classes accepts and ignores unrecognised keys
+    via **_, so a key meant for one is harmless to the others.
     """
+    uz_kwargs = uz_kwargs or {}
     if uz_type == "linear":
         return LightweightUZ(L, n_samples, L_u, emb_dim=emb_dim)
     if uz_type == "film":
-        return FiLMUZ(L, n_samples, L_u, emb_dim=emb_dim)
+        # uz_kwargs reaches film too (2026-09-08): it carries ``u_proj``, which
+        # the checkpoint-reload path sets to False for runs trained before the
+        # learned projection existed. Without this forwarding that flag was
+        # silently dropped and such a checkpoint could not be rebuilt.
+        return FiLMUZ(L, n_samples, L_u, emb_dim=emb_dim, **uz_kwargs)
     if uz_type == "mlp":
         return MLPUZ(L, n_samples, L_u, emb_dim=emb_dim)
     if uz_type == "xattn1":
-        return StandardCrossAttnUZ(L, n_samples, L_u, emb_dim=emb_dim)
+        return StandardCrossAttnUZ(L, n_samples, L_u, emb_dim=emb_dim, **uz_kwargs)
     if uz_type == "mhattn":
-        return MHAttnUZ(L, n_samples, L_u, emb_dim=emb_dim)
+        return MHAttnUZ(L, n_samples, L_u, emb_dim=emb_dim, **uz_kwargs)
     # default: outer-product multi-head attention
     return EncoderUZ(L, n_samples, L_u,
                      emb_dim=emb_dim, n_heads=n_heads,
                      n_age_cats=n_age_cats)
 
 
-# ── MoE subject encoder ───────────────────────────────────────────────────────
-
-def moe_sample_u(
-    mu:      torch.Tensor,   # (B, L_u) per-observation encoder mean
-    scale:   torch.Tensor,   # (B, L_u) per-observation encoder scale
-    subj_n:  torch.Tensor,   # (B,)     subject index
-    training: bool,
-) -> tuple[torch.Tensor, torch.Tensor]:
-    """
-    Mixture-of-Experts subject encoder for longitudinal observations.
-
-    Sampling: during training, one expert (observation) is chosen uniformly at
-              random per subject via random-permutation scatter; u_j is sampled
-              once from that expert's posterior and broadcast to every observation
-              of that subject.  At eval, the mean of expert means is used (no noise).
-
-    KL:       standard per-observation KL — matches the original MrVI ELBO,
-              which sums KL contributions over all experts (observations) and
-              normalises by N.  MoE only affects how u_n is sampled, not the KL.
-
-    Returns
-    -------
-    u_n         : (B, L_u)  — u for every observation; identical within a subject
-    kl_obs      : (B,)      — per-observation KL (caller does .mean())
-    recon_weight: (B,)      — 1/T_j_batch per observation; multiply recon by this
-                              before .mean() to prevent gradient amplification when
-                              T_j_batch > 1 subjects share the same u_n.
-    """
-    B, L   = mu.shape
-    n_subj = int(subj_n.max().item()) + 1
-
-    # ── Subject batch-counts and reconstruction weights ────────────────────────
-    subj_cnt = mu.new_zeros(n_subj)
-    subj_cnt.scatter_add_(0, subj_n, torch.ones(B, device=mu.device))
-    # recon_weight[n] = 1 / T_j_batch[subj_n[n]]: prevents gradient
-    # amplification when multiple observations from the same subject share u_n.
-    recon_weight = (1.0 / subj_cnt[subj_n])   # (B,)
-
-    # ── KL: per-observation (matches the original MrVI ELBO; experts summed) ──
-    kl_obs = 0.5 * (mu.pow(2) + scale.pow(2) - 1.0 - 2.0 * scale.log()).sum(-1)
-
-    # ── Sample u: one per subject ──────────────────────────────────────────────
-    if training:
-        # Random permutation; last-write-wins scatter = uniform expert selection
-        perm      = torch.randperm(B, device=mu.device)
-        s_idx     = subj_n[perm].unsqueeze(1).expand(-1, L)
-        exp_mu    = mu.new_zeros(n_subj, L)
-        exp_scale = scale.new_zeros(n_subj, L)
-        exp_mu.scatter_(0, s_idx, mu[perm])
-        exp_scale.scatter_(0, s_idx, scale[perm])
-        subj_u = exp_mu + torch.randn_like(exp_scale) * exp_scale
-    else:
-        # Eval: mean of expert means, deterministic
-        exp_mu = mu.new_zeros(n_subj, L)
-        exp_mu.scatter_add_(0, subj_n.unsqueeze(1).expand(-1, L), mu)
-        subj_u = exp_mu / subj_cnt.clamp(min=1).unsqueeze(1)
-
-    return subj_u[subj_n], kl_obs, recon_weight   # (B, L), (B,), (B,)
-
-
-# ── MoGPrior ──────────────────────────────────────────────────────────────────
-
-class MoGPrior(nn.Module):
-    """
-    Dimension-factored MoG prior (MrVI source: _module.py:281-295).
-
-    log_prob               — standard per-sample MoG log prob
-    log_prob_subject_aware — ties longitudinal observations from the same
-                             subject to the same mixture component via
-                             within-batch scatter-average of component
-                             posteriors (zero extra parameters).
-    """
-    def __init__(self, L_u: int, K: int = 15):
-        super().__init__()
-        self.log_weights = nn.Parameter(torch.zeros(K))
-        self.means       = nn.Parameter(torch.randn(L_u, K) * 0.1)
-        self.log_scales  = nn.Parameter(torch.zeros(L_u, K))
-
-    def _log_comp_per_dim(self, u: torch.Tensor) -> torch.Tensor:
-        """(B, L_u) -> (B, L_u, K)  per-dimension per-component log prob."""
-        scales = self.log_scales.exp() + 1e-4
-        return (
-            -0.5 * ((u.unsqueeze(-1) - self.means.unsqueeze(0)) /
-                    scales.unsqueeze(0)).pow(2)
-            - scales.unsqueeze(0).log()
-            - 0.5 * math.log(2 * math.pi)
-        )
-
-    def log_prob(self, u: torch.Tensor) -> torch.Tensor:
-        """Standard per-sample MoG log prob.  Returns (B, L_u)."""
-        log_pi = self.log_weights - torch.logsumexp(self.log_weights, dim=0)
-        return torch.logsumexp(log_pi + self._log_comp_per_dim(u), dim=-1)
-
-    def log_prob_subject_aware(self, u: torch.Tensor,
-                               subj_n: torch.Tensor) -> torch.Tensor:
-        """
-        Subject-aware MoG log prob.  Returns (B, L_u).
-
-        For each subject j, the K mixture weights are the softmax of the
-        *average* per-component log-posteriors across all observations of j
-        in this batch.  Pulls longitudinal timepoints toward the same
-        component without any subject embedding table (zero extra params).
-        """
-        log_pi  = self.log_weights - torch.logsumexp(self.log_weights, dim=0)
-        lcd     = self._log_comp_per_dim(u)       # (B, L_u, K)
-        unnorm  = log_pi + lcd.sum(dim=1)          # (B, K)
-
-        B, K    = unnorm.shape
-        n_subj  = int(subj_n.max().item()) + 1
-        s_idx   = subj_n.unsqueeze(1).expand(-1, K)
-
-        subj_sum = torch.zeros(n_subj, K, dtype=unnorm.dtype, device=unnorm.device)
-        subj_cnt = torch.zeros(n_subj, 1, dtype=unnorm.dtype, device=unnorm.device)
-        subj_sum.scatter_add_(0, s_idx, unnorm)
-        subj_cnt.scatter_add_(0, subj_n.unsqueeze(1),
-                              torch.ones(B, 1, dtype=unnorm.dtype,
-                                         device=unnorm.device))
-
-        subj_avg = subj_sum / subj_cnt.clamp(min=1)
-        log_w_j  = subj_avg - torch.logsumexp(subj_avg, dim=-1, keepdim=True)
-        log_w_n  = log_w_j[subj_n]                # (B, K)
-
-        return torch.logsumexp(log_w_n.unsqueeze(1) + lcd, dim=-1)  # (B, L_u)
-
-
 # ── Likelihood functions ──────────────────────────────────────────────────────
 
-def dirichlet_multinomial_log_prob(
+def zero_inflated_presence_log_prob(
+    counts:      torch.Tensor,
+    props:       torch.Tensor,
+    gate_logits: torch.Tensor,
+) -> torch.Tensor:
+    """
+    Legacy taxon-wise zero-inflation auxiliary term.
+
+    For each taxon k, pi_k = sigmoid(gate_logits_k) is a batch-conditioned
+    zero-inflation probability (the _ZeroInflationGate parameterization shared
+    across every model in this repo). Given the model's own implied composition
+    ``props`` (already computed by every model for generation) and depth
+    N = counts.sum(-1), the marginal count is approximately Binomial(N, props_k)
+    (the standard multinomial-marginal-is-Binomial fact), so:
+
+      log P(x_k=0) = logaddexp( log(pi_k), log(1-pi_k) + N*log(1-props_k) )
+      log P(x_k>0) = log(1-pi_k)
+
+    The x_k>0 branch deliberately omits an abundance term: "how much" is already
+    scored by the model's own joint/tree-structured reconstruction likelihood.
+    Consequently this is a useful *legacy auxiliary* score, but not a coherent
+    joint likelihood when it is added to that reconstruction term: the base
+    model already scores zero counts and this term uses taxon marginals. New LTN
+    ZI runs should use :func:`masked_composition_log_prob`, which exactly
+    marginalises the same mask-and-renormalise sampler used at generation.
+
+    counts      : (B, K) observed counts
+    props       : (B, K) the model's own implied composition (sums to 1 per row)
+    gate_logits : (B, K) zero-inflation logits
+    Returns     : (B,) log-likelihood (higher is better; negate for an NLL loss)
+
+    N*log(1-props_k) is gradient-clamped at -30: its raw gradient w.r.t. props_k
+    is N/(1-props_k), UNBOUNDED as props_k -> 1 -- with N up to count_depth
+    (~1e5), a model whose decoder saturates a proportion near 1 (seen in
+    practice for TreeDMVAE, whose props are derived via an extra
+    logit(Beta-mean) -> tree_ratio_to_proportions step that compounds
+    saturation across tree levels far more than a direct decoder head) produces
+    gradient magnitudes in the 1e5-1e13 range and destabilises the WHOLE model
+    (observed: encoder posterior collapse, kl_u -> 0, within ~75 epochs). The
+    existing props.clamp(max=1-1e-8) only prevents literal -inf/NaN, not this;
+    clamping the log-space TERM (not props itself) removes the runaway
+    gradient while leaving the value unchanged in the only regime that matters
+    -- beyond -30, log_pi already dominates logaddexp regardless, so the
+    zero-inflation gate's own "structural zero" explanation wins either way.
+    """
+    presence  = counts > 0
+    n         = counts.sum(dim=-1, keepdim=True)
+    log_pi    = F.logsigmoid(gate_logits)
+    log_1m_pi = F.logsigmoid(-gate_logits)
+    log_1m_p  = torch.log1p(-props.clamp(max=1.0 - 1e-8))
+    base_zero_term = (n * log_1m_p).clamp(min=-30.0)
+    log_p_zero    = torch.logaddexp(log_pi, log_1m_pi + base_zero_term)
+    log_p_nonzero = log_1m_pi
+    return torch.where(presence, log_p_nonzero, log_p_zero).sum(dim=-1)
+
+
+def masked_composition_log_prob(
     counts: torch.Tensor,
-    alpha:  torch.Tensor,
-    eps:    float = 1e-8,
+    props: torch.Tensor,
+    gate_logits: torch.Tensor,
+    max_states: int = 65_536,
 ) -> torch.Tensor:
+    """Exact likelihood of a composition with a sample-specific support mask.
+
+    This is the coherent counterpart to generation by ``Bernoulli`` taxon
+    survival followed by renormalisation.  Let ``m_k ~ Bernoulli(q_k)`` where
+    ``q_k = sigmoid(-gate_logits_k)`` is the probability that taxon ``k`` is
+    available, condition on ``m`` containing at least one taxon, and draw the
+    counts from the composition ``props * m / sum(props * m)``.  For an observed
+    count vector, masks excluding an observed-positive taxon have probability
+    zero.  We enumerate the remaining masks exactly and marginalise them:
+
+      log p(x) = log sum_{m: m >= 1[x>0]} p(m | m != 0) p(x | props, m).
+
+    The returned multinomial log-probability intentionally omits the count
+    coefficient, exactly like :func:`treevae.tree.ltn_log_likelihood`; it is
+    constant with respect to every model parameter.  Thus it can *replace*, not
+    be added to, the ordinary LTN reconstruction term.
+
+    Enumeration is practical for the 16-taxon playground: a sample with ``r``
+    observed taxa needs only ``2**(K-r)`` states.  Refuse larger state spaces
+    rather than silently switching to a biased or high-variance estimator.
     """
-    Dirichlet-Multinomial log probability.
+    if counts.ndim != 2 or props.shape != counts.shape:
+        raise ValueError("counts and props must both have shape (batch, taxa)")
+    if gate_logits.shape != counts.shape:
+        raise ValueError("gate_logits must have shape (batch, taxa)")
+    if max_states < 1:
+        raise ValueError("max_states must be positive")
 
-    counts : (..., K)  integer counts; each row sums to total N
-    alpha  : (..., K)  concentration parameters (must be > 0)
-    Returns: (...,)    scalar per sample
-    """
-    counts = counts.float().clamp(min=0)
-    alpha  = alpha.float().clamp(min=eps)
-    alpha0 = alpha.sum(dim=-1)
-    total  = counts.sum(dim=-1)
-    return (
-        torch.lgamma(total + 1)
-        - torch.lgamma(counts + 1).sum(dim=-1)
-        + torch.lgamma(alpha0)
-        - torch.lgamma(total + alpha0)
-        + torch.lgamma(counts + alpha).sum(dim=-1)
-        - torch.lgamma(alpha).sum(dim=-1)
-    )
+    log_alive = F.logsigmoid(-gate_logits)
+    log_dead = F.logsigmoid(gate_logits)
+    result = []
+    for x, p, la, ld in zip(counts, props, log_alive, log_dead):
+        observed = x > 0
+        # A zero-depth sample has no compositional information. It is not
+        # expected in the count-normalised cohorts, but keeping this branch
+        # makes the function total and avoids conditioning on an empty support.
+        if not bool(observed.any()):
+            result.append(x.new_zeros(()))
+            continue
 
+        zero_idx = (~observed).nonzero(as_tuple=False).squeeze(-1)
+        n_states = 1 << int(zero_idx.numel())
+        if n_states > max_states:
+            raise ValueError(
+                "exact masked-composition marginalisation needs "
+                f"{n_states:,} mask states for one sample (limit={max_states:,}). "
+                "Use fewer taxa or increase zi_max_states deliberately; no "
+                "approximate gate likelihood is substituted silently.")
 
-def negative_binomial_log_prob(
-    counts: torch.Tensor,
-    mu:     torch.Tensor,
-    r:      torch.Tensor,
-    eps:    float = 1e-8,
-) -> torch.Tensor:
-    """
-    Negative Binomial log probability summed over genes.
+        code = torch.arange(n_states, device=x.device, dtype=torch.long)
+        bits = torch.arange(zero_idx.numel(), device=x.device, dtype=torch.long)
+        free_alive = ((code[:, None] >> bits) & 1).to(dtype=p.dtype)
+        mask = torch.zeros(n_states, x.numel(), device=x.device, dtype=p.dtype)
+        mask[:, observed] = 1.0
+        mask[:, zero_idx] = free_alive
 
-    counts : (..., G)  pseudo-count integers (from round(x_norm * N))
-    mu     : (..., G)  NB mean (= N * h_ng)
-    r      : (..., G) or (G,)  per-gene (or per-sample-per-gene) inverse dispersion
-    Returns: (...,)    scalar per sample
-    """
-    counts = counts.float().clamp(min=0)
-    mu     = mu.clamp(min=eps)
-    r      = r.clamp(min=eps)
-    return (
-        torch.lgamma(counts + r)
-        - torch.lgamma(r)
-        - torch.lgamma(counts + 1)
-        + r * (r.log() - (r + mu).log())
-        + counts * (mu.log() - (r + mu).log())
-    ).sum(dim=-1)
+        # All enumerated masks include the observed-positive taxa and therefore
+        # have non-empty support. Normalise the *gate distribution* by P(m != 0)
+        # to match generation, which resamples an all-dead draw.
+        log_mask = (mask * la + (1.0 - mask) * ld).sum(dim=-1)
+        log_all_dead = ld.sum()
+        log_nonempty = torch.log(-torch.expm1(log_all_dead))
 
-
-# ── Masked sub-Dirichlet log-prob ─────────────────────────────────────────────
-
-def masked_dirichlet_log_prob(
-    x_norm: torch.Tensor,
-    alpha:  torch.Tensor,
-    mask:   torch.Tensor,
-    eps:    float = 1e-8,
-) -> torch.Tensor:
-    """
-    Log-density of a Dirichlet restricted to the observed support S_n.
-
-    x_norm : (B, G) renormalized over S_n
-    alpha  : (B, G) concentrations (must be > 0; clamp before calling)
-    mask   : (B, G) float, 1 where g in S_n
-    Returns: (B,)
-    """
-    alpha_m  = (alpha * mask).sum(dim=-1).clamp(min=1e-6)
-    log_norm = (torch.lgamma(alpha_m)
-                - (torch.lgamma(alpha.clamp(min=1e-6)) * mask).sum(dim=-1))
-    log_kern = ((alpha - 1.0) * torch.log(x_norm.clamp(min=eps)) * mask).sum(dim=-1)
-    return log_norm + log_kern
+        masked_props = p.unsqueeze(0) * mask
+        masked_props = masked_props / masked_props.sum(dim=-1, keepdim=True)
+        log_abund = (x.unsqueeze(0) * masked_props.clamp_min(1e-30).log()).sum(dim=-1)
+        result.append(torch.logsumexp(log_mask + log_abund, dim=0) - log_nonempty)
+    return torch.stack(result)
