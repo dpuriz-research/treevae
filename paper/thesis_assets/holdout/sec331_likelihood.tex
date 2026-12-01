@@ -1,0 +1,58 @@
+\begin{table}[!ht]
+\centering
+\small
+\setlength{\tabcolsep}{1.4pt}
+\renewcommand{\arraystretch}{1.08}
+\caption[Likelihood comparison.]{Likelihoods across cohorts: Bray--Curtis, raw covariance distance $D_p$ and richness RMSE. Entries: prior / posterior, mean $\pm$ 95\% CI over five held-out seeds; bold: lowest mean.}
+\label{tab:sec331-likelihood}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l >{\columncolor{cmdtint}}c >{\columncolor{cmdtint}}c >{\columncolor{cmdtint}}c >{\columncolor{cmdtint}}c !{\color{gray!45}\vrule} >{\columncolor{hmctint}}c@{}}
+\toprule
+Model & cMD--4 & cMD--10 & Disease & Healthy & HMC \\
+ & \multicolumn{4}{>{\columncolor{cmdtint}}c!{\color{gray!45}\vrule}}{\footnotesize cMD --- shotgun, species} & \multicolumn{1}{>{\columncolor{hmctint}}c}{\footnotesize HMC --- 16S, genus} \\
+\midrule
+\multicolumn{1}{@{}l}{\textit{Bray--Curtis}} & & & & & \\[-2pt]
+DM & 0.0433 $\pm$ 0.0069 / 0.7380 $\pm$ 0.0313 & 0.0310 $\pm$ 0.0019 / 0.5722 $\pm$ 0.0067 & 0.0427 $\pm$ 0.0032 / 0.5667 $\pm$ 0.0071 & 0.0484 $\pm$ 0.0065 / 0.5688 $\pm$ 0.0182 & 0.0254 $\pm$ 0.0020 / 0.4321 $\pm$ 0.0038 \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+DTM & 0.0201 $\pm$ 0.0065 / 0.7593 $\pm$ 0.0067 & 0.0173 $\pm$ 0.0023 / 0.6138 $\pm$ 0.0080 & \best{0.0270} $\pm$ 0.0051 / 0.6075 $\pm$ 0.0049 & 0.0276 $\pm$ 0.0050 / 0.6138 $\pm$ 0.0069 & \best{0.0202} $\pm$ 0.0017 / 0.4655 $\pm$ 0.0054 \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+LN & 0.0917 $\pm$ 0.0143 / 0.4143 $\pm$ 0.0062 & 0.1484 $\pm$ 0.0072 / 0.1591 $\pm$ 0.0057 & 0.1583 $\pm$ 0.0059 / 0.1685 $\pm$ 0.0064 & 0.1605 $\pm$ 0.0088 / 0.2118 $\pm$ 0.0028 & 0.2553 $\pm$ 0.0031 / 0.0694 $\pm$ 0.0004 \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+LTN & 0.0421 $\pm$ 0.0063 / 0.3643 $\pm$ 0.0056 & 0.0771 $\pm$ 0.0039 / 0.0896 $\pm$ 0.0040 & 0.1007 $\pm$ 0.0065 / 0.0850 $\pm$ 0.0022 & 0.1050 $\pm$ 0.0031 / 0.1118 $\pm$ 0.0053 & 0.2188 $\pm$ 0.0048 / 0.0425 $\pm$ 0.0003 \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+PLN & 0.0953 $\pm$ 0.0245 / 0.3770 $\pm$ 0.0107 & 0.1476 $\pm$ 0.0054 / 0.1658 $\pm$ 0.0306 & 0.1625 $\pm$ 0.0067 / 0.1648 $\pm$ 0.0129 & 0.1674 $\pm$ 0.0067 / 0.1779 $\pm$ 0.0175 & 0.2555 $\pm$ 0.0034 / 0.0758 $\pm$ 0.0017 \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+PLN--Tree & \best{0.0172} $\pm$ 0.0048 / \best{0.0703} $\pm$ 0.0092 & \best{0.0160} $\pm$ 0.0050 / \best{0.0172} $\pm$ 0.0050 & 0.0282 $\pm$ 0.0107 / \best{0.0200} $\pm$ 0.0050 & \best{0.0218} $\pm$ 0.0021 / \best{0.0191} $\pm$ 0.0012 & 0.0547 $\pm$ 0.0041 / \best{0.0174} $\pm$ 0.0003 \\
+\addlinespace[3pt]
+\multicolumn{1}{@{}l}{\textit{Richness RMSE (taxa)}} & & & & & \\[-2pt]
+DM & \best{2.49} $\pm$ 1.16 / \best{11.36} $\pm$ 0.49 & \best{3.07} $\pm$ 0.90 / \best{8.28} $\pm$ 0.19 & \best{4.70} $\pm$ 1.22 / \best{8.47} $\pm$ 0.27 & \best{4.59} $\pm$ 0.96 / \best{8.64} $\pm$ 0.15 & \best{3.72} $\pm$ 0.24 / \best{6.07} $\pm$ 0.13 \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+DTM & 3.29 $\pm$ 1.61 / 13.24 $\pm$ 0.93 & 3.74 $\pm$ 0.77 / 9.01 $\pm$ 0.39 & 5.22 $\pm$ 1.30 / 9.46 $\pm$ 0.33 & 4.99 $\pm$ 1.14 / 9.53 $\pm$ 0.12 & 3.94 $\pm$ 0.18 / 6.67 $\pm$ 0.18 \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+LN & 88.61 $\pm$ 3.32 / 78.72 $\pm$ 1.86 & 37.48 $\pm$ 1.59 / 40.10 $\pm$ 1.06 & 40.49 $\pm$ 0.89 / 37.84 $\pm$ 1.44 & 44.99 $\pm$ 1.95 / 41.85 $\pm$ 2.38 & 34.99 $\pm$ 0.86 / 18.59 $\pm$ 0.28 \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+LTN & 62.26 $\pm$ 3.02 / 63.38 $\pm$ 2.92 & 41.16 $\pm$ 0.23 / 35.77 $\pm$ 1.31 & 41.49 $\pm$ 0.77 / 31.27 $\pm$ 0.45 & 43.17 $\pm$ 1.23 / 33.53 $\pm$ 1.46 & 34.35 $\pm$ 0.87 / 23.36 $\pm$ 0.25 \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+PLN & 84.94 $\pm$ 7.14 / 79.61 $\pm$ 6.54 & 69.67 $\pm$ 2.78 / 60.38 $\pm$ 5.83 & 75.04 $\pm$ 1.50 / 63.76 $\pm$ 3.38 & 63.83 $\pm$ 5.06 / 56.65 $\pm$ 6.26 & 68.58 $\pm$ 0.54 / 45.91 $\pm$ 0.43 \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+PLN--Tree & 42.93 $\pm$ 5.04 / 33.99 $\pm$ 6.34 & 29.87 $\pm$ 5.40 / 20.62 $\pm$ 6.14 & 36.55 $\pm$ 7.81 / 24.49 $\pm$ 6.91 & 32.23 $\pm$ 2.71 / 20.28 $\pm$ 1.83 & 26.93 $\pm$ 0.32 / 19.17 $\pm$ 0.22 \\
+\addlinespace[3pt]
+\multicolumn{1}{@{}l}{\textit{Raw covariance distance $D_p$}} & & & & & \\[-2pt]
+DM & \pcov{0.0202 $\pm$ 0.0013} / \pcov{0.0193 $\pm$ 0.0014} & \pcov{0.0131 $\pm$ 0.0008} / \pcov{0.0105 $\pm$ 0.0004} & \pcov{0.0215 $\pm$ 0.0009} / \pcov{0.0192 $\pm$ 0.0008} & \pcov{0.0236 $\pm$ 0.0006} / \pcov{0.0209 $\pm$ 0.0008} & \pcov{0.0210 $\pm$ 0.0004} / \pcov{0.0166 $\pm$ 0.0003} \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+DTM & \pcov{0.0196 $\pm$ 0.0010} / \pcov{0.0182 $\pm$ 0.0009} & \pcov{\best{0.0129} $\pm$ 0.0005} / \pcov{0.0104 $\pm$ 0.0007} & \pcov{\best{0.0213} $\pm$ 0.0010} / \pcov{0.0192 $\pm$ 0.0005} & \pcov{\best{0.0231} $\pm$ 0.0006} / \pcov{0.0209 $\pm$ 0.0004} & \pcov{\best{0.0200} $\pm$ 0.0004} / \pcov{0.0167 $\pm$ 0.0005} \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+LN & \pcov{0.0210 $\pm$ 0.0012} / \pcov{0.0136 $\pm$ 0.0011} & \pcov{0.0210 $\pm$ 0.0005} / \pcov{0.0041 $\pm$ 0.0001} & \pcov{0.0275 $\pm$ 0.0010} / \pcov{0.0102 $\pm$ 0.0002} & \pcov{0.0289 $\pm$ 0.0003} / \pcov{0.0127 $\pm$ 0.0005} & \pcov{0.0310 $\pm$ 0.0003} / \pcov{0.0042 $\pm$ 0.0001} \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+LTN & \pcov{0.0209 $\pm$ 0.0014} / \pcov{0.0118 $\pm$ 0.0004} & \pcov{0.0185 $\pm$ 0.0007} / \pcov{0.0026 $\pm$ 0.0002} & \pcov{0.0245 $\pm$ 0.0009} / \pcov{0.0060 $\pm$ 0.0005} & \pcov{0.0262 $\pm$ 0.0003} / \pcov{0.0075 $\pm$ 0.0002} & \pcov{0.0295 $\pm$ 0.0003} / \pcov{0.0023 $\pm$ 0.0000} \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+PLN & \pcov{0.0215 $\pm$ 0.0015} / \pcov{0.0125 $\pm$ 0.0011} & \pcov{0.0192 $\pm$ 0.0009} / \pcov{0.0043 $\pm$ 0.0006} & \pcov{0.0262 $\pm$ 0.0009} / \pcov{0.0097 $\pm$ 0.0007} & \pcov{0.0293 $\pm$ 0.0010} / \pcov{0.0108 $\pm$ 0.0009} & \pcov{0.0295 $\pm$ 0.0002} / \pcov{0.0043 $\pm$ 0.0001} \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+PLN--Tree & \pcov{\best{0.0193} $\pm$ 0.0018} / \pcov{\best{0.0036} $\pm$ 0.0008} & \pcov{0.0133 $\pm$ 0.0009} / \pcov{\best{0.0005} $\pm$ 0.0001} & \pcov{0.0224 $\pm$ 0.0020} / \pcov{\best{0.0017} $\pm$ 0.0003} & \pcov{0.0234 $\pm$ 0.0008} / \pcov{\best{0.0018} $\pm$ 0.0002} & \pcov{0.0243 $\pm$ 0.0003} / \pcov{\best{0.0009} $\pm$ 0.0000} \\
+\midrule
+$D_{\mathrm{ref}}$ & \pcov{0.0150 $\pm$ 0.0002} & \pcov{0.0087 $\pm$ 0.0002} & \pcov{0.0176 $\pm$ 0.0004} & \pcov{0.0185 $\pm$ 0.0005} & \pcov{0.0148 $\pm$ 0.0001} \\
+\addlinespace[3pt]
+\bottomrule
+\end{tabular}
+}
+\end{table}

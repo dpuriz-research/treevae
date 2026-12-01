@@ -1,9 +1,0 @@
-cohort,target,kind,k,n_per_class,acc,chance,ratio
-disease_nonnewborn,batch (study),technical,8,300,0.69375,0.125,5.55
-disease_nonnewborn,disease stratum,population,4,300,0.5366666666666667,0.25,2.146666666666667
-disease_nonnewborn,DNA extraction kit,technical,8,93,0.571236559139785,0.125,4.56989247311828
-disease_nonnewborn,sequencing platform,technical,4,260,0.7259615384615383,0.25,2.9038461538461533
-disease_nonnewborn,country,population,8,300,0.63375,0.125,5.07
-disease_nonnewborn,non-westernised,population,2,300,0.8999999999999999,0.5,1.7999999999999998
-disease_nonnewborn,age category,host,4,144,0.4149305555555556,0.25,1.6597222222222223
-disease_nonnewborn,host sex,host,2,300,0.575,0.5,1.15

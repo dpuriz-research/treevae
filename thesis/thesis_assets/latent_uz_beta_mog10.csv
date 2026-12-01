@@ -1,5 +1,0 @@
-seed,family,run_dir,space,n_posterior,dim,study_readout_x_chance,prior_off_support,pc1_var,pc2_var
-0,DTM,outputs/beta_prior_sweep/s0/mog10__dtm__base,u,5205,16,1.8206793828260421,0.077,16.277283,11.412966
-0,DTM,outputs/beta_prior_sweep/s0/mog10__dtm__base,z,5205,16,35.85249155342919,0.10925,19.950884,14.565393
-0,LTN,outputs/beta_prior_sweep/s0/mog10__ltn__b10000_to100_h300_d100,u,5205,16,5.459560536499247,0.056,6.9854646,6.905238
-0,LTN,outputs/beta_prior_sweep/s0/mog10__ltn__b10000_to100_h300_d100,z,5205,16,36.0,0.05425,26.816252,23.037502

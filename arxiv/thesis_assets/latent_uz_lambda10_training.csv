@@ -1,5 +1,0 @@
-seed,family,run_dir,space,n_posterior,n_training_plotted,n_test_plotted,n_training_reference,n_test,n_validation_excluded,dim,study_readout_x_chance,prior_off_support,pc1_var,pc2_var
-0,DTM,outputs/thesis_rcc_restore/s0/sec331_100k_latent/healthy_nonnewborn/healthy_nonnewborn_dtm_mrvi10,u,4425,4425,0,4425,2228,780,16,17.24546453484547,0.122,7.6427774,7.340754
-0,DTM,outputs/thesis_rcc_restore/s0/sec331_100k_latent/healthy_nonnewborn/healthy_nonnewborn_dtm_mrvi10,z,4425,4425,0,4425,2228,780,16,19.300795478681692,0.11075,7.6619906,7.3153725
-0,LTN,outputs/thesis_latent_20261110/ltn_mrvi10,u,4425,4425,0,4425,2228,780,16,10.306538589147202,0.555,19.398977,10.619469
-0,LTN,outputs/thesis_latent_20261110/ltn_mrvi10,z,4425,4425,0,4425,2228,780,16,19.89617434653351,0.4835,18.616114,10.625793

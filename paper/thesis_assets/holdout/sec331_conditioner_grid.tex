@@ -1,0 +1,119 @@
+{\fontsize{7.5}{9}\selectfont
+\setlength{\tabcolsep}{1.5pt}
+\renewcommand{\arraystretch}{1.08}
+\begin{longtable}{@{}ll >{\columncolor{cmdtint}}c >{\columncolor{cmdtint}}c >{\columncolor{cmdtint}}c >{\columncolor{cmdtint}}c !{\color{gray!45}\vrule} >{\columncolor{hmctint}}c@{}}
+\caption[Likelihood by batch-residual map.]{Likelihood by batch-residual map $g^{u\to z}$. Entries as in \Cref{tab:sec331-likelihood}.}\label{tab:sec331-conditioner-grid}\\
+\toprule
+Model & $g^{u\to z}$ & cMD--4 & cMD--10 & Disease & Healthy & HMC \\
+ & & \multicolumn{4}{>{\columncolor{cmdtint}}c!{\color{gray!45}\vrule}}{\footnotesize cMD --- shotgun, species} & \multicolumn{1}{>{\columncolor{hmctint}}c}{\footnotesize HMC --- 16S, genus} \\
+\midrule
+\endfirsthead
+\multicolumn{7}{c}{\tablename\ \thetable\ continued} \\
+\toprule
+Model & $g^{u\to z}$ & cMD--4 & cMD--10 & Disease & Healthy & HMC \\
+ & & \multicolumn{4}{>{\columncolor{cmdtint}}c!{\color{gray!45}\vrule}}{\footnotesize cMD --- shotgun, species} & \multicolumn{1}{>{\columncolor{hmctint}}c}{\footnotesize HMC --- 16S, genus} \\
+\midrule
+\endhead
+\midrule \multicolumn{7}{r}{\footnotesize continued} \\
+\endfoot
+\bottomrule
+\endlastfoot
+\multicolumn{7}{@{}l}{\textit{Bray--Curtis}} \\[1pt]
+DM & linear & 0.0391 / 0.7115 & 0.0318 / 0.5782 & 0.0702 / 0.5687 & 0.0733 / 0.5700 & 0.0501 / 0.4264 \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+DM & FiLM & 0.0407 / \best{0.6898} & 0.0346 / 0.5673 & 0.0671 / \best{0.5486} & 0.0873 / \best{0.5528} & 0.0290 / \best{0.4262} \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+DM & single cross-attn. & 0.0384 / 0.7092 & \best{0.0292} / 0.5709 & 0.0470 / 0.5603 & \best{0.0475} / 0.5642 & 0.0262 / 0.4297 \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+DM & MrVI-style attention & \best{0.0375} / 0.6946 & 0.0432 / 0.5670 & 0.0851 / 0.5497 & 0.1004 / 0.5547 & 0.1288 / 0.4336 \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+DM & multi-head cross-attn. & 0.0433 / 0.7380 & 0.0310 / 0.5722 & \best{0.0427} / 0.5667 & 0.0484 / 0.5688 & \best{0.0254} / 0.4321 \\
+\midrule
+DTM & linear & 0.0181 / 0.7475 & 0.0179 / 0.6188 & 0.0481 / 0.6051 & 0.0510 / 0.6176 & 0.0456 / 0.4588 \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+DTM & FiLM & 0.0246 / \best{0.7269} & 0.0221 / 0.6023 & 0.0573 / 0.5901 & 0.0762 / \best{0.5965} & 0.0246 / \best{0.4577} \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+DTM & single cross-attn. & \best{0.0176} / 0.7386 & 0.0170 / 0.6132 & \best{0.0262} / 0.5987 & \best{0.0262} / 0.5998 & 0.0208 / 0.4607 \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+DTM & MrVI-style attention & 0.0198 / 0.7302 & 0.0245 / \best{0.6002} & 0.0750 / \best{0.5894} & 0.0862 / 0.5989 & 0.1196 / 0.4600 \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+DTM & multi-head cross-attn. & 0.0201 / 0.7593 & 0.0173 / 0.6138 & 0.0270 / 0.6075 & 0.0276 / 0.6138 & \best{0.0202} / 0.4655 \\
+\midrule
+LTN & linear & 0.0466 / \best{0.3605} & 0.0791 / \best{0.0865} & 0.1062 / \best{0.0846} & 0.1115 / 0.1101 & 0.2332 / \best{0.0421} \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+LTN & FiLM & 0.0630 / 0.3660 & 0.0907 / 0.0922 & 0.1095 / 0.0859 & 0.1176 / 0.1126 & 0.2291 / 0.0425 \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+LTN & single cross-attn. & 0.0486 / 0.3639 & 0.0848 / 0.0874 & 0.1047 / 0.0872 & 0.1107 / 0.1121 & \best{0.2160} / 0.0423 \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+LTN & MrVI-style attention & 0.0588 / 0.3658 & 0.0905 / 0.0903 & 0.1131 / 0.0863 & 0.1208 / \best{0.1099} & 0.2313 / 0.0424 \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+LTN & multi-head cross-attn. & \best{0.0456} / 0.3634 & \best{0.0788} / 0.0886 & \best{0.1007} / 0.0850 & \best{0.1050} / 0.1118 & 0.2224 / 0.0423 \\
+\midrule
+\addlinespace[5pt]
+\multicolumn{7}{@{}l}{\textit{Richness RMSE (taxa)}} \\[1pt]
+DM & linear & \best{2.06} / 11.37 & \best{2.51} / 8.44 & 10.15 / 8.61 & 9.76 / 8.61 & 9.54 / 6.05 \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+DM & FiLM & 10.83 / 11.37 & 5.26 / \best{8.10} & 11.04 / 8.48 & 13.35 / 8.55 & 5.36 / 6.01 \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+DM & single cross-attn. & 2.53 / 11.46 & 2.79 / 8.26 & \best{4.62} / 8.49 & \best{4.54} / 8.60 & 3.87 / 6.07 \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+DM & MrVI-style attention & 3.57 / \best{11.32} & 5.40 / 8.19 & 13.75 / 8.53 & 14.03 / 8.54 & 15.73 / \best{5.97} \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+DM & multi-head cross-attn. & 2.49 / 11.36 & 3.07 / 8.28 & 4.70 / \best{8.47} & 4.59 / 8.64 & \best{3.72} / 6.07 \\
+\midrule
+DTM & linear & \best{3.24} / 12.85 & 3.72 / 9.01 & 11.24 / 9.44 & 10.44 / 9.42 & 10.22 / 6.65 \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+DTM & FiLM & 13.36 / 12.17 & 7.10 / 8.93 & 13.50 / \best{9.17} & 15.60 / 9.43 & 6.03 / 6.57 \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+DTM & single cross-attn. & 3.25 / 12.47 & \best{3.56} / 8.89 & 5.23 / 9.29 & 5.31 / \best{9.28} & 4.05 / 6.71 \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+DTM & MrVI-style attention & 4.65 / \best{12.14} & 5.75 / 8.91 & 13.79 / 9.30 & 16.95 / 9.47 & 16.94 / \best{6.53} \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+DTM & multi-head cross-attn. & 3.29 / 13.24 & 3.74 / 9.01 & \best{5.22} / 9.46 & \best{4.99} / 9.53 & \best{3.94} / 6.67 \\
+\midrule
+LTN & linear & \best{62.03} / \best{60.97} & 41.23 / 35.47 & 42.15 / 31.38 & 42.98 / \best{32.64} & 31.27 / 23.72 \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+LTN & FiLM & 69.00 / 68.38 & \best{40.43} / 36.61 & 42.80 / 32.55 & 43.17 / 33.58 & \best{30.94} / 23.64 \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+LTN & single cross-attn. & 63.08 / 62.70 & 40.51 / 35.43 & 42.50 / 32.11 & \best{42.89} / 32.74 & 34.81 / \best{23.63} \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+LTN & MrVI-style attention & 68.51 / 66.58 & 41.42 / 37.42 & 43.80 / 32.96 & 43.94 / 32.84 & 35.50 / 23.76 \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+LTN & multi-head cross-attn. & 62.51 / 62.47 & 40.59 / \best{35.18} & \best{41.49} / \best{31.27} & 43.17 / 33.53 & 34.11 / 23.66 \\
+\midrule
+\addlinespace[5pt]
+\multicolumn{7}{@{}l}{\textit{Raw covariance distance $D_p$}} \\[1pt]
+DM & linear & \pcov{0.0199} / \pcov{0.0183} & \pcov{0.0132} / \pcov{0.0107} & \pcov{0.0225} / \pcov{0.0193} & \pcov{0.0243} / \pcov{0.0209} & \pcov{0.0229} / \pcov{0.0164} \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+DM & FiLM & \pcov{\best{0.0193}} / \pcov{\best{0.0177}} & \pcov{0.0138} / \pcov{\best{0.0104}} & \pcov{0.0222} / \pcov{\best{0.0185}} & \pcov{0.0245} / \pcov{\best{0.0202}} & \pcov{0.0215} / \pcov{\best{0.0163}} \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+DM & single cross-attn. & \pcov{0.0199} / \pcov{0.0185} & \pcov{0.0132} / \pcov{0.0106} & \pcov{0.0216} / \pcov{0.0189} & \pcov{\best{0.0235}} / \pcov{0.0207} & \pcov{0.0210} / \pcov{0.0165} \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+DM & MrVI-style attention & \pcov{0.0196} / \pcov{0.0178} & \pcov{0.0140} / \pcov{0.0106} & \pcov{0.0226} / \pcov{0.0187} & \pcov{0.0248} / \pcov{0.0205} & \pcov{0.0279} / \pcov{0.0168} \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+DM & multi-head cross-attn. & \pcov{0.0202} / \pcov{0.0193} & \pcov{\best{0.0131}} / \pcov{0.0105} & \pcov{\best{0.0215}} / \pcov{0.0192} & \pcov{0.0236} / \pcov{0.0209} & \pcov{\best{0.0210}} / \pcov{0.0166} \\
+\midrule
+DTM & linear & \pcov{\best{0.0191}} / \pcov{0.0181} & \pcov{0.0128} / \pcov{0.0107} & \pcov{0.0220} / \pcov{0.0190} & \pcov{0.0238} / \pcov{0.0210} & \pcov{0.0222} / \pcov{0.0165} \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+DTM & FiLM & \pcov{0.0192} / \pcov{0.0176} & \pcov{0.0133} / \pcov{0.0101} & \pcov{0.0222} / \pcov{\best{0.0187}} & \pcov{0.0245} / \pcov{\best{0.0200}} & \pcov{0.0209} / \pcov{0.0165} \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+DTM & single cross-attn. & \pcov{0.0192} / \pcov{0.0179} & \pcov{0.0131} / \pcov{0.0107} & \pcov{\best{0.0212}} / \pcov{0.0189} & \pcov{\best{0.0228}} / \pcov{0.0204} & \pcov{0.0201} / \pcov{0.0167} \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+DTM & MrVI-style attention & \pcov{0.0192} / \pcov{\best{0.0173}} & \pcov{0.0132} / \pcov{\best{0.0099}} & \pcov{0.0228} / \pcov{0.0188} & \pcov{0.0248} / \pcov{0.0202} & \pcov{0.0278} / \pcov{0.0167} \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+DTM & multi-head cross-attn. & \pcov{0.0196} / \pcov{0.0182} & \pcov{0.0129} / \pcov{0.0104} & \pcov{0.0213} / \pcov{0.0192} & \pcov{0.0231} / \pcov{0.0209} & \pcov{\best{0.0200}} / \pcov{0.0167} \\
+\midrule
+LTN & linear & \pcov{0.0209} / \pcov{0.0122} & \pcov{0.0189} / \pcov{\best{0.0024}} & \pcov{0.0247} / \pcov{0.0061} & \pcov{0.0267} / \pcov{0.0073} & \pcov{0.0337} / \pcov{0.0022} \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+LTN & FiLM & \pcov{0.0213} / \pcov{0.0121} & \pcov{0.0192} / \pcov{0.0027} & \pcov{0.0249} / \pcov{\best{0.0060}} & \pcov{0.0265} / \pcov{0.0075} & \pcov{0.0322} / \pcov{0.0022} \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+LTN & single cross-attn. & \pcov{0.0212} / \pcov{0.0121} & \pcov{0.0192} / \pcov{0.0025} & \pcov{0.0246} / \pcov{0.0062} & \pcov{0.0264} / \pcov{0.0075} & \pcov{\best{0.0319}} / \pcov{0.0022} \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+LTN & MrVI-style attention & \pcov{0.0212} / \pcov{0.0121} & \pcov{0.0193} / \pcov{0.0026} & \pcov{0.0250} / \pcov{0.0061} & \pcov{0.0266} / \pcov{\best{0.0073}} & \pcov{0.0320} / \pcov{0.0022} \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+LTN & multi-head cross-attn. & \pcov{\best{0.0208}} / \pcov{\best{0.0118}} & \pcov{\best{0.0186}} / \pcov{0.0026} & \pcov{\best{0.0245}} / \pcov{0.0060} & \pcov{\best{0.0262}} / \pcov{0.0075} & \pcov{0.0328} / \pcov{0.0022} \\
+\midrule
+$D_{\mathrm{ref}}$ &  & \pcov{0.0150} & \pcov{0.0087} & \pcov{0.0176} & \pcov{0.0185} & \pcov{0.0148} \\
+\addlinespace[5pt]
+\end{longtable}
+}

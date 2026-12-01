@@ -1,5 +1,0 @@
-seed,family,run_dir,space,n_posterior,dim,study_readout_x_chance,prior_off_support,pc1_var,pc2_var
-0,DTM,outputs/full_healthy_factorial/s0/healthy_dtm_studyon_neural,u,5205,16,2.108927295073482,0.082,14.446749,10.301531
-0,DTM,outputs/full_healthy_factorial/s0/healthy_dtm_studyon_neural,z,5205,16,35.87788416619221,0.134,20.283773,14.598879
-0,LTN,outputs/beta_schedules_r4/s0/healthy_ltn_b1000_to10_h1000_d400,u,5205,16,5.06214995525453,0.05875,7.809471,7.5508037
-0,LTN,outputs/beta_schedules_r4/s0/healthy_ltn_b1000_to10_h1000_d400,z,5205,16,36.0,0.049,30.291344,20.326286

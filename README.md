@@ -1,73 +1,94 @@
-# Batch-conditioned microbiome generators
+# Generative models of heterogeneity in pooled microbiome data
 
-Generative models for sparse microbiome compositions, compared on identical
-cohorts, trees, splits, and scoring. The modeled covariate is the study or
-sequencing batch. Phenotypes remain metadata for evaluation.
+Code, run configurations and paper source for
 
-The active implementation is intentionally limited to four model families:
+> D. Purizhansky. *Generative Models of Heterogeneity in Compositional Microbiome
+> Data and the Batch-Corrected Latent Space.* Master's thesis, Department of
+> Statistics, University of Chicago, 2026 (advisor: Li Ma).
 
-| family | config model | implementation | abundance model |
-|---|---|---|---|
-| TreeRatioVAE / LTN | `tree`, `ltn_cov` | `TreeRatioVAE`, `LTNCovVAE` | tree-binomial cascade with optional stochastic node residual |
-| LN | `flat`, `ln_cov` | `FlatVAE`, `LNCovVAE` | tree-free logistic-normal / multinomial |
-| DTM | `dm_tree` | `TreeDMVAE` | per-node Beta-Binomial / Dirichlet-tree multinomial |
-| MB-GAN | `mbgan` | `MBGAN` | conditional WGAN-GP |
+The model adapts the hierarchical latent structure of multi-resolution
+variational inference (MrVI) to compositional count data. A shared latent
+representation `u` is mapped to a study-specific representation
+`z = u + g(u, s)` by a learned study residual, and `z` parameterizes one of six
+count likelihoods: Dirichlet-multinomial (DM), Dirichlet-tree multinomial (DTM),
+logistic-normal (LN), logistic-tree normal (LTN), Poisson log-normal (PLN) and
+PLN-Tree. Every model is scored on held-out samples from each study.
 
-All VAE models share the same encoder and batch-conditioning scaffold. The
-encoder produces a batch-corrected latent `u`; the batch enters through the
-MrVI-style `u → z` residual; the decoder is covariate-free. This keeps changes
-in fidelity attributable to the abundance family rather than a different
-conditioning path.
+## Repository layout
 
-The tree-free DM control and the other exploratory families are no longer
-active. Their source, configs, tests, and pre-prune snapshots are recoverable in
-`archive/legacy_20260823_model_prune/` (gitignored). Historical notebooks,
-slides, result tables, and trained outputs remain in place as research evidence.
+| Path | Contents |
+|---|---|
+| `src/treevae/` | Models, study maps (`u → z`), latent priors, held-out split, data loaders |
+| `experiments/` | Training, config generators, scorers, aggregation, table and figure renderers, SLURM launchers |
+| `configs/treevae/holdout/` | The 4,250 held-out replicates (five seeds) behind the main results tables |
+| `configs/treevae/sec331*/` | The source configs the held-out replicates were generated from |
+| `configs/treevae/{u_only_beta_20261111,beta*,full_healthy_factorial}/` | KL-weight schedule sweeps |
+| `configs/treevae/{hsingle*,section4_beta100to10,covariance_nodec}/` | Single-study, decoder-free and MCMC-comparison runs |
+| `experiments/*_runs.tsv` | Run manifests: which config produced which reported score |
+| `tests/` | Unit tests for the likelihoods, study maps, held-out split and scorers |
+| `paper/` | LaTeX source of the arXiv version (`thesis.tex`, `thesis.bbl`, `references.bib`, `thesis_assets/`) |
+| `assets/` | Phylogenetic trees: MetaPhlAn3 species tree (cMD) and a de novo Greengenes2 16S tree (HMC) |
 
-## Layout
-
-```text
-src/treevae/
-  model.py          shared VAE scaffold; TreeRatioVAE (LTN) and FlatVAE (LN)
-  dm.py             TreeDMVAE (DTM)
-  ltn_cov.py        explicit-covariance LTN/LN variants
-  mbgan.py          MB-GAN
-  loader.py         dataset and active-model dispatch
-  tree.py           tree-ratio likelihood, transforms, and count sampling
-  data.py / hmc.py  curatedMetagenomicData and HMC loaders
-src/components.py   neural blocks, u→z conditioners, gate objectives
-experiments/
-  train_treevae.py  LTN/LN/DTM trainer
-  train_mbgan.py    MB-GAN trainer
-  gen_configs.py    active config-catalog inventory and validator
-  score_one.py      h²/MMD² scoring for one run
-configs/treevae/    active JSON experiment catalog
-dashboard/          exploration, comparison, and job-launch UI
-docs/               slides, result summaries, and model-family review
-tests/              active model smoke and numerical likelihood checks
-```
-
-## Quick start
+## Setup
 
 ```bash
+python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-
-# Confirm every surviving JSON belongs to an active family.
-python experiments/gen_configs.py --validate
-
-# Train and score an existing catalog entry.
-python experiments/train_treevae.py \
-  --config configs/treevae/gold/combined4_ltn_iid_elbo.json
-python experiments/score_one.py \
-  --config configs/treevae/gold/combined4_ltn_iid_elbo.json
-
-# Numerical and end-to-end checks.
-python tests/test_models_smoke.py
-python tests/test_likelihoods.py
-python tests/test_uz_modules.py
 ```
 
-Launch the dashboard with `./dashboard/run_dashboard.sh`. See
-[`CLAUDE.md`](CLAUDE.md) for the detailed design history and
-[`docs/model_family_review_20260823.md`](docs/model_family_review_20260823.md)
-for the LTN-vs-DM diagnosis and model recommendation.
+## Data (not included)
+
+Place the two public datasets at the repository root:
+
+- **curatedMetagenomicData** ([Pasolli et al., 2017](https://bioconductor.org/packages/curatedMetagenomicData/)):
+  stool relative abundances and metadata exported to
+  `curatedMetagenomicData_output/relative_abundance.parquet`,
+  `sample_metadata.parquet` and `taxonomy.parquet`.
+- **Human Microbiome Compendium** ([Abdill et al., 2025](https://doi.org/10.1016/j.cell.2024.12.017)):
+  `hmc_data/taxonomic_table.csv.gz`, `hmc_data/sample_metadata.tsv` and
+  `hmc_data/projects.csv`.
+
+## Reproducing the paper
+
+1. **Train one model:**
+   `python experiments/train_treevae.py --config configs/treevae/holdout/cmd/<config>.json`.
+   On a SLURM cluster, `experiments/holdout_submit.sh preflight|train|score` runs the
+   whole held-out sweep through `experiments/gold.sbatch`. Pass your own account and
+   partition to `sbatch`.
+2. **Score and aggregate:** `holdout_submit.sh score` runs
+   `evaluate_paper_metrics.py` (Bray–Curtis energy, richness) and
+   `evaluate_cov_frobenius.py` (off-diagonal covariance) on test rows only. Then
+   `python experiments/holdout_aggregate.py` averages the five seeds.
+3. **Render the results tables:** `python experiments/render_current_ch3_tables.py --holdout`.
+4. **Additional analyses:**
+   - KL-weight schedules: `u_only_beta.py`;
+   - decoder-free models: `section4_beta100to10.py`, `single_study_decoder_table.py`,
+     `pooled_decoder_table.py`;
+   - comparison with single-study MCMC samplers: `compare_pooled_vae_gibbs.py`,
+     `render_gibbs_runtime.py`;
+   - latent-space figures: `refresh_u_only_latent_figures.py`,
+     `plot_latent_posterior_vs_prior.py`;
+   - dataset and cohort tables: `dataset_comparison_table.py`, `cohort_table.py`.
+
+Scripts in `experiments/` use repository-relative paths and expect to be run from
+the repository root.
+
+## Tests
+
+```bash
+python tests/test_models_smoke.py
+python tests/test_likelihoods.py
+python tests/test_holdout.py
+```
+
+## Notes
+
+- Figures 1–3 (dataset summaries) and Figure 4 (graphical model) are included in
+  `paper/thesis_assets/` as rendered files; the code that drew them is not part of
+  this repository.
+- The full research history, including exploratory sweeps, notebooks and the
+  dashboard, is on the `research-archive` branch.
+
+## License
+
+MIT; see `LICENSE`.

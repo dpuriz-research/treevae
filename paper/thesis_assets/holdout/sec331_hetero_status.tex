@@ -1,0 +1,105 @@
+{\fontsize{5.5}{6.6}\selectfont
+\setlength{\tabcolsep}{1.5pt}
+\renewcommand{\arraystretch}{1.08}
+\begin{longtable}{@{}lll >{\columncolor{cmdtint}}c >{\columncolor{cmdtint}}c !{\color{gray!45}\vrule} >{\columncolor{hmctint}}c@{}}
+\caption[Constant versus sample-dependent output covariance.]{Constant versus sample-dependent output covariance, with DTM for reference. Entries as in \Cref{tab:sec331-likelihood}.}\label{tab:sec331-hetero-grid}\\
+\toprule
+Model & Covariance form & Structure & cMD--4 & Healthy & HMC \\
+ & & & \multicolumn{2}{>{\columncolor{cmdtint}}c!{\color{gray!45}\vrule}}{\footnotesize cMD --- shotgun, species} & \multicolumn{1}{>{\columncolor{hmctint}}c}{\footnotesize HMC --- 16S, genus} \\
+\midrule
+\endfirsthead
+\multicolumn{6}{c}{\tablename\ \thetable\ continued} \\
+\toprule
+Model & Covariance form & Structure & cMD--4 & Healthy & HMC \\
+ & & & \multicolumn{2}{>{\columncolor{cmdtint}}c!{\color{gray!45}\vrule}}{\footnotesize cMD --- shotgun, species} & \multicolumn{1}{>{\columncolor{hmctint}}c}{\footnotesize HMC --- 16S, genus} \\
+\midrule
+\endhead
+\midrule \multicolumn{6}{r}{\footnotesize continued} \\
+\endfoot
+\bottomrule
+\endlastfoot
+\multicolumn{6}{@{}l}{\textit{Bray--Curtis}} \\[1pt]
+DTM & beta-binomial & neural reference & 0.0201 $\pm$ 0.0065 / 0.7593 $\pm$ 0.0067 & 0.0276 $\pm$ 0.0050 / 0.6138 $\pm$ 0.0069 & 0.0202 $\pm$ 0.0017 / 0.4655 $\pm$ 0.0054 \\
+\midrule
+LN & diagonal & constant & \best{0.0917} $\pm$ 0.0143 / 0.4143 $\pm$ 0.0062 & \best{0.1605} $\pm$ 0.0088 / \best{0.2118} $\pm$ 0.0028 & \best{0.2553} $\pm$ 0.0031 / 0.0694 $\pm$ 0.0004 \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+LN & diagonal & $\Sigma(\bm z_n)$ & 0.1109 $\pm$ 0.0090 / \best{0.4135} $\pm$ 0.0069 & 0.1674 $\pm$ 0.0044 / 0.2120 $\pm$ 0.0054 & 0.2841 $\pm$ 0.0087 / \best{0.0691} $\pm$ 0.0010 \\
+\addlinespace[2pt]
+LN & low-rank ($r=8$) & constant & \best{0.1281} $\pm$ 0.0148 / \best{0.4135} $\pm$ 0.0071 & \best{0.1749} $\pm$ 0.0017 / 0.2139 $\pm$ 0.0056 & \best{0.2796} $\pm$ 0.0021 / 0.0716 $\pm$ 0.0007 \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+LN & low-rank ($r=8$) & $\Sigma(\bm z_n)$ & 0.1374 $\pm$ 0.0100 / 0.4150 $\pm$ 0.0098 & 0.1857 $\pm$ 0.0055 / \best{0.2135} $\pm$ 0.0055 & 0.3028 $\pm$ 0.0035 / \best{0.0708} $\pm$ 0.0012 \\
+\addlinespace[2pt]
+LN & full & constant & \best{0.1124} $\pm$ 0.0278 / \best{0.4177} $\pm$ 0.0105 & \best{0.1705} $\pm$ 0.0054 / \best{0.2149} $\pm$ 0.0039 & \best{0.2755} $\pm$ 0.0019 / \best{0.0712} $\pm$ 0.0003 \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+LN & full & $\Sigma(\bm z_n)$ & 0.1931 $\pm$ 0.0226 / 0.4314 $\pm$ 0.0241 & 0.2920 $\pm$ 0.0141 / 0.2907 $\pm$ 0.0679 & 0.3032 $\pm$ 0.0022 / 0.0712 $\pm$ 0.0005 \\
+\midrule
+LTN & diagonal & constant & 0.0499 $\pm$ 0.0038 / 0.3662 $\pm$ 0.0102 & 0.1174 $\pm$ 0.0033 / 0.1107 $\pm$ 0.0041 & \best{0.2188} $\pm$ 0.0048 / \best{0.0425} $\pm$ 0.0003 \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+LTN & diagonal & $\Sigma(\bm z_n)$ & \best{0.0416} $\pm$ 0.0070 / \best{0.3646} $\pm$ 0.0088 & \best{0.1145} $\pm$ 0.0034 / \best{0.1105} $\pm$ 0.0037 & 0.2191 $\pm$ 0.0029 / 0.0425 $\pm$ 0.0003 \\
+\addlinespace[2pt]
+LTN & low-rank ($r=8$) & constant & \best{0.0622} $\pm$ 0.0166 / \best{0.3636} $\pm$ 0.0092 & \best{0.1112} $\pm$ 0.0037 / 0.1111 $\pm$ 0.0024 & \best{0.2209} $\pm$ 0.0021 / 0.0424 $\pm$ 0.0006 \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+LTN & low-rank ($r=8$) & $\Sigma(\bm z_n)$ & 0.0626 $\pm$ 0.0047 / 0.3706 $\pm$ 0.0087 & 0.1134 $\pm$ 0.0046 / \best{0.1110} $\pm$ 0.0037 & 0.2249 $\pm$ 0.0051 / \best{0.0421} $\pm$ 0.0005 \\
+\addlinespace[2pt]
+LTN & full & constant & \best{0.0471} $\pm$ 0.0054 / \best{0.3650} $\pm$ 0.0106 & \best{0.1059} $\pm$ 0.0032 / \best{0.1116} $\pm$ 0.0050 & \best{0.2220} $\pm$ 0.0032 / 0.0424 $\pm$ 0.0004 \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+LTN & full & $\Sigma(\bm z_n)$ & 0.1932 $\pm$ 0.1187 / 0.3724 $\pm$ 0.0180 & 0.2893 $\pm$ 0.0386 / 0.1920 $\pm$ 0.0459 & 0.2309 $\pm$ 0.0032 / \best{0.0420} $\pm$ 0.0007 \\
+\addlinespace[5pt]
+\multicolumn{6}{@{}l}{\textit{Richness RMSE (taxa)}} \\[1pt]
+DTM & beta-binomial & neural reference & 3.29 $\pm$ 1.61 / 13.24 $\pm$ 0.93 & 4.99 $\pm$ 1.14 / 9.53 $\pm$ 0.12 & 3.94 $\pm$ 0.18 / 6.67 $\pm$ 0.18 \\
+\midrule
+LN & diagonal & constant & 88.61 $\pm$ 3.32 / 78.72 $\pm$ 1.86 & 44.99 $\pm$ 1.95 / 41.85 $\pm$ 2.38 & 34.99 $\pm$ 0.86 / \best{18.59} $\pm$ 0.28 \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+LN & diagonal & $\Sigma(\bm z_n)$ & \best{73.24} $\pm$ 3.21 / \best{75.64} $\pm$ 2.00 & \best{40.34} $\pm$ 1.76 / \best{41.58} $\pm$ 0.81 & \best{23.54} $\pm$ 2.35 / 18.65 $\pm$ 0.26 \\
+\addlinespace[2pt]
+LN & low-rank ($r=8$) & constant & 92.09 $\pm$ 1.32 / \best{75.56} $\pm$ 2.77 & \best{58.92} $\pm$ 1.95 / \best{42.29} $\pm$ 2.30 & 41.62 $\pm$ 0.51 / \best{19.32} $\pm$ 0.24 \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+LN & low-rank ($r=8$) & $\Sigma(\bm z_n)$ & \best{88.30} $\pm$ 1.62 / 76.88 $\pm$ 3.74 & 60.06 $\pm$ 1.19 / 42.65 $\pm$ 0.81 & \best{36.52} $\pm$ 2.12 / 19.45 $\pm$ 0.30 \\
+\addlinespace[2pt]
+LN & full & constant & 88.02 $\pm$ 3.92 / \best{79.33} $\pm$ 5.46 & 53.82 $\pm$ 0.76 / \best{43.12} $\pm$ 1.31 & 39.58 $\pm$ 0.62 / \best{19.39} $\pm$ 0.30 \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+LN & full & $\Sigma(\bm z_n)$ & \best{39.60} $\pm$ 15.91 / 86.99 $\pm$ 8.83 & \best{48.76} $\pm$ 3.51 / 67.22 $\pm$ 10.96 & \best{38.31} $\pm$ 1.88 / 19.40 $\pm$ 0.19 \\
+\midrule
+LTN & diagonal & constant & 63.54 $\pm$ 2.13 / \best{62.51} $\pm$ 1.93 & 42.37 $\pm$ 0.65 / \best{32.11} $\pm$ 0.86 & 34.35 $\pm$ 0.87 / \best{23.36} $\pm$ 0.25 \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+LTN & diagonal & $\Sigma(\bm z_n)$ & \best{60.54} $\pm$ 2.19 / 62.76 $\pm$ 3.18 & \best{38.07} $\pm$ 0.51 / 32.46 $\pm$ 1.47 & \best{30.38} $\pm$ 1.16 / 23.38 $\pm$ 0.20 \\
+\addlinespace[2pt]
+LTN & low-rank ($r=8$) & constant & \best{67.47} $\pm$ 5.37 / \best{64.20} $\pm$ 3.84 & \best{41.88} $\pm$ 0.73 / \best{32.12} $\pm$ 1.06 & \best{33.61} $\pm$ 0.69 / 23.71 $\pm$ 0.19 \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+LTN & low-rank ($r=8$) & $\Sigma(\bm z_n)$ & 69.24 $\pm$ 5.84 / 65.90 $\pm$ 7.19 & 43.99 $\pm$ 1.03 / 32.39 $\pm$ 1.07 & 38.84 $\pm$ 2.06 / \best{23.42} $\pm$ 0.21 \\
+\addlinespace[2pt]
+LTN & full & constant & 63.84 $\pm$ 4.16 / \best{63.65} $\pm$ 2.77 & 42.82 $\pm$ 0.85 / \best{33.02} $\pm$ 1.51 & \best{34.07} $\pm$ 0.80 / 23.70 $\pm$ 0.24 \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+LTN & full & $\Sigma(\bm z_n)$ & \best{30.89} $\pm$ 21.62 / 71.43 $\pm$ 10.10 & \best{36.29} $\pm$ 6.31 / 56.57 $\pm$ 7.14 & 40.21 $\pm$ 1.84 / \best{23.65} $\pm$ 0.18 \\
+\addlinespace[5pt]
+\multicolumn{6}{@{}l}{\textit{Raw covariance distance $D_p$}} \\[1pt]
+DTM & beta-binomial & neural reference & \pcov{0.0196 $\pm$ 0.0010} / \pcov{0.0182 $\pm$ 0.0009} & \pcov{0.0231 $\pm$ 0.0006} / \pcov{0.0209 $\pm$ 0.0004} & \pcov{0.0200 $\pm$ 0.0004} / \pcov{0.0167 $\pm$ 0.0005} \\
+\midrule
+LN & diagonal & constant & \pcov{\best{0.0210} $\pm$ 0.0012} / \pcov{0.0136 $\pm$ 0.0011} & \pcov{\best{0.0289} $\pm$ 0.0003} / \pcov{\best{0.0127} $\pm$ 0.0005} & \pcov{\best{0.0310} $\pm$ 0.0003} / \pcov{\best{0.0042} $\pm$ 0.0001} \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+LN & diagonal & $\Sigma(\bm z_n)$ & \pcov{0.0232 $\pm$ 0.0011} / \pcov{\best{0.0132} $\pm$ 0.0012} & \pcov{0.0296 $\pm$ 0.0004} / \pcov{0.0127 $\pm$ 0.0009} & \pcov{0.0319 $\pm$ 0.0001} / \pcov{0.0042 $\pm$ 0.0001} \\
+\addlinespace[2pt]
+LN & low-rank ($r=8$) & constant & \pcov{\best{0.0208} $\pm$ 0.0011} / \pcov{0.0138 $\pm$ 0.0010} & \pcov{\best{0.0279} $\pm$ 0.0006} / \pcov{0.0128 $\pm$ 0.0007} & \pcov{\best{0.0302} $\pm$ 0.0002} / \pcov{\best{0.0042} $\pm$ 0.0000} \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+LN & low-rank ($r=8$) & $\Sigma(\bm z_n)$ & \pcov{0.0219 $\pm$ 0.0014} / \pcov{\best{0.0133} $\pm$ 0.0011} & \pcov{0.0290 $\pm$ 0.0004} / \pcov{\best{0.0125} $\pm$ 0.0005} & \pcov{0.0310 $\pm$ 0.0002} / \pcov{0.0042 $\pm$ 0.0001} \\
+\addlinespace[2pt]
+LN & full & constant & \pcov{\best{0.0215} $\pm$ 0.0015} / \pcov{\best{0.0135} $\pm$ 0.0011} & \pcov{\best{0.0285} $\pm$ 0.0004} / \pcov{\best{0.0127} $\pm$ 0.0008} & \pcov{\best{0.0305} $\pm$ 0.0002} / \pcov{\best{0.0042} $\pm$ 0.0001} \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+LN & full & $\Sigma(\bm z_n)$ & \pcov{0.0285 $\pm$ 0.0045} / \pcov{0.0137 $\pm$ 0.0011} & \pcov{0.0394 $\pm$ 0.0068} / \pcov{0.0154 $\pm$ 0.0020} & \pcov{0.0307 $\pm$ 0.0002} / \pcov{0.0043 $\pm$ 0.0000} \\
+\midrule
+LTN & diagonal & constant & \pcov{0.0214 $\pm$ 0.0012} / \pcov{\best{0.0119} $\pm$ 0.0004} & \pcov{\best{0.0267} $\pm$ 0.0003} / \pcov{0.0075 $\pm$ 0.0001} & \pcov{\best{0.0295} $\pm$ 0.0003} / \pcov{\best{0.0023} $\pm$ 0.0000} \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+LTN & diagonal & $\Sigma(\bm z_n)$ & \pcov{\best{0.0207} $\pm$ 0.0012} / \pcov{0.0124 $\pm$ 0.0013} & \pcov{0.0271 $\pm$ 0.0005} / \pcov{\best{0.0074} $\pm$ 0.0001} & \pcov{0.0304 $\pm$ 0.0003} / \pcov{0.0023 $\pm$ 0.0000} \\
+\addlinespace[2pt]
+LTN & low-rank ($r=8$) & constant & \pcov{0.0212 $\pm$ 0.0015} / \pcov{\best{0.0118} $\pm$ 0.0006} & \pcov{\best{0.0263} $\pm$ 0.0005} / \pcov{0.0073 $\pm$ 0.0001} & \pcov{0.0325 $\pm$ 0.0005} / \pcov{0.0023 $\pm$ 0.0001} \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+LTN & low-rank ($r=8$) & $\Sigma(\bm z_n)$ & \pcov{\best{0.0209} $\pm$ 0.0014} / \pcov{0.0123 $\pm$ 0.0011} & \pcov{0.0267 $\pm$ 0.0005} / \pcov{\best{0.0073} $\pm$ 0.0003} & \pcov{\best{0.0300} $\pm$ 0.0004} / \pcov{\best{0.0022} $\pm$ 0.0000} \\
+\addlinespace[2pt]
+LTN & full & constant & \pcov{\best{0.0205} $\pm$ 0.0014} / \pcov{\best{0.0119} $\pm$ 0.0006} & \pcov{\best{0.0262} $\pm$ 0.0003} / \pcov{\best{0.0075} $\pm$ 0.0003} & \pcov{0.0329 $\pm$ 0.0006} / \pcov{\best{0.0022} $\pm$ 0.0000} \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+LTN & full & $\Sigma(\bm z_n)$ & \pcov{0.0398 $\pm$ 0.0236} / \pcov{0.0122 $\pm$ 0.0005} & \pcov{0.0423 $\pm$ 0.0057} / \pcov{0.0110 $\pm$ 0.0016} & \pcov{\best{0.0300} $\pm$ 0.0004} / \pcov{0.0023 $\pm$ 0.0001} \\
+\midrule
+$D_{\mathrm{ref}}$ &  &  & \pcov{0.0150 $\pm$ 0.0002} & \pcov{0.0185 $\pm$ 0.0005} & \pcov{0.0148 $\pm$ 0.0001} \\
+\addlinespace[5pt]
+\end{longtable}
+}

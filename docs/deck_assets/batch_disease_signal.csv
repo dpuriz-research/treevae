@@ -1,7 +1,0 @@
-cohort,target,space,acc,std,chance,k,n_per_class,ratio
-disease_nonnewborn,batch (top 8 studies),raw CLR,0.75,0.010852841554522848,0.125,8,355,6.0
-disease_nonnewborn,disease (4 strata),raw CLR,0.594168496475211,0.026349722804136555,0.25,4,637,2.376673985900844
-disease_nonnewborn,batch (top 8 studies),u (batch-corrected),0.2584507042253521,0.013880565735511994,0.125,8,355,2.067605633802817
-disease_nonnewborn,disease (4 strata),u (batch-corrected),0.31829577410531995,0.00879395601433842,0.25,4,637,1.2731830964212798
-disease_nonnewborn,batch (top 8 studies),z (batch-specific),0.9922535211267606,0.00645433196472654,0.125,8,355,7.938028169014085
-disease_nonnewborn,disease (4 strata),z (batch-specific),0.8437890519665625,0.013406840539781913,0.25,4,637,3.37515620786625

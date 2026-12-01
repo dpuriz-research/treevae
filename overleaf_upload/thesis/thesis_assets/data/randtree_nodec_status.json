@@ -1,9 +1,0 @@
-{
-  "expected_fits": 40,
-  "scored_fits": 40,
-  "complete": true,
-  "decoder": "none",
-  "randomization": "tip labels; topology fixed",
-  "training_scoring_manifest": "experiments/randtree_nodec_runs.tsv",
-  "scoring_threads": 1
-}

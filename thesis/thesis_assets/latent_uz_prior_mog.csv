@@ -1,5 +1,0 @@
-seed,family,run_dir,space,n_posterior,dim,study_readout_x_chance,prior_off_support,pc1_var,pc2_var
-0,DTM,outputs/thesis_rcc_restore/s0/sec331_100k_latent/healthy_nonnewborn/healthy_nonnewborn_dtm_umog10,u,5205,16,1.5501149542643164,0.067,19.945795,11.157534
-0,DTM,outputs/thesis_rcc_restore/s0/sec331_100k_latent/healthy_nonnewborn/healthy_nonnewborn_dtm_umog10,z,5205,16,35.33796942376333,0.11425,18.820618,14.448658
-0,LTN,outputs/thesis_latent_20261110/ltn_umog10,u,5205,16,8.338255782022895,0.12025,25.838133,11.011742
-0,LTN,outputs/thesis_latent_20261110/ltn_umog10,z,5205,16,33.40266608769185,0.165,17.973188,13.873111
