@@ -1,0 +1,370 @@
+{
+  "before_main_sha256": "248f1e74d78029403d07229ea3c8453f8a367b2912bd49d276ba399b2cd4eca9",
+  "main_replacements": [
+    {
+      "old": "\\begin{table}[!ht]\n\\centering\n\\small\n\\setlength{\\tabcolsep}{3.5pt}\n\\caption{Fitted cohorts and broader QC sets. \\textit{All} columns omit the\nstudy-size and cohort filters; Bray--Curtis and $R^2$ use 2,000 samples.}\n\\label{tab:cohorts}\n\\begin{tabular}{@{}l\n  >{\\columncolor{cmdtint}}r >{\\columncolor{cmdtint}}r >{\\columncolor{cmdtint}}r\n  >{\\columncolor{cmdtint}}r >{\\columncolor{cmdtint}}r\n  !{\\color{gray!45}\\vrule}\n  >{\\columncolor{hmctint}}r >{\\columncolor{hmctint}}r@{}}\n\\toprule\n & \\texttt{comb4} & \\texttt{comb10} & \\texttt{dis\\_nn} & \\texttt{hlth\\_nn}\n & \\textit{cMD all} & \\texttt{hmc\\_qc} & \\textit{HMC all} \\\\\n & \\multicolumn{5}{>{\\columncolor{cmdtint}}c!{\\color{gray!45}\\vrule}}{\\footnotesize cMD --- shotgun, species}\n & \\multicolumn{2}{>{\\columncolor{hmctint}}c}{\\footnotesize HMC --- 16S, genus} \\\\\n\\midrule\nObservations, $N$      & 1,340 & 7,850 & 10,060 & 7,433 & 14,415 & 109,443 & 109,904 \\\\\nStudies (batches)      & 4     & 10    & 45     & 36    & 84     & 322     & 337 \\\\\nTaxa, $K$              & 150   & 140   & 144    & 137   & 136    & 130     & 130 \\\\\nMedian samples/study   & 297   & 658   & 114    & 110   & 83     & 168     & 159 \\\\\nMedian depth, $N_n$    & 42.9M & 29.2M & 37.4M  & 40.5M & 35.6M  & 35.8k   & 35.7k \\\\\nCountries              & 6     & 9     & 30     & 26    & 38     & 64      & 66 \\\\\nHealthy share          & 0.48  & 0.66  & 0.76   & 1.00  & 0.64   & ---     & --- \\\\\nNewborns retained      & 140   & 540   & 0      & 0     & 917    & ---     & --- \\\\\n\\midrule\nMean richness          & 63.4  & 63.0  & 65.0   & 64.4  & 60.5   & 47.4    & 47.3 \\\\\nMean Shannon $H$       & 2.46  & 2.59  & 2.62   & 2.61  & 2.50   & 2.14    & 2.14 \\\\\nMean zero fraction     & 0.58  & 0.55  & 0.55   & 0.53  & 0.56   & 0.64    & 0.64 \\\\\nBray--Curtis, w / b    & .78 / .80 & .71 / .78 & .71 / .78 & .69 / .78 & .70 / .80 & .60 / .81 & .59 / .80 \\\\\nStudy $R^2$            & 0.043 & 0.146 & 0.173  & 0.192 & 0.216  & 0.486   & 0.482 \\\\\n\\bottomrule\n\\end{tabular}\n\\end{table}",
+      "new": ""
+    },
+    {
+      "old": "\\begin{table}[!ht]\n\\centering\n\\small\n\\caption{Descriptive post-QC cMD and HMC sets. cMD is not donor-de-duplicated\nor fitted; diversity and sparsity summaries are equal-study means.}\n\\label{tab:dataset-comparison}\n\\begin{tabular}{@{}lll@{}}\n\\toprule\n & cMD & HMC \\\\\n\\midrule\nObservations, $N$                 & 18,429                & 109,443 \\\\\nStudies (batches)                 & 56                    & 322 \\\\\nTaxa, $K$                         & 131                   & 130 \\\\\nTaxonomic rank                    & species (MetaPhlAn3)  & genus (Greengenes2) \\\\\nAssay                             & shotgun metagenomics  & 16S rRNA amplicon \\\\\nSamples per study (min/med/max)   & 50 / 168 / 1,827      & 50 / 168 / 4,635 \\\\\nMean richness                     & 56.8                  & 49.4 \\\\\nMean Shannon $H$                  & 2.37                  & 2.27 \\\\\nMean zero fraction                & 0.57                  & 0.62 \\\\\nBray--Curtis, within / between study & 0.70 / 0.80        & 0.60 / 0.80 \\\\\nVariance explained by study, $R^2$ & 0.203                & 0.494 \\\\\nRead depth, $N_n$                 & real, per sample      & real, per sample \\\\\n\\quad min / median / max          & 17.0k / 31.6M / 376M  & 11 / 35.8k / 8.72M \\\\\n\\quad source                      & \\code{number\\_reads}  & summed read counts \\\\\nDisease and clinical metadata     & yes                   & none \\\\\nAge, subject identifier           & yes                   & none \\\\\nCountry                           & 32                    & 64 \\\\\nMetadata columns                  & 147                   & 13 \\\\\n\\bottomrule\n\\end{tabular}\n\\end{table}",
+      "new": ""
+    },
+    {
+      "old": "\\input{\\resultsdir/sec331_likelihood.tex}",
+      "new": "\\input{thesis_assets/main_decoder_results.tex}"
+    },
+    {
+      "old": "\\input{\\resultsdir/sec331_rootcount_selected.tex}",
+      "new": ""
+    },
+    {
+      "old": "\\subsection{Batch-Residual Parameterizations}\n\\input{\\resultsdir/sec331_conditioner_selected.tex}\n\\input{\\resultsdir/sec331_conditioner_grid.tex}\n\\FloatBarrier\n\n\\subsection{Covariance Matrix Choices}\n\\input{\\resultsdir/sec331_covariance_grid.tex}\n\\FloatBarrier\n\n\\subsubsection{Sample-Dependent Covariance}\n\\input{\\resultsdir/sec331_hetero_status.tex}\n\\FloatBarrier\n\n\\subsection{Root-Count Analysis}\n\\input{\\resultsdir/sec331_rarefaction_grid.tex}\n\n\\input{thesis_assets/nominal_threshold_results.tex}\n\\FloatBarrier\n\n\\subsection{Tail-Temperature Calibration}\n\\input{\\resultsdir/sec331_temperature.tex}\n\\input{\\resultsdir/sec331_temperature_grid.tex}\n\\FloatBarrier\n\n\\subsection{Loss Function}\n\\input{\\resultsdir/sec331_loss_status.tex}\n\\FloatBarrier\n\n\\subsection{Choice of Prior}\n\\input{\\resultsdir/sec331_prior_status.tex}\n\\FloatBarrier\n\n\\subsection{Random Effect Amortization}\n\\input{\\resultsdir/sec331_amort_status.tex}\n\\FloatBarrier\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n% In-sample only: the historical loss/prior/amortization grids and temperature\n% controls below have no held-out runs, so they cannot carry held-out\n% intervals and are shown only in the in-sample build (\\holdoutfalse).\n\\ifholdout\\else\n\\subsection{Historical In-Sample Results}\n\\input{thesis_assets/historical_insample_appendix.tex}\n\\fi % end of the in-sample-only tables\n\n\\clearpage\n\\subsection{Study and Phenotype Predictability}\n\\label{app:latent-prediction}\n\n\\input{\\resultsdir/sec331_batch.tex}\n\n\\input{\\resultsdir/sec331_batch_retained.tex}\n\n\\input{\\resultsdir/sec331_phenotype.tex}\n\n",
+      "new": "\\subsection{Cohort summaries}\n\\input{thesis_assets/appendix_dataset_comparison.tex}\n\\input{thesis_assets/appendix_cohorts.tex}\n\\FloatBarrier\n\n\\subsection{Decoder comparison and seed variability}\n\\input{\\resultsdir/sec331_likelihood.tex}\n\\input{\\resultsdir/sec331_holdout_seeds.tex}\n\\FloatBarrier\n\n\\subsection{Batch-residual parameterizations}\n\\input{\\resultsdir/sec331_conditioner_selected.tex}\n\\input{\\resultsdir/sec331_conditioner_grid.tex}\n\\FloatBarrier\n\n\\subsection{Covariance matrices}\n\\input{\\resultsdir/sec331_covariance_grid.tex}\n\\input{\\resultsdir/sec331_hetero_status.tex}\n\\FloatBarrier\n\n\\subsection{Root-count policies and probability cutoffs}\n\\input{\\resultsdir/sec331_rootcount_selected.tex}\n\\input{\\resultsdir/sec331_rootdepth_grid.tex}\n\\input{\\resultsdir/sec331_poisson_prior.tex}\n\\input{\\resultsdir/sec331_poisson_posterior.tex}\n\\input{thesis_assets/new_depth.tex}\n\\input{thesis_assets/new_ltn_matched_depth.tex}\n\\input{thesis_assets/new_threshold.tex}\n\\input{thesis_assets/new_root_probability.tex}\n\\input{\\resultsdir/sec331_rarefaction_grid.tex}\n\\input{thesis_assets/nominal_threshold_results.tex}\n\\input{thesis_assets/new_threshold_nominal.tex}\n\\FloatBarrier\n\n\\subsection{Tail temperature}\n\\input{\\resultsdir/sec331_temperature.tex}\n\\input{\\resultsdir/sec331_temperature_grid.tex}\n\\FloatBarrier\n\n\\subsection{Loss functions}\n\\input{\\resultsdir/sec331_loss_status.tex}\n\\FloatBarrier\n\n\\subsection{Latent priors}\n\\input{\\resultsdir/sec331_prior_status.tex}\n\\FloatBarrier\n\n\\subsection{Stochastic study effects}\n\\input{\\resultsdir/sec331_amort_status.tex}\n\\FloatBarrier\n\n\\subsection{Unconditional generation}\n\\input{thesis_assets/new_uncond.tex}\n\\input{thesis_assets/new_healthy_unconditional.tex}\n\\input{thesis_assets/new_hmc_unconditional.tex}\n\\FloatBarrier\n\n\\subsection{Neural decoder controls}\n\\input{thesis_assets/new_nodec.tex}\n\\FloatBarrier\n\n\\subsection{Output residuals and direct compositions}\n\\input{thesis_assets/new_output_noise.tex}\n\\input{thesis_assets/new_directcomp.tex}\n\\input{thesis_assets/new_deterministic_threshold.tex}\n\\FloatBarrier\n\n\\subsection{Tree-label randomization}\n\\input{thesis_assets/new_randtree.tex}\n\\FloatBarrier\n\n\\subsection{No-study-map covariance pilot}\n\\input{thesis_assets/new_noz_mini.tex}\n\\FloatBarrier\n\n\\subsection{Study and phenotype prediction}\n\\input{\\resultsdir/sec331_batch.tex}\n\\input{\\resultsdir/sec331_batch_retained.tex}\n\\input{\\resultsdir/sec331_phenotype.tex}\n\\FloatBarrier\n\n\\ifholdout\\else\n\\subsection{Historical In-Sample Results}\n\\input{thesis_assets/historical_insample_appendix.tex}\n\\fi\n\n"
+    }
+  ],
+  "table_hmc_masking": {
+    "thesis_assets/sec331_appendix_extra.tex": 0,
+    "thesis_assets/new_directcomp.tex": 0,
+    "thesis_assets/sec331_conditioner_grid.tex": 72,
+    "thesis_assets/sec331_rootdepth_grid.tex": 52,
+    "thesis_assets/sec331_conditioner_selected_cov.tex": 13,
+    "thesis_assets/sec331_h2_supplement.tex": 179,
+    "thesis_assets/new_depth.tex": 0,
+    "thesis_assets/sec331_loss_status.tex": 42,
+    "thesis_assets/sec331_covariance_grid_cov.tex": 22,
+    "thesis_assets/sec331_conditioner_selected.tex": 18,
+    "thesis_assets/sec331_likelihood_tables_partial.tex": 0,
+    "thesis_assets/sec331_rootcount_selected.tex": 52,
+    "thesis_assets/new_uncond.tex": 0,
+    "thesis_assets/sec331_hetero_status.tex": 20,
+    "thesis_assets/sec331_likelihood_mmd.tex": 6,
+    "thesis_assets/sec331_temperature_grid_cov.tex": 47,
+    "thesis_assets/sec331_batch_retained.tex": 8,
+    "thesis_assets/sec331_followup_bc.tex": 82,
+    "thesis_assets/sec331_prior_status.tex": 41,
+    "thesis_assets/sec331_amort_status_cov.tex": 19,
+    "thesis_assets/sec331_hetero_status_cov.tex": 11,
+    "thesis_assets/sec331_amort_status.tex": 18,
+    "thesis_assets/new_threshold.tex": 0,
+    "thesis_assets/sec331_likelihood.tex": 12,
+    "thesis_assets/new_threshold_nominal.tex": 0,
+    "thesis_assets/new_healthy_unconditional.tex": 0,
+    "thesis_assets/sec331_temperature_grid.tex": 92,
+    "thesis_assets/sec331_rarefaction_grid_cov.tex": 12,
+    "thesis_assets/sec331_poisson_prior.tex": 4,
+    "thesis_assets/new_ltn_matched_depth.tex": 0,
+    "thesis_assets/sec331_h2_extra.tex": 4,
+    "thesis_assets/new_root_probability.tex": 0,
+    "thesis_assets/sec331_likelihood_cov.tex": 7,
+    "thesis_assets/new_nodec.tex": 0,
+    "thesis_assets/sec331_followup_cov.tex": 85,
+    "thesis_assets/sec331_rarefaction_grid.tex": 8,
+    "thesis_assets/sec331_temperature.tex": 30,
+    "thesis_assets/new_noz_mini.tex": 0,
+    "thesis_assets/sec331_temperature_cov.tex": 31,
+    "thesis_assets/sec331_conditioner_grid_cov.tex": 37,
+    "thesis_assets/sec331_rootcount_selected_cov.tex": 61,
+    "thesis_assets/new_deterministic_threshold.tex": 0,
+    "thesis_assets/new_randtree.tex": 0,
+    "thesis_assets/sec331_prior_status_cov.tex": 42,
+    "thesis_assets/historical_insample_appendix.tex": 21,
+    "thesis_assets/new_output_noise.tex": 0,
+    "thesis_assets/sec331_poisson_posterior.tex": 4,
+    "thesis_assets/table_2_1.tex": 18,
+    "thesis_assets/sec331_batch.tex": 7,
+    "thesis_assets/sec331_covariance_grid.tex": 42,
+    "thesis_assets/sec331_loss_status_cov.tex": 43,
+    "thesis_assets/sec331_phenotype.tex": 0,
+    "thesis_assets/holdout/sec331_conditioner_grid.tex": 145,
+    "thesis_assets/holdout/sec331_rootdepth_grid.tex": 52,
+    "thesis_assets/holdout/sec331_loss_status.tex": 43,
+    "thesis_assets/holdout/sec331_conditioner_selected.tex": 31,
+    "thesis_assets/holdout/sec331_rootcount_selected.tex": 61,
+    "thesis_assets/holdout/sec331_hetero_status.tex": 41,
+    "thesis_assets/holdout/sec331_batch_retained.tex": 8,
+    "thesis_assets/holdout/sec331_prior_status.tex": 42,
+    "thesis_assets/holdout/sec331_amort_status.tex": 19,
+    "thesis_assets/holdout/sec331_likelihood.tex": 25,
+    "thesis_assets/holdout/sec331_temperature_grid.tex": 185,
+    "thesis_assets/holdout/sec331_poisson_prior.tex": 4,
+    "thesis_assets/holdout/sec331_holdout_seeds.tex": 6,
+    "thesis_assets/holdout/sec331_rarefaction_grid.tex": 12,
+    "thesis_assets/holdout/sec331_temperature.tex": 31,
+    "thesis_assets/holdout/sec331_poisson_posterior.tex": 4,
+    "thesis_assets/holdout/sec331_batch.tex": 7,
+    "thesis_assets/holdout/sec331_covariance_grid.tex": 85,
+    "thesis_assets/holdout/sec331_phenotype.tex": 0
+  },
+  "before_table_sha256": {
+    "thesis_assets/sec331_appendix_extra.tex": "bcd9de2a4a76c3eec9b60d1b002cc64b0a90ed88051b197730724725db3226ae",
+    "thesis_assets/new_directcomp.tex": "8a24ed8f34d4187c9673ce4ec610ca8fe137d1e03620c8cdb879d78fa5686b90",
+    "thesis_assets/sec331_conditioner_grid.tex": "d1379b4ee5c2773980bb73e7faae4dd39508fa2944e46f94c5c6dabaaf50a8df",
+    "thesis_assets/sec331_rootdepth_grid.tex": "19a1b4d6f2532d4f57ef4359f70615fdc8b95d96a1bd23e048fd85778d0585e0",
+    "thesis_assets/sec331_conditioner_selected_cov.tex": "cc174662a5ea2464b8e9983916759be0628ee30838d50a333f93282510d38e87",
+    "thesis_assets/sec331_h2_supplement.tex": "51df391d7ccdf00ecb90bc6cba866ae815531dfb37b7be18d69b09b1dab7018c",
+    "thesis_assets/new_depth.tex": "7f4da36405bbf4f87508f8ead58ded05edace1d3f4d8803b1b64aef590681527",
+    "thesis_assets/sec331_loss_status.tex": "239af2fe9551363e28da7ea3467e616354abb6cdf63ead1eace3bf2b76005ede",
+    "thesis_assets/sec331_covariance_grid_cov.tex": "52d431587e6cb6648a81d81e80e136562e1c3533d019cc716f0b8d8db9efe7fa",
+    "thesis_assets/sec331_conditioner_selected.tex": "511830764a8af59637a6ac0cc9e7201d44d4663ee03487ec0cf676b54617e8be",
+    "thesis_assets/sec331_likelihood_tables_partial.tex": "180a96ddc9eb64c70ccd85668fbd3f683a1ccc6c6fce987c422fb3da112aeae1",
+    "thesis_assets/sec331_rootcount_selected.tex": "7becf574ff587f3055e34972bbc1fa9184571d2aa94ec42a1ed4fa38186562b2",
+    "thesis_assets/new_uncond.tex": "603eee4dea8dceb028071bdb2a6a3efd0784d783b266ef8e51e883bbf7e52889",
+    "thesis_assets/sec331_hetero_status.tex": "3d404e9d2287e7365c5e1701a7a804455559cbd5993a655911572870d3a542ef",
+    "thesis_assets/sec331_likelihood_mmd.tex": "06dede4b42fc204305bfbdcdbaeb1e70c17cf22f7f36d4b6fd2f5655903e1df2",
+    "thesis_assets/sec331_temperature_grid_cov.tex": "6b9f723d592e85cbd1d5d72af31106d52960c1b934e1569a834d6506fdc790b0",
+    "thesis_assets/sec331_batch_retained.tex": "9d2f588d595fb1b541d926e8a151b09b343761c1c1bada8f7b3cd0c6889bb60a",
+    "thesis_assets/sec331_followup_bc.tex": "d64d9c7a1d8d2feea4dff056b59617c3d31f4203274199bcafa6cf8f2336b13a",
+    "thesis_assets/sec331_prior_status.tex": "1ae555a3df3c8b9c8f601a522e7e758fe2baa749a8488b61341e28cf21b25a45",
+    "thesis_assets/sec331_amort_status_cov.tex": "5129f6d34222ac64131a178daec48c924b0c80ec5644b0a0921c650e7a97f179",
+    "thesis_assets/sec331_hetero_status_cov.tex": "86182a32637a97fb84f981a7a9ba3e0ffc8cc0b02bfa2ec340b5d2905e1b4784",
+    "thesis_assets/sec331_amort_status.tex": "c7c2a6b50b865309448cf9a159f15df040626ac1a9544c28404fddf0f7ae63f0",
+    "thesis_assets/new_threshold.tex": "b8b4af285d089aabd87dd182498ed2a0e97f5b57efbda92e54c700dbd8213cad",
+    "thesis_assets/sec331_likelihood.tex": "1ca4e8dcb31a8b25b07387a1b2e28d28611342bc372504bb1928ef0078536d2f",
+    "thesis_assets/new_threshold_nominal.tex": "1c2c361a5c3c8aba7dbadd78c4508d0133a798e1fbde8a2595ba395f31fe5340",
+    "thesis_assets/new_healthy_unconditional.tex": "81c3a1b3ef7cacbd9d99c605d4eba6deac075dda0388569fe034e783e516511d",
+    "thesis_assets/sec331_temperature_grid.tex": "59b6423d178bf0820e1f07e6dc1b6fbba079c445d56e7f1b3ad4c710ddd6813c",
+    "thesis_assets/sec331_rarefaction_grid_cov.tex": "1cb4a427ed1a74571ade4da2b6a098d1bc9791a284d8ba63a0d116d1d184e8d5",
+    "thesis_assets/sec331_poisson_prior.tex": "0acd7e8e533f010437403647f69c2dd2883fdf3a0c66055f496c98373582f825",
+    "thesis_assets/new_ltn_matched_depth.tex": "4d95c78570ee0aac00c5dc2aa0925690de13f381499e3090632207235eac1445",
+    "thesis_assets/sec331_h2_extra.tex": "b00b0ca05b7b92d97c0ba24301265f9e582bdaf60731215238620c1efdde787e",
+    "thesis_assets/new_root_probability.tex": "30ca86a68475c37bfc646511659c2e856904949e657b1ed81386cdf709b097a2",
+    "thesis_assets/sec331_likelihood_cov.tex": "69a2127879aa7922acd11b35e81fa30e9bc514d8232f2d5be20d8148ce0607d5",
+    "thesis_assets/new_nodec.tex": "73c89986240b30133aa0af22eac31c1595bc88670ce53dc7066d1536539d8988",
+    "thesis_assets/sec331_followup_cov.tex": "0f6b63535311fb826b366708180f8749127a39a72611fcac02a0cf764f72b4eb",
+    "thesis_assets/sec331_rarefaction_grid.tex": "4fee47bca6fb2e1f8d422ce877669f1a4678105b786fe5a05ba3a53f9ff10d29",
+    "thesis_assets/sec331_temperature.tex": "8ef2ee5da7060b5e568a3ddbd5c48b7c77ca14cc2592e03ec7c5ae50542a07eb",
+    "thesis_assets/new_noz_mini.tex": "8a95d04429f5821cecd11f798cb722e2c3720218b2ef9d53af64c122810cec09",
+    "thesis_assets/sec331_temperature_cov.tex": "17b16be48d7fcfdfbac7991021147a74e0da9fac19589d4a01552cb20830ce54",
+    "thesis_assets/sec331_conditioner_grid_cov.tex": "e4b7086571562c8405c7b4880b8cfdc81853ea284beadcabc87ac89b8b594f80",
+    "thesis_assets/sec331_rootcount_selected_cov.tex": "088d53c8f63877f7e7c59f1698750e2077075ad83d79581bb0ce52a5da800790",
+    "thesis_assets/new_deterministic_threshold.tex": "d86a17d26af4392f7ce8d4b6c0f20ed42306d7a75a0f94635ac4b05a345685b6",
+    "thesis_assets/new_randtree.tex": "00af9450982fadbd5982972bab1ccae5b76a451b4733637b4f14386b162d1223",
+    "thesis_assets/sec331_prior_status_cov.tex": "aec047c8946a4869ccc94aef8dab1be00df3eaecee49e8d1f08e080b803e376b",
+    "thesis_assets/historical_insample_appendix.tex": "80491d4daee94a317ffcf771e65fd912b1ea2c24234297f966c4697817cfaa78",
+    "thesis_assets/new_output_noise.tex": "8231459c8c89929a99581d6871325e0b2014394bc461357825d6a6c45fdabe89",
+    "thesis_assets/sec331_poisson_posterior.tex": "2ca662338f417997db7ea0f032e77710198d65d4d50015335a47af264d49e5a4",
+    "thesis_assets/table_2_1.tex": "ff6dbc05fa354dc3624da7b0d0c35d691c0fc787faf2775011f9b174c0aa326c",
+    "thesis_assets/sec331_batch.tex": "bd25385bfeaf1218a71cfed1ef5c9b6c3279615a9635e23ec40a2bd137b4f221",
+    "thesis_assets/sec331_covariance_grid.tex": "1ba3978a66e4b99e022f76ca5642936ac9ce32a96afb068f0bc70ad544e24a6a",
+    "thesis_assets/sec331_loss_status_cov.tex": "e5d976d5c37e486bf11417b8454fd83599b0c64729235d9793be732e0712acca",
+    "thesis_assets/sec331_phenotype.tex": "fee1c196111da6465329eddcc78018e1033976ae19acb37271b7b245a3ce307c",
+    "thesis_assets/holdout/sec331_conditioner_grid.tex": "05f5a52c4bf4296b45dd50fdb23ab94265528bbc9bb01fbcab4082026918a1b3",
+    "thesis_assets/holdout/sec331_rootdepth_grid.tex": "1ab555939dc6db92a0521b1f215ec5ff33f7b67540bf573afac545d3494cb37f",
+    "thesis_assets/holdout/sec331_loss_status.tex": "e139fca38894a5bf91fe2d206b046708d1c874c43d10d7c04fa852f0d92f2429",
+    "thesis_assets/holdout/sec331_conditioner_selected.tex": "adede99df6655e63f0954861ab7b0aae4102f1796fc75d1f0fbaabd9d9049347",
+    "thesis_assets/holdout/sec331_rootcount_selected.tex": "924b3776ae5bb18a0121dc464a336436ee7177ad46b63ae6e7ffa9d885f1fcbe",
+    "thesis_assets/holdout/sec331_hetero_status.tex": "8597a475e051556149ef0ff2f124384fc44b3f9444854df27e441e54972bb474",
+    "thesis_assets/holdout/sec331_batch_retained.tex": "e98d590126cd45ffec3beeb9b138f4d2e051805107e4c86f82a8501446817c78",
+    "thesis_assets/holdout/sec331_prior_status.tex": "5f39386131fd64b68592d0fc3463c86e1121f065c184b66b1835829dcef0af9a",
+    "thesis_assets/holdout/sec331_amort_status.tex": "766dcc7983eaff82f9338f548a5bfa116b6cb386bb2c856904d673fe99ca2e4d",
+    "thesis_assets/holdout/sec331_likelihood.tex": "37b8c4329ddd4ef3b2aee077612f18147d5bf42bdba034de31a3bff1f07058e0",
+    "thesis_assets/holdout/sec331_temperature_grid.tex": "68e02c2e983b6b5be2792114f6a39ddfeb4c2d25986f7c28446f0e53d1213bb6",
+    "thesis_assets/holdout/sec331_poisson_prior.tex": "bd8fe6d8874f32fe250b0a1b7eb1cdba963cee39a95ca014e85515e7b384dd2d",
+    "thesis_assets/holdout/sec331_holdout_seeds.tex": "50c2921f746d92b16a5d5fae990608d778340021011ac5af4b18e445a4107f0e",
+    "thesis_assets/holdout/sec331_rarefaction_grid.tex": "1264ba6a992f4b6790a2d05ceb3fe19d11ba59d2ef33fbdbe19884059f3faaa7",
+    "thesis_assets/holdout/sec331_temperature.tex": "a5c8bbfd6339d8743387076a6b60eaccbce8b0f5189390f4658339304a4045c4",
+    "thesis_assets/holdout/sec331_poisson_posterior.tex": "85b15eb1482ed087c0d7d3c12a4b3cfc1f7789bd78eac18dfe3e36539a59d557",
+    "thesis_assets/holdout/sec331_batch.tex": "32f2e41ea6350ef0b0237fb04335421ae4ae4b469bc6bf9bf3947a4ae40ab9a4",
+    "thesis_assets/holdout/sec331_covariance_grid.tex": "778031c2f1e64fac78acfb6c39d99f37b9dae4efe2f5b564f6b384db9bda49a0",
+    "thesis_assets/holdout/sec331_phenotype.tex": "bfe2f49fda6550b313052d231cde87c5d6b418aa345d162f6aa486601cc735e5"
+  },
+  "final_table_sha256": {
+    "thesis_assets/sec331_appendix_extra.tex": "68925990efac97ec85484d2f15d8a7fba8a97c986f083b60e9300534afa0cc62",
+    "thesis_assets/table_3_1.tex": "fe701b2147ef6867d460c92fe3ac10dfebbee0ab2b3aa84205131c6f9fc65f26",
+    "thesis_assets/new_directcomp.tex": "14c4cd51cbdd53add4951180ff38454d968b11237179e4124da629410d5fff25",
+    "thesis_assets/sec331_conditioner_grid.tex": "2ad1a7542b2f6258e7f2dfd0fb8f56b975176b274383e0d1ff0bbefa9166eb84",
+    "thesis_assets/sec331_rootdepth_grid.tex": "76d5996d4108d67b878d573c8cbfe8e52777da87d38a9c7e0f9615a615ecd913",
+    "thesis_assets/sec331_conditioner_selected_cov.tex": "69e68f6979fab513bf9d4186552834a6dc4a6a14af01709e8afa93e41d00e1f6",
+    "thesis_assets/sec331_h2_supplement.tex": "9a579ccab41ce9cf9ed03140d01a026be39601a0a11b74c7582321065f8ae8b2",
+    "thesis_assets/new_depth.tex": "e49adc5f7b4c76fce67f4b524268effba77540f1e58977f2289be51db48e6b91",
+    "thesis_assets/sec331_loss_status.tex": "fe683e336dbc6ba6cee718fbb60dd1a7cc96480ccf3a00713e33d09a893ef4f8",
+    "thesis_assets/sec331_covariance_grid_cov.tex": "6ebbd50767584e463edd9a8c5e62363f4e44aba4ecd2e7a295560b45b741de8b",
+    "thesis_assets/sec331_conditioner_selected.tex": "3c811a949bca8d40437cd9a5eb96e69b52c5da645ae07690643808e8771be7d8",
+    "thesis_assets/sec331_likelihood_tables_partial.tex": "f89e944140dfa47da5b892cdf325d700cef11f325252c5b27597c66b5d4db6a6",
+    "thesis_assets/sec331_rootcount_selected.tex": "cd2b144174467138ef64296c02a3eb8ebce8d764b813287552c5d3cf24931ad5",
+    "thesis_assets/new_hmc_unconditional.tex": "3f05a0e78f536117f42cb0f35c28804efb9cccc13c242c01a301c29a0d6bfae8",
+    "thesis_assets/new_uncond.tex": "8a25707fc887d839c1f8bdc1506de6b0e2a5e5eb4a9ee23e3899bcd2091f0ebe",
+    "thesis_assets/sec331_hetero_status.tex": "7fcc81dd45a5440c1235adeb564d35c93bb16f7a788b3325a79a5971338d751a",
+    "thesis_assets/sec331_likelihood_mmd.tex": "6dd991546c7d2872cd3c10065ecf635cfbfd8f7f843624600d11843a537f88a2",
+    "thesis_assets/sec331_temperature_grid_cov.tex": "a58627d0a2425eeb266d66482018deac7ad39523353a80ee6fa9282797bfd945",
+    "thesis_assets/sec331_batch_retained.tex": "736ea2620c00cf1a321cf20ecf7771b6853224c6b9f15c6fd6f44e4be1dfae7d",
+    "thesis_assets/sec331_followup_bc.tex": "511c2d55674353276684637423fd5f1d884757d321241294a99f9a1cc48e9991",
+    "thesis_assets/sec331_prior_status.tex": "64a38a11cdc23a2666327dff27df429b6055ebd0b47d6fbb8549760927da073b",
+    "thesis_assets/sec331_amort_status_cov.tex": "a92999fedd19a2a5d156b944da79861c1a9b5318800d262de7dc32e1b232cc02",
+    "thesis_assets/sec331_hetero_status_cov.tex": "a96469e5ed26cd09be3b82f4c7bc2858f2fd2c5e62e9ed441ebcb3867d1a8814",
+    "thesis_assets/sec331_amort_status.tex": "bbe04ee9735bc0e833747e314aae5e4ae3b71ea612792f79dc284f4a0905accd",
+    "thesis_assets/new_threshold.tex": "b9de0d54a5ae270b3340178f2b6d2ad16acbbec3f1425daf17f9589dce2b1010",
+    "thesis_assets/sec331_likelihood.tex": "f0f2eb1d329d684010895fc6322a5f8b09b5cbd534fb5e731b755dc421fe1db8",
+    "thesis_assets/new_threshold_nominal.tex": "e11c0e81c5bc5264e6148de3c6b9c489a7b3990c322807c465d8fd83ffc1226f",
+    "thesis_assets/new_healthy_unconditional.tex": "937e889f60fbaf8d3b9c30e3b98ec9f2df6fbb57b38f8222bd1b033c10f7e858",
+    "thesis_assets/sec331_temperature_grid.tex": "aa50e4f14ade4a3f437c0220d7d77fc691d522744cd4922144af660489178600",
+    "thesis_assets/appendix_dataset_comparison.tex": "b40ab109d42366e3fd79ba3ddd55478717cef6a4b992e4c959dd9d87002980c9",
+    "thesis_assets/sec331_rarefaction_grid_cov.tex": "fec84aa337c5de62c9ffccdbd29610cc0e714c0e425309e02f1076730fbe8b12",
+    "thesis_assets/appendix_cohorts.tex": "aa44efba1768acc050c0c9ea870a1bfff38c0f2b838f9996a15d8c364c3c3aa1",
+    "thesis_assets/sec331_poisson_prior.tex": "0806a93967e4cbf2bc82398e338ae31acf2cd6c6d338f57118220d64a4893a35",
+    "thesis_assets/new_ltn_matched_depth.tex": "839402b14099c26b957ffceaca1f1014456038a93e41644f84362a632cd97e58",
+    "thesis_assets/sec331_h2_extra.tex": "fce23d4d08da9872fb7aae6c489ac24a1bb3bc462f225da22ee28650a5432022",
+    "thesis_assets/new_root_probability.tex": "3b81a357229132c2dac7cd7841ce0b1604fda6260395f87f43e94999081d7bbf",
+    "thesis_assets/sec331_likelihood_cov.tex": "11ece2cbff1d3943351d5c6850b665109eeae0e5da2731c078b8cec03c82fdf0",
+    "thesis_assets/new_nodec.tex": "9b46abc197add6c97285af7380f25549f26891b5aff536d03e9747a9186f0bd7",
+    "thesis_assets/sec331_followup_cov.tex": "a773043825490ac24b1984b20798532b841b6ac227d5e75bc3be4be3ed7c36a9",
+    "thesis_assets/sec331_rarefaction_grid.tex": "a629075d0391ce771dcef618e2057cdbc98a30f324d4336e00b6d5cab1270a4d",
+    "thesis_assets/sec331_temperature.tex": "18bc1666d1e6c74985094f04973fd2ef9e54456938454a975813cba26c9c8fe8",
+    "thesis_assets/new_noz_mini.tex": "18cc744cb38cf105ac923fc541cf20b5d56fe41aca935beeab030c27367602ca",
+    "thesis_assets/sec331_temperature_cov.tex": "d5289634266ce1a81ac2e3eae51e784b6864e12329bb76236f01fb263dd8bd2a",
+    "thesis_assets/sec331_conditioner_grid_cov.tex": "1bcd2f9e39d12ab506c25ab09698e87797e03e818e116cf58b29d506b1baef9b",
+    "thesis_assets/sec331_rootcount_selected_cov.tex": "c2527502c85afbe8ca84439eb11b3eb9b4ea07ac42989c925295607fdc4d15d4",
+    "thesis_assets/new_deterministic_threshold.tex": "65856e298d4ae1802368d6cbde7c2febe3e5e016b56e259ebfe4dc42db4bc179",
+    "thesis_assets/new_randtree.tex": "b2743af1053eb1393f55cf023856fde260f37b48f53201bd5e88f87d4f89cb9a",
+    "thesis_assets/sec331_prior_status_cov.tex": "478ab1f03fb1183413b5ea9426f146e86e24bd9b5685bfc014aae470b85b2a64",
+    "thesis_assets/historical_insample_appendix.tex": "63589c4bdf1423b068bc2e6419f58d016beaf78f5beed731be46d1b91a1a5905",
+    "thesis_assets/new_output_noise.tex": "06cd3e5c6757af34c63cbb4fbfbc52e90e5590c427aff2f324e4ba7a1b5edb21",
+    "thesis_assets/sec331_poisson_posterior.tex": "7783659a01b60f3046a167b272d4f5d6ffd55549b3ab4e1707e5963ee9e8add3",
+    "thesis_assets/table_2_1.tex": "2eb96ab7bd77e7e3e302c8a0c5c9cea566b5343f0c3ccf693ac0366b5798ff3c",
+    "thesis_assets/sec331_batch.tex": "712b47e4ffa89da2ff2ff995c11f3067b0a4255ecc86eb69342c94dd7dc21cf4",
+    "thesis_assets/sec331_covariance_grid.tex": "31c462d6598bf21be153f50ae6b15701f6d004f10da2a5f12538da2015ef941c",
+    "thesis_assets/sec331_loss_status_cov.tex": "cd2152a183d214043de850063b4188a66fd870e16428f1ea93005fb4daeaccfa",
+    "thesis_assets/sec331_phenotype.tex": "f8946e08c147f9ab012395668e185c5f4be93bc180921b5ded83954a173dcbe7",
+    "thesis_assets/holdout/sec331_conditioner_grid.tex": "ae3caad5a673656f3a49c4707b021b30c82c6eb8ba4750b41d61c6b904a4cfec",
+    "thesis_assets/holdout/sec331_rootdepth_grid.tex": "54b41fe67ce4e7dab9985645e7dc1d958bad503828a624fe94439bff3f888543",
+    "thesis_assets/holdout/sec331_loss_status.tex": "67607b587f3184f3f9b39da87a6c8e37e7ef3e4e4e5120b11629e826e8162282",
+    "thesis_assets/holdout/sec331_conditioner_selected.tex": "6fbc731a2f2ec98c04655a618deb5d7d7ac5f366b6ce9b85799c71aed0bac142",
+    "thesis_assets/holdout/sec331_rootcount_selected.tex": "f2f91e7cb43b0f6ec8a070bf7cde17d37a2e887085688103cf00d439343e8120",
+    "thesis_assets/holdout/sec331_hetero_status.tex": "3a81fb29ae92ff037edc7b411ae273bdc810b0807dd0026d47129f57a9981185",
+    "thesis_assets/holdout/sec331_batch_retained.tex": "947db9ea62300bd2ca70afdd81d293003835cdaa806cd7f95b6f1d2991d5ab96",
+    "thesis_assets/holdout/sec331_prior_status.tex": "3351040a8e250b52b8e4365f4b25b4677cf1755209f81b47d6dd0858f4c1a8fb",
+    "thesis_assets/holdout/sec331_amort_status.tex": "8ff82afc5661a79c96a3514ee93981300990801897f5d927ddc7afd5644b12d9",
+    "thesis_assets/holdout/sec331_likelihood.tex": "0d769eb1d715cd713966076ee858d642fcfecb8f656eae3f2ee7542a234e413d",
+    "thesis_assets/holdout/sec331_temperature_grid.tex": "0e842889c32a4008520b39d91d982a7bff2af95a845e1c39c2cc0ed5fc9443a2",
+    "thesis_assets/holdout/sec331_poisson_prior.tex": "c82208be87a2d4b4e9dca1731dc2699fe3253290cf163e25106faee8e4258676",
+    "thesis_assets/holdout/sec331_holdout_seeds.tex": "8764b6737661d5f64b50a296eafef20f7d25448e0024b742f3076e3af622463b",
+    "thesis_assets/holdout/sec331_rarefaction_grid.tex": "48c070f35fbfc0f7eb1283bbeb08257084023611f87942f52c40bcf01aa2c78b",
+    "thesis_assets/holdout/sec331_temperature.tex": "b80aa4917b6b5d57e3e778782505e3f99d34f3e635e187934015b802c4d0c3f7",
+    "thesis_assets/holdout/sec331_poisson_posterior.tex": "211564c7d7444c1c3a356b6bb838896ebf32f2dee11083d14324e3f87f0d726c",
+    "thesis_assets/holdout/sec331_batch.tex": "28ced906612bf8fb86c823fdacf6c8bc9fe8bc50cb335577ac408fa8a2960912",
+    "thesis_assets/holdout/sec331_covariance_grid.tex": "cedbbd3ca49eb729154889612f25070dec96e18410f0139977b010f9c3de178d",
+    "thesis_assets/holdout/sec331_phenotype.tex": "f7717d5b94cee0a8d4ac90b64a1ef35e8dcc1a39c6f84f38eb778c96d1615df5"
+  },
+  "captions": "minimal",
+  "hmc_results": "dashes until author authorizes publication",
+  "main_added_prose": false,
+  "author_main_prose_preserved": true,
+  "appendix_sections": [
+    {
+      "title": "Cohort summaries",
+      "inputs": [
+        "thesis_assets/appendix_dataset_comparison.tex",
+        "thesis_assets/appendix_cohorts.tex"
+      ]
+    },
+    {
+      "title": "Decoder comparison and seed variability",
+      "inputs": [
+        "\\resultsdir/sec331_likelihood.tex",
+        "\\resultsdir/sec331_holdout_seeds.tex"
+      ]
+    },
+    {
+      "title": "Batch-residual parameterizations",
+      "inputs": [
+        "\\resultsdir/sec331_conditioner_selected.tex",
+        "\\resultsdir/sec331_conditioner_grid.tex"
+      ]
+    },
+    {
+      "title": "Covariance matrices",
+      "inputs": [
+        "\\resultsdir/sec331_covariance_grid.tex",
+        "\\resultsdir/sec331_hetero_status.tex"
+      ]
+    },
+    {
+      "title": "Root-count policies and probability cutoffs",
+      "inputs": [
+        "\\resultsdir/sec331_rootcount_selected.tex",
+        "\\resultsdir/sec331_rootdepth_grid.tex",
+        "\\resultsdir/sec331_poisson_prior.tex",
+        "\\resultsdir/sec331_poisson_posterior.tex",
+        "thesis_assets/new_depth.tex",
+        "thesis_assets/new_ltn_matched_depth.tex",
+        "thesis_assets/new_threshold.tex",
+        "thesis_assets/new_root_probability.tex",
+        "\\resultsdir/sec331_rarefaction_grid.tex",
+        "thesis_assets/nominal_threshold_results.tex",
+        "thesis_assets/new_threshold_nominal.tex"
+      ]
+    },
+    {
+      "title": "Tail temperature",
+      "inputs": [
+        "\\resultsdir/sec331_temperature.tex",
+        "\\resultsdir/sec331_temperature_grid.tex"
+      ]
+    },
+    {
+      "title": "Loss functions",
+      "inputs": [
+        "\\resultsdir/sec331_loss_status.tex"
+      ]
+    },
+    {
+      "title": "Latent priors",
+      "inputs": [
+        "\\resultsdir/sec331_prior_status.tex"
+      ]
+    },
+    {
+      "title": "Stochastic study effects",
+      "inputs": [
+        "\\resultsdir/sec331_amort_status.tex"
+      ]
+    },
+    {
+      "title": "Unconditional generation",
+      "inputs": [
+        "thesis_assets/new_uncond.tex",
+        "thesis_assets/new_healthy_unconditional.tex",
+        "thesis_assets/new_hmc_unconditional.tex"
+      ]
+    },
+    {
+      "title": "Neural decoder controls",
+      "inputs": [
+        "thesis_assets/new_nodec.tex"
+      ]
+    },
+    {
+      "title": "Output residuals and direct compositions",
+      "inputs": [
+        "thesis_assets/new_output_noise.tex",
+        "thesis_assets/new_directcomp.tex",
+        "thesis_assets/new_deterministic_threshold.tex"
+      ]
+    },
+    {
+      "title": "Tree-label randomization",
+      "inputs": [
+        "thesis_assets/new_randtree.tex"
+      ]
+    },
+    {
+      "title": "No-study-map covariance pilot",
+      "inputs": [
+        "thesis_assets/new_noz_mini.tex"
+      ]
+    },
+    {
+      "title": "Study and phenotype prediction",
+      "inputs": [
+        "\\resultsdir/sec331_batch.tex",
+        "\\resultsdir/sec331_batch_retained.tex",
+        "\\resultsdir/sec331_phenotype.tex"
+      ]
+    }
+  ],
+  "main_added_figures": [
+    "decoder_pairs",
+    "healthy_unconditional",
+    "no_neural_decoder"
+  ]
+}

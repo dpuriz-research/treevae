@@ -1,0 +1,12 @@
+{
+  "schedule": "100->10",
+  "hold_epochs": 300,
+  "epochs_per_decade": 100,
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "pending_fits": [],
+  "scored_records": 228
+}

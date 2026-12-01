@@ -1,0 +1,105 @@
+% Proposed main-deck insert for presentation.tex, immediately before its appendix.
+% These are experiment plans, not results. Do not present an AUROC or taxon
+% association until the DSI jobs have finished and their outputs are checked.
+
+\begin{frame}{Biological validation: can disease signal cross studies?}
+\small
+\begin{itemize}\itemsep5pt
+  \item In \code{disease\_nonnewborn}, analyze \textbf{CRC vs. healthy} and
+        \textbf{IBD vs. healthy} separately. Cases carry the target token but
+        no other IBD/CRC/T2D token; controls are exactly healthy. Keep one
+        sample per donor.
+  \item Hold out an entire study for the disease classifier. A held-out study
+        needs cases \emph{and} healthy controls for its own AUROC.
+\end{itemize}
+\vspace{3pt}
+\begin{center}
+\begin{tabular}{lccc}
+\toprule
+Target & $\geq 20$ per class & $\geq 10$ per class & Role \\
+\midrule
+CRC & 8 studies & 9 studies & primary \\
+IBD & 2 studies & 3 studies & exploratory \\
+\bottomrule
+\end{tabular}
+\end{center}
+\source{Eligibility audit of the 10,060-sample, 45-study disease cohort; score the thesis-matched DTM+mhattn checkpoint at fixed $N=100{,}000$ on DSI.}
+\result{The CRC comparison has enough mixed studies for a useful study-level transfer test; IBD is smaller.}
+\end{frame}
+
+\begin{frame}{Experiment 1: leave-one-study-out disease prediction}
+\small
+For disease $d$, held-out study $b$, and representation
+$v\in\{\operatorname{CLR}(x),\hat u,\hat z\}$, fit an $L^2$-regularized logistic
+regression on the other eligible studies:
+\[
+\hat f_{d,-b}^{(v)}
+=\arg\min_f\sum_{n\in\mathcal I_d:\,s_n\ne b}
+  \ell\!\left(f(v_n),y_n^{(d)}\right),\qquad
+\operatorname{AUROC}_{d,b}^{(v)}
+=\operatorname{AUROC}\!\left(\hat f_{d,-b}^{(v)}(v_n),y_n^{(d)}:s_n=b\right).
+\]
+\begin{itemize}\itemsep4pt
+  \item Use the same fixed $L^2$ penalty for all three features. Fit feature
+        scaling on training studies only; never use held-out disease labels
+        for any preprocessing or choice of model.
+  \item Plot held-out AUROC for each study, then the equal-study mean and paired
+        differences $\mathrm{AUROC}_{u}-\mathrm{AUROC}_{\mathrm{raw}}$ and
+        $\mathrm{AUROC}_{u}-\mathrm{AUROC}_{z}$. Repeat with labels shuffled
+        within training studies as a negative control.
+\end{itemize}
+\source{Precedent: Austin et al., Nature Microbiology (2025), doi:10.1038/s41564-025-01954-4.}
+\result{This tests transfer of disease information in frozen representations, not unseen-study VAE training.}
+\end{frame}
+
+\begin{frame}{Experiment 2: literature-anchored taxon directions}
+\small
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+Disease & Prespecified species & Published case direction \\
+\midrule
+IBD & \emph{F. prausnitzii}, \emph{Roseburia intestinalis} & lower \\
+IBD & \emph{E. coli} & higher \\
+CRC & \emph{F. nucleatum}, \emph{P. micra}, \emph{P. stomatis} & higher \\
+\bottomrule
+\end{tabular}
+\end{center}
+\vspace{-4pt}
+\[
+\Delta_{b,g}^{(v)}=
+\overline{[\operatorname{CLR}(p^{(v)})]_g}_{\mathrm{case},b}
+-\overline{[\operatorname{CLR}(p^{(v)})]_g}_{\mathrm{healthy},b},
+\quad v\in\{\mathrm{raw},\mathrm{decode}(u)\}.
+\]
+\begin{itemize}\itemsep4pt
+  \item Intersect this fixed list with the checkpoint's actual species features;
+        report absent taxa as unavailable, never as failed associations.
+  \item Within each mixed study, estimate case--healthy \emph{log-ratio}
+        differences on raw compositions and on decoder means at $z=u$ (zero
+        study residual). Compare published direction and study-to-study sign
+        consistency; repeat over posterior draws.
+  \item The cited studies may overlap the cMD cohorts, so agreement is
+        \emph{literature concordance}, not an independent replication.
+\end{itemize}
+\source{IBD: Ning et al., Nature Communications (2023), doi:10.1038/s41467-023-42788-0. CRC: Yu et al., Gut (2017), doi:10.1136/gutjnl-2015-309800.}
+\end{frame}
+
+\begin{frame}{Reading the biological validation together}
+\small
+\begin{itemize}\itemsep7pt
+  \item \textbf{Predictive transfer:} compare raw composition, $u$, and $z$
+        on the same held-out studies and report every study's case/control count.
+  \item \textbf{Biological concordance:} ask whether literature-selected
+        species keep their expected within-study case--healthy direction after
+        decoding at $z=u$ for every sample.
+  \item \textbf{Coverage limit:} the current 15\% prevalence filter may remove
+        most CRC marker species. If so, a separately labeled lower-prevalence
+        model is needed to test them; do not score missing markers.
+  \item \textbf{Interpretation limit:} the VAE was fit on unlabeled samples from
+        all studies and its encoder uses study identity. These tests address
+        biological information in a transductive representation, not causal
+        microbiome mechanisms or VAE transfer to a never-seen study.
+\end{itemize}
+\result{Claims will follow the disease-level AUROCs, marker coverage, and within-study effect directions actually observed on DSI.}
+\end{frame}

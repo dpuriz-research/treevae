@@ -1,0 +1,38 @@
+% Generated in the original cohort-column / stacked-metric table style.
+{\tiny
+\setlength{\tabcolsep}{1.4pt}
+\renewcommand{\arraystretch}{1.08}
+\begin{longtable}{@{}ll  >{\columncolor{hmctint}}c@{}}
+\caption[HMC unconditional comparison.]{HMC unconditional comparison. BC; richness MSE (taxa$^2$); richness RMSE (taxa); covariance $F$; CLR-MMD$^2$. Prior / posterior; five seeds; ---: pending.}\label{tab:new-hmc-unconditional}\\
+\toprule
+Decoder & Generator/prior & HMC \\
+ &  & \multicolumn{1}{>{\columncolor{hmctint}}c}{\tiny HMC --- 16S, genus} \\
+\midrule
+\endfirsthead
+\multicolumn{3}{c}{\tablename\ \thetable\ continued} \\
+\toprule
+Decoder & Generator/prior & HMC \\
+ &  & \multicolumn{1}{>{\columncolor{hmctint}}c}{\tiny HMC --- 16S, genus} \\
+\midrule
+\endhead
+\midrule \multicolumn{3}{r}{\footnotesize continued} \\
+\endfoot
+\bottomrule
+\endlastfoot
+\shortstack[l]{DM\vphantom{0/}\\\vphantom{0/}\\\vphantom{0/}\\\vphantom{0/}\\\vphantom{0/}} & \shortstack[l]{Neural; standard prior\vphantom{0/}\\\vphantom{0/}\\\vphantom{0/}\\\vphantom{0/}\\\vphantom{0/}} & \shortstack{0.2021 / 0.4383\\424.4 / \best{34.7}\\20.60 / \best{5.89}\\0.0323 / 0.0172\\0.1490 / 0.0131} \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+\shortstack[l]{DTM\vphantom{0/}\\\vphantom{0/}\\\vphantom{0/}\\\vphantom{0/}\\\vphantom{0/}} & \shortstack[l]{Neural; standard prior\vphantom{0/}\\\vphantom{0/}\\\vphantom{0/}\\\vphantom{0/}\\\vphantom{0/}} & \shortstack{\best{0.2002} / 0.4647\\\best{416.0} / 44.8\\\best{20.39} / 6.70\\0.0331 / 0.0175\\\best{0.1481} / 0.0121} \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+\shortstack[l]{LN\vphantom{0/}\\\vphantom{0/}\\\vphantom{0/}\\\vphantom{0/}\\\vphantom{0/}} & \shortstack[l]{Neural; standard prior\vphantom{0/}\\\vphantom{0/}\\\vphantom{0/}\\\vphantom{0/}\\\vphantom{0/}} & \shortstack{0.2746 / 0.0412\\914.6 / 170.8\\30.24 / 13.07\\\best{0.0312} / 0.0025\\0.1803 / \best{-0.0116}} \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+\shortstack[l]{LTN\vphantom{0/}\\\vphantom{0/}\\\vphantom{0/}\\\vphantom{0/}\\\vphantom{0/}} & \shortstack[l]{Neural; standard prior\vphantom{0/}\\\vphantom{0/}\\\vphantom{0/}\\\vphantom{0/}\\\vphantom{0/}} & \shortstack{0.2403 / 0.0336\\845.5 / 459.3\\29.08 / 21.43\\0.0341 / 0.0018\\0.1845 / -0.0068} \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+\shortstack[l]{PLN\vphantom{0/}\\\vphantom{0/}\\\vphantom{0/}\\\vphantom{0/}\\\vphantom{0/}} & \shortstack[l]{Neural; standard prior\vphantom{0/}\\\vphantom{0/}\\\vphantom{0/}\\\vphantom{0/}\\\vphantom{0/}} & \shortstack{0.2956 / 0.0606\\4459.9 / 1878.5\\66.77 / 43.34\\0.0312 / 0.0036\\0.2261 / 0.0130} \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+\shortstack[l]{PLN--Tree\vphantom{0/}\\\vphantom{0/}\\\vphantom{0/}\\\vphantom{0/}\\\vphantom{0/}} & \shortstack[l]{Neural; standard prior\vphantom{0/}\\\vphantom{0/}\\\vphantom{0/}\\\vphantom{0/}\\\vphantom{0/}} & \shortstack{0.2093 / \best{0.0172}\\1002.8 / 376.6\\31.67 / 19.41\\0.0326 / \best{0.0009}\\0.1611 / -0.0041} \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+\shortstack[l]{LTN\vphantom{0/}\\\vphantom{0/}\\\vphantom{0/}\\\vphantom{0/}\\\vphantom{0/}} & \shortstack[l]{Neural; learned prior\vphantom{0/}\\\vphantom{0/}\\\vphantom{0/}\\\vphantom{0/}\\\vphantom{0/}} & \shortstack{0.2352 / 0.0336\\1097.7 / 469.1\\33.13 / 21.66\\0.0334 / 0.0018\\0.1705 / -0.0067} \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+\shortstack[l]{LTN\vphantom{0/}\\\vphantom{0/}\\\vphantom{0/}\\\vphantom{0/}\\\vphantom{0/}} & \shortstack[l]{Nonneural; learned prior\vphantom{0/}\\\vphantom{0/}\\\vphantom{0/}\\\vphantom{0/}\\\vphantom{0/}} & \shortstack{0.2272 / 0.0333\\1775.0 / 459.1\\42.13 / 21.43\\0.0319 / 0.0018\\0.1655 / -0.0068} \\
+\end{longtable}
+}

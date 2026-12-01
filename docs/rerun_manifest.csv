@@ -1,0 +1,217 @@
+run,cohort,row,likelihood,gate,verdict,reason
+combined4_zoo_gibbs_dm_batchwide,combined4,gibbs,dm,batchwide,redundant,batch_wide table saturates; identical to nogate
+combined4_zoo_gibbs_dm_nogate,combined4,gibbs,dm,nogate,score,
+combined4_zoo_gibbs_dtm_batchwide,combined4,gibbs,dtm,batchwide,redundant,batch_wide table saturates; identical to nogate
+combined4_zoo_gibbs_dtm_nogate,combined4,gibbs,dtm,nogate,score,
+combined4_zoo_gibbs_ln_batchwide,combined4,gibbs,ln,batchwide,redundant,batch_wide table saturates; identical to nogate
+combined4_zoo_gibbs_ln_nogate,combined4,gibbs,ln,nogate,score,
+combined4_zoo_gibbs_ltn_batchwide,combined4,gibbs,ltn,batchwide,redundant,batch_wide table saturates; identical to nogate
+combined4_zoo_gibbs_ltn_nogate,combined4,gibbs,ltn,nogate,score,
+combined4_zoo_paper_dm_batchwide,combined4,paper,dm,batchwide,redundant,batch_wide table saturates; identical to nogate
+combined4_zoo_paper_dm_nogate,combined4,paper,dm,nogate,score,
+combined4_zoo_paper_dtm_batchwide,combined4,paper,dtm,batchwide,redundant,batch_wide table saturates; identical to nogate
+combined4_zoo_paper_dtm_nogate,combined4,paper,dtm,nogate,score,
+combined4_zoo_paper_ln_batchwide,combined4,paper,ln,batchwide,redundant,batch_wide table saturates; identical to nogate
+combined4_zoo_paper_ln_nogate,combined4,paper,ln,nogate,score,
+combined4_zoo_paper_ltn_batchwide,combined4,paper,ltn,batchwide,redundant,batch_wide table saturates; identical to nogate
+combined4_zoo_paper_ltn_nogate,combined4,paper,ltn,nogate,score,
+combined4_zoo_vae_dm_batchwide,combined4,vae,dm,batchwide,redundant,batch_wide table saturates; identical to nogate
+combined4_zoo_vae_dm_nogate,combined4,vae,dm,nogate,retrain,trained at free_bits=0
+combined4_zoo_vae_dtm_batchwide,combined4,vae,dtm,batchwide,redundant,batch_wide table saturates; identical to nogate
+combined4_zoo_vae_dtm_nogate,combined4,vae,dtm,nogate,retrain,trained at free_bits=0
+combined4_zoo_vae_ln_batchwide,combined4,vae,ln,batchwide,redundant,batch_wide table saturates; identical to nogate
+combined4_zoo_vae_ln_nogate,combined4,vae,ln,nogate,score,
+combined4_zoo_vae_ltn_batchwide,combined4,vae,ltn,batchwide,redundant,batch_wide table saturates; identical to nogate
+combined4_zoo_vae_ltn_nogate,combined4,vae,ltn,nogate,score,
+disease_nonnewborn_zoo_gibbs_dm_batchwide,disease_nonnewborn,gibbs,dm,batchwide,score,
+disease_nonnewborn_zoo_gibbs_dm_nogate,disease_nonnewborn,gibbs,dm,nogate,score,
+disease_nonnewborn_zoo_gibbs_dtm_batchwide,disease_nonnewborn,gibbs,dtm,batchwide,score,
+disease_nonnewborn_zoo_gibbs_dtm_nogate,disease_nonnewborn,gibbs,dtm,nogate,score,
+disease_nonnewborn_zoo_gibbs_ln_batchwide,disease_nonnewborn,gibbs,ln,batchwide,score,
+disease_nonnewborn_zoo_gibbs_ln_nogate,disease_nonnewborn,gibbs,ln,nogate,score,
+disease_nonnewborn_zoo_gibbs_ltn_batchwide,disease_nonnewborn,gibbs,ltn,batchwide,retrain,matched-N cap ignored at training
+disease_nonnewborn_zoo_gibbs_ltn_nogate,disease_nonnewborn,gibbs,ltn,nogate,retrain,matched-N cap ignored at training
+disease_nonnewborn_zoo_paper_dm_batchwide,disease_nonnewborn,paper,dm,batchwide,score,
+disease_nonnewborn_zoo_paper_dm_nogate,disease_nonnewborn,paper,dm,nogate,score,
+disease_nonnewborn_zoo_paper_dtm_batchwide,disease_nonnewborn,paper,dtm,batchwide,score,
+disease_nonnewborn_zoo_paper_dtm_nogate,disease_nonnewborn,paper,dtm,nogate,score,
+disease_nonnewborn_zoo_paper_ln_batchwide,disease_nonnewborn,paper,ln,batchwide,score,
+disease_nonnewborn_zoo_paper_ln_nogate,disease_nonnewborn,paper,ln,nogate,score,
+disease_nonnewborn_zoo_paper_ltn_batchwide,disease_nonnewborn,paper,ltn,batchwide,score,
+disease_nonnewborn_zoo_paper_ltn_nogate,disease_nonnewborn,paper,ltn,nogate,score,
+disease_nonnewborn_zoo_vae_dm_batchwide,disease_nonnewborn,vae,dm,batchwide,retrain,trained at free_bits=0
+disease_nonnewborn_zoo_vae_dm_nogate,disease_nonnewborn,vae,dm,nogate,retrain,trained at free_bits=0
+disease_nonnewborn_zoo_vae_dtm_batchwide,disease_nonnewborn,vae,dtm,batchwide,retrain,trained at free_bits=0
+disease_nonnewborn_zoo_vae_dtm_nogate,disease_nonnewborn,vae,dtm,nogate,retrain,trained at free_bits=0
+disease_nonnewborn_zoo_vae_ln_batchwide,disease_nonnewborn,vae,ln,batchwide,score,
+disease_nonnewborn_zoo_vae_ln_nogate,disease_nonnewborn,vae,ln,nogate,score,
+disease_nonnewborn_zoo_vae_ltn_batchwide,disease_nonnewborn,vae,ltn,batchwide,score,
+disease_nonnewborn_zoo_vae_ltn_nogate,disease_nonnewborn,vae,ltn,nogate,score,
+healthy_nonnewborn_zoo_gibbs_dm_batchwide,healthy_nonnewborn,gibbs,dm,batchwide,score,
+healthy_nonnewborn_zoo_gibbs_dm_nogate,healthy_nonnewborn,gibbs,dm,nogate,score,
+healthy_nonnewborn_zoo_gibbs_dtm_batchwide,healthy_nonnewborn,gibbs,dtm,batchwide,score,
+healthy_nonnewborn_zoo_gibbs_dtm_nogate,healthy_nonnewborn,gibbs,dtm,nogate,score,
+healthy_nonnewborn_zoo_gibbs_ln_batchwide,healthy_nonnewborn,gibbs,ln,batchwide,score,
+healthy_nonnewborn_zoo_gibbs_ln_nogate,healthy_nonnewborn,gibbs,ln,nogate,score,
+healthy_nonnewborn_zoo_gibbs_ltn_batchwide,healthy_nonnewborn,gibbs,ltn,batchwide,retrain,matched-N cap ignored at training
+healthy_nonnewborn_zoo_gibbs_ltn_nogate,healthy_nonnewborn,gibbs,ltn,nogate,retrain,matched-N cap ignored at training
+healthy_nonnewborn_zoo_paper_dm_batchwide,healthy_nonnewborn,paper,dm,batchwide,score,
+healthy_nonnewborn_zoo_paper_dm_nogate,healthy_nonnewborn,paper,dm,nogate,score,
+healthy_nonnewborn_zoo_paper_dtm_batchwide,healthy_nonnewborn,paper,dtm,batchwide,score,
+healthy_nonnewborn_zoo_paper_dtm_nogate,healthy_nonnewborn,paper,dtm,nogate,score,
+healthy_nonnewborn_zoo_paper_ln_batchwide,healthy_nonnewborn,paper,ln,batchwide,score,
+healthy_nonnewborn_zoo_paper_ln_nogate,healthy_nonnewborn,paper,ln,nogate,score,
+healthy_nonnewborn_zoo_paper_ltn_batchwide,healthy_nonnewborn,paper,ltn,batchwide,score,
+healthy_nonnewborn_zoo_paper_ltn_nogate,healthy_nonnewborn,paper,ltn,nogate,score,
+healthy_nonnewborn_zoo_vae_dm_batchwide,healthy_nonnewborn,vae,dm,batchwide,retrain,trained at free_bits=0
+healthy_nonnewborn_zoo_vae_dm_nogate,healthy_nonnewborn,vae,dm,nogate,retrain,trained at free_bits=0
+healthy_nonnewborn_zoo_vae_dtm_batchwide,healthy_nonnewborn,vae,dtm,batchwide,retrain,trained at free_bits=0
+healthy_nonnewborn_zoo_vae_dtm_nogate,healthy_nonnewborn,vae,dtm,nogate,retrain,trained at free_bits=0
+healthy_nonnewborn_zoo_vae_ln_batchwide,healthy_nonnewborn,vae,ln,batchwide,score,
+healthy_nonnewborn_zoo_vae_ln_nogate,healthy_nonnewborn,vae,ln,nogate,score,
+healthy_nonnewborn_zoo_vae_ltn_batchwide,healthy_nonnewborn,vae,ltn,batchwide,score,
+healthy_nonnewborn_zoo_vae_ltn_nogate,healthy_nonnewborn,vae,ltn,nogate,score,
+hmc_denovo_zoo_gibbs_dm_batchwide,hmc_denovo,gibbs,dm,batchwide,score,
+hmc_denovo_zoo_gibbs_dm_nogate,hmc_denovo,gibbs,dm,nogate,score,
+hmc_denovo_zoo_gibbs_dtm_batchwide,hmc_denovo,gibbs,dtm,batchwide,score,
+hmc_denovo_zoo_gibbs_dtm_nogate,hmc_denovo,gibbs,dtm,nogate,score,
+hmc_denovo_zoo_gibbs_ln_batchwide,hmc_denovo,gibbs,ln,batchwide,score,
+hmc_denovo_zoo_gibbs_ln_nogate,hmc_denovo,gibbs,ln,nogate,score,
+hmc_denovo_zoo_gibbs_ltn_batchwide,hmc_denovo,gibbs,ltn,batchwide,retrain,matched-N cap ignored at training
+hmc_denovo_zoo_gibbs_ltn_nogate,hmc_denovo,gibbs,ltn,nogate,retrain,matched-N cap ignored at training
+hmc_denovo_zoo_paper_dm_batchwide,hmc_denovo,paper,dm,batchwide,score,
+hmc_denovo_zoo_paper_dm_nogate,hmc_denovo,paper,dm,nogate,score,
+hmc_denovo_zoo_paper_dtm_batchwide,hmc_denovo,paper,dtm,batchwide,score,
+hmc_denovo_zoo_paper_dtm_nogate,hmc_denovo,paper,dtm,nogate,score,
+hmc_denovo_zoo_paper_ln_batchwide,hmc_denovo,paper,ln,batchwide,score,
+hmc_denovo_zoo_paper_ln_nogate,hmc_denovo,paper,ln,nogate,score,
+hmc_denovo_zoo_paper_ltn_batchwide,hmc_denovo,paper,ltn,batchwide,score,
+hmc_denovo_zoo_paper_ltn_nogate,hmc_denovo,paper,ltn,nogate,score,
+hmc_denovo_zoo_vae_dm_batchwide,hmc_denovo,vae,dm,batchwide,retrain,trained at free_bits=0
+hmc_denovo_zoo_vae_dm_nogate,hmc_denovo,vae,dm,nogate,retrain,trained at free_bits=0
+hmc_denovo_zoo_vae_dtm_batchwide,hmc_denovo,vae,dtm,batchwide,retrain,trained at free_bits=0
+hmc_denovo_zoo_vae_dtm_nogate,hmc_denovo,vae,dtm,nogate,retrain,trained at free_bits=0
+hmc_denovo_zoo_vae_ln_batchwide,hmc_denovo,vae,ln,batchwide,score,
+hmc_denovo_zoo_vae_ln_nogate,hmc_denovo,vae,ln,nogate,score,
+hmc_denovo_zoo_vae_ltn_batchwide,hmc_denovo,vae,ltn,batchwide,score,
+hmc_denovo_zoo_vae_ltn_nogate,hmc_denovo,vae,ltn,nogate,score,
+hmc_qc_zoo_gibbs_dm_batchwide,hmc_qc,gibbs,dm,batchwide,score,
+hmc_qc_zoo_gibbs_dm_nogate,hmc_qc,gibbs,dm,nogate,score,
+hmc_qc_zoo_gibbs_dtm_batchwide,hmc_qc,gibbs,dtm,batchwide,score,
+hmc_qc_zoo_gibbs_dtm_nogate,hmc_qc,gibbs,dtm,nogate,score,
+hmc_qc_zoo_gibbs_ln_batchwide,hmc_qc,gibbs,ln,batchwide,score,
+hmc_qc_zoo_gibbs_ln_nogate,hmc_qc,gibbs,ln,nogate,score,
+hmc_qc_zoo_gibbs_ltn_batchwide,hmc_qc,gibbs,ltn,batchwide,retrain,matched-N cap ignored at training
+hmc_qc_zoo_gibbs_ltn_nogate,hmc_qc,gibbs,ltn,nogate,retrain,matched-N cap ignored at training
+hmc_qc_zoo_paper_dm_batchwide,hmc_qc,paper,dm,batchwide,score,
+hmc_qc_zoo_paper_dm_nogate,hmc_qc,paper,dm,nogate,score,
+hmc_qc_zoo_paper_dtm_batchwide,hmc_qc,paper,dtm,batchwide,score,
+hmc_qc_zoo_paper_dtm_nogate,hmc_qc,paper,dtm,nogate,score,
+hmc_qc_zoo_paper_ln_batchwide,hmc_qc,paper,ln,batchwide,score,
+hmc_qc_zoo_paper_ln_nogate,hmc_qc,paper,ln,nogate,score,
+hmc_qc_zoo_paper_ltn_batchwide,hmc_qc,paper,ltn,batchwide,score,
+hmc_qc_zoo_paper_ltn_nogate,hmc_qc,paper,ltn,nogate,score,
+hmc_qc_zoo_vae_dm_batchwide,hmc_qc,vae,dm,batchwide,retrain,trained at free_bits=0
+hmc_qc_zoo_vae_dm_nogate,hmc_qc,vae,dm,nogate,retrain,trained at free_bits=0
+hmc_qc_zoo_vae_dtm_batchwide,hmc_qc,vae,dtm,batchwide,retrain,trained at free_bits=0
+hmc_qc_zoo_vae_dtm_nogate,hmc_qc,vae,dtm,nogate,retrain,trained at free_bits=0
+hmc_qc_zoo_vae_ln_batchwide,hmc_qc,vae,ln,batchwide,score,
+hmc_qc_zoo_vae_ln_nogate,hmc_qc,vae,ln,nogate,score,
+hmc_qc_zoo_vae_ltn_batchwide,hmc_qc,vae,ltn,batchwide,score,
+hmc_qc_zoo_vae_ltn_nogate,hmc_qc,vae,ltn,nogate,score,
+hmp_ibdmdb_zoo_gibbs_dm_batchwide,hmp_ibdmdb,gibbs,dm,batchwide,redundant,batch_wide table saturates; identical to nogate
+hmp_ibdmdb_zoo_gibbs_dm_nogate,hmp_ibdmdb,gibbs,dm,nogate,score,
+hmp_ibdmdb_zoo_gibbs_dtm_batchwide,hmp_ibdmdb,gibbs,dtm,batchwide,redundant,batch_wide table saturates; identical to nogate
+hmp_ibdmdb_zoo_gibbs_dtm_nogate,hmp_ibdmdb,gibbs,dtm,nogate,score,
+hmp_ibdmdb_zoo_gibbs_ln_batchwide,hmp_ibdmdb,gibbs,ln,batchwide,redundant,batch_wide table saturates; identical to nogate
+hmp_ibdmdb_zoo_gibbs_ln_nogate,hmp_ibdmdb,gibbs,ln,nogate,score,
+hmp_ibdmdb_zoo_gibbs_ltn_batchwide,hmp_ibdmdb,gibbs,ltn,batchwide,redundant,batch_wide table saturates; identical to nogate
+hmp_ibdmdb_zoo_gibbs_ltn_nogate,hmp_ibdmdb,gibbs,ltn,nogate,score,
+hmp_ibdmdb_zoo_paper_dm_batchwide,hmp_ibdmdb,paper,dm,batchwide,redundant,batch_wide table saturates; identical to nogate
+hmp_ibdmdb_zoo_paper_dm_nogate,hmp_ibdmdb,paper,dm,nogate,score,
+hmp_ibdmdb_zoo_paper_dtm_batchwide,hmp_ibdmdb,paper,dtm,batchwide,redundant,batch_wide table saturates; identical to nogate
+hmp_ibdmdb_zoo_paper_dtm_nogate,hmp_ibdmdb,paper,dtm,nogate,score,
+hmp_ibdmdb_zoo_paper_ln_batchwide,hmp_ibdmdb,paper,ln,batchwide,redundant,batch_wide table saturates; identical to nogate
+hmp_ibdmdb_zoo_paper_ln_nogate,hmp_ibdmdb,paper,ln,nogate,score,
+hmp_ibdmdb_zoo_paper_ltn_batchwide,hmp_ibdmdb,paper,ltn,batchwide,redundant,batch_wide table saturates; identical to nogate
+hmp_ibdmdb_zoo_paper_ltn_nogate,hmp_ibdmdb,paper,ltn,nogate,score,
+hmp_ibdmdb_zoo_vae_dm_batchwide,hmp_ibdmdb,vae,dm,batchwide,redundant,batch_wide table saturates; identical to nogate
+hmp_ibdmdb_zoo_vae_dm_nogate,hmp_ibdmdb,vae,dm,nogate,retrain,trained at free_bits=0
+hmp_ibdmdb_zoo_vae_dtm_batchwide,hmp_ibdmdb,vae,dtm,batchwide,redundant,batch_wide table saturates; identical to nogate
+hmp_ibdmdb_zoo_vae_dtm_nogate,hmp_ibdmdb,vae,dtm,nogate,retrain,trained at free_bits=0
+hmp_ibdmdb_zoo_vae_ln_batchwide,hmp_ibdmdb,vae,ln,batchwide,redundant,batch_wide table saturates; identical to nogate
+hmp_ibdmdb_zoo_vae_ln_nogate,hmp_ibdmdb,vae,ln,nogate,score,
+hmp_ibdmdb_zoo_vae_ltn_batchwide,hmp_ibdmdb,vae,ltn,batchwide,redundant,batch_wide table saturates; identical to nogate
+hmp_ibdmdb_zoo_vae_ltn_nogate,hmp_ibdmdb,vae,ltn,nogate,score,
+jiez_zoo_gibbs_dm_batchwide,jiez,gibbs,dm,batchwide,redundant,batch_wide table saturates; identical to nogate
+jiez_zoo_gibbs_dm_nogate,jiez,gibbs,dm,nogate,score,
+jiez_zoo_gibbs_dtm_batchwide,jiez,gibbs,dtm,batchwide,redundant,batch_wide table saturates; identical to nogate
+jiez_zoo_gibbs_dtm_nogate,jiez,gibbs,dtm,nogate,score,
+jiez_zoo_gibbs_ln_batchwide,jiez,gibbs,ln,batchwide,redundant,batch_wide table saturates; identical to nogate
+jiez_zoo_gibbs_ln_nogate,jiez,gibbs,ln,nogate,score,
+jiez_zoo_gibbs_ltn_batchwide,jiez,gibbs,ltn,batchwide,redundant,batch_wide table saturates; identical to nogate
+jiez_zoo_gibbs_ltn_nogate,jiez,gibbs,ltn,nogate,score,
+jiez_zoo_paper_dm_batchwide,jiez,paper,dm,batchwide,redundant,batch_wide table saturates; identical to nogate
+jiez_zoo_paper_dm_nogate,jiez,paper,dm,nogate,score,
+jiez_zoo_paper_dtm_batchwide,jiez,paper,dtm,batchwide,redundant,batch_wide table saturates; identical to nogate
+jiez_zoo_paper_dtm_nogate,jiez,paper,dtm,nogate,score,
+jiez_zoo_paper_ln_batchwide,jiez,paper,ln,batchwide,redundant,batch_wide table saturates; identical to nogate
+jiez_zoo_paper_ln_nogate,jiez,paper,ln,nogate,score,
+jiez_zoo_paper_ltn_batchwide,jiez,paper,ltn,batchwide,redundant,batch_wide table saturates; identical to nogate
+jiez_zoo_paper_ltn_nogate,jiez,paper,ltn,nogate,score,
+jiez_zoo_vae_dm_batchwide,jiez,vae,dm,batchwide,redundant,batch_wide table saturates; identical to nogate
+jiez_zoo_vae_dm_nogate,jiez,vae,dm,nogate,retrain,trained at free_bits=0
+jiez_zoo_vae_dtm_batchwide,jiez,vae,dtm,batchwide,redundant,batch_wide table saturates; identical to nogate
+jiez_zoo_vae_dtm_nogate,jiez,vae,dtm,nogate,retrain,trained at free_bits=0
+jiez_zoo_vae_ln_batchwide,jiez,vae,ln,batchwide,redundant,batch_wide table saturates; identical to nogate
+jiez_zoo_vae_ln_nogate,jiez,vae,ln,nogate,score,
+jiez_zoo_vae_ltn_batchwide,jiez,vae,ltn,batchwide,redundant,batch_wide table saturates; identical to nogate
+jiez_zoo_vae_ltn_nogate,jiez,vae,ltn,nogate,score,
+vatanen_zoo_gibbs_dm_batchwide,vatanen,gibbs,dm,batchwide,redundant,batch_wide table saturates; identical to nogate
+vatanen_zoo_gibbs_dm_nogate,vatanen,gibbs,dm,nogate,score,
+vatanen_zoo_gibbs_dtm_batchwide,vatanen,gibbs,dtm,batchwide,redundant,batch_wide table saturates; identical to nogate
+vatanen_zoo_gibbs_dtm_nogate,vatanen,gibbs,dtm,nogate,score,
+vatanen_zoo_gibbs_ln_batchwide,vatanen,gibbs,ln,batchwide,redundant,batch_wide table saturates; identical to nogate
+vatanen_zoo_gibbs_ln_nogate,vatanen,gibbs,ln,nogate,score,
+vatanen_zoo_gibbs_ltn_batchwide,vatanen,gibbs,ltn,batchwide,redundant,batch_wide table saturates; identical to nogate
+vatanen_zoo_gibbs_ltn_nogate,vatanen,gibbs,ltn,nogate,score,
+vatanen_zoo_paper_dm_batchwide,vatanen,paper,dm,batchwide,redundant,batch_wide table saturates; identical to nogate
+vatanen_zoo_paper_dm_nogate,vatanen,paper,dm,nogate,score,
+vatanen_zoo_paper_dtm_batchwide,vatanen,paper,dtm,batchwide,redundant,batch_wide table saturates; identical to nogate
+vatanen_zoo_paper_dtm_nogate,vatanen,paper,dtm,nogate,score,
+vatanen_zoo_paper_ln_batchwide,vatanen,paper,ln,batchwide,redundant,batch_wide table saturates; identical to nogate
+vatanen_zoo_paper_ln_nogate,vatanen,paper,ln,nogate,score,
+vatanen_zoo_paper_ltn_batchwide,vatanen,paper,ltn,batchwide,redundant,batch_wide table saturates; identical to nogate
+vatanen_zoo_paper_ltn_nogate,vatanen,paper,ltn,nogate,score,
+vatanen_zoo_vae_dm_batchwide,vatanen,vae,dm,batchwide,redundant,batch_wide table saturates; identical to nogate
+vatanen_zoo_vae_dm_nogate,vatanen,vae,dm,nogate,retrain,trained at free_bits=0
+vatanen_zoo_vae_dtm_batchwide,vatanen,vae,dtm,batchwide,redundant,batch_wide table saturates; identical to nogate
+vatanen_zoo_vae_dtm_nogate,vatanen,vae,dtm,nogate,retrain,trained at free_bits=0
+vatanen_zoo_vae_ln_batchwide,vatanen,vae,ln,batchwide,redundant,batch_wide table saturates; identical to nogate
+vatanen_zoo_vae_ln_nogate,vatanen,vae,ln,nogate,score,
+vatanen_zoo_vae_ltn_batchwide,vatanen,vae,ltn,batchwide,redundant,batch_wide table saturates; identical to nogate
+vatanen_zoo_vae_ltn_nogate,vatanen,vae,ltn,nogate,score,
+yachida_zoo_gibbs_dm_batchwide,yachida,gibbs,dm,batchwide,redundant,batch_wide table saturates; identical to nogate
+yachida_zoo_gibbs_dm_nogate,yachida,gibbs,dm,nogate,score,
+yachida_zoo_gibbs_dtm_batchwide,yachida,gibbs,dtm,batchwide,redundant,batch_wide table saturates; identical to nogate
+yachida_zoo_gibbs_dtm_nogate,yachida,gibbs,dtm,nogate,score,
+yachida_zoo_gibbs_ln_batchwide,yachida,gibbs,ln,batchwide,redundant,batch_wide table saturates; identical to nogate
+yachida_zoo_gibbs_ln_nogate,yachida,gibbs,ln,nogate,score,
+yachida_zoo_gibbs_ltn_batchwide,yachida,gibbs,ltn,batchwide,redundant,batch_wide table saturates; identical to nogate
+yachida_zoo_gibbs_ltn_nogate,yachida,gibbs,ltn,nogate,score,
+yachida_zoo_paper_dm_batchwide,yachida,paper,dm,batchwide,redundant,batch_wide table saturates; identical to nogate
+yachida_zoo_paper_dm_nogate,yachida,paper,dm,nogate,score,
+yachida_zoo_paper_dtm_batchwide,yachida,paper,dtm,batchwide,redundant,batch_wide table saturates; identical to nogate
+yachida_zoo_paper_dtm_nogate,yachida,paper,dtm,nogate,score,
+yachida_zoo_paper_ln_batchwide,yachida,paper,ln,batchwide,redundant,batch_wide table saturates; identical to nogate
+yachida_zoo_paper_ln_nogate,yachida,paper,ln,nogate,score,
+yachida_zoo_paper_ltn_batchwide,yachida,paper,ltn,batchwide,redundant,batch_wide table saturates; identical to nogate
+yachida_zoo_paper_ltn_nogate,yachida,paper,ltn,nogate,score,
+yachida_zoo_vae_dm_batchwide,yachida,vae,dm,batchwide,redundant,batch_wide table saturates; identical to nogate
+yachida_zoo_vae_dm_nogate,yachida,vae,dm,nogate,retrain,trained at free_bits=0
+yachida_zoo_vae_dtm_batchwide,yachida,vae,dtm,batchwide,redundant,batch_wide table saturates; identical to nogate
+yachida_zoo_vae_dtm_nogate,yachida,vae,dtm,nogate,retrain,trained at free_bits=0
+yachida_zoo_vae_ln_batchwide,yachida,vae,ln,batchwide,redundant,batch_wide table saturates; identical to nogate
+yachida_zoo_vae_ln_nogate,yachida,vae,ln,nogate,score,
+yachida_zoo_vae_ltn_batchwide,yachida,vae,ltn,batchwide,redundant,batch_wide table saturates; identical to nogate
+yachida_zoo_vae_ltn_nogate,yachida,vae,ltn,nogate,score,

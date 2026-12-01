@@ -1,0 +1,29 @@
+\begin{table}[!ht]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.05}
+\caption{Shared VAE training hyperparameters.}
+\label{tab:implementation-hyperparameters}
+\begin{tabular}{@{}lr@{}}
+\toprule
+Hyperparameter & Value \\
+\midrule
+Optimizer & Adam \\
+Learning-rate schedule & Cosine \\
+Initial learning rate & 0.002 \\
+Minimum learning rate & 0.0002 \\
+Adam $\beta_1$ & 0.9 \\
+Adam $\beta_2$ & 0.999 \\
+Adam $\epsilon$ & $10^{-8}$ \\
+Weight decay $\lambda_{\rm wd}$ & 0 \\
+Gradient clipping ($L^2$ norm) & 5 \\
+Early-stopping patience (epochs) & 60 \\
+Minimum validation-loss improvement & $10^{-4}$ \\
+Test fraction & 0.30 \\
+Validation fraction of non-test rows & 0.15 \\
+Split / training seeds & 0--4 \\
+Free bits & 0 \\
+\bottomrule
+\end{tabular}
+\end{table}

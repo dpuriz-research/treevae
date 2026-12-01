@@ -1,0 +1,5 @@
+seed,family,run_dir,space,n_posterior,n_training_plotted,n_test_plotted,n_training_reference,n_test,n_validation_excluded,dim,study_readout_x_chance,prior_off_support,pc1_var,pc2_var
+0,LTN beta=1,outputs/u_only_beta_20261111/runs/ltn_dirichlet_base_s0,u,2228,0,2228,4425,2228,780,16,5.996540834940283,0.0485,7.3339887,7.222604
+0,LTN beta=1,outputs/u_only_beta_20261111/runs/ltn_dirichlet_base_s0,z,2228,0,2228,4425,2228,780,16,36.0,0.05175,45.61219,17.806396
+0,LTN annealed,outputs/u_only_beta_20261111/runs/ltn_dirichlet_b100_to10_s0,u,2228,0,2228,4425,2228,780,16,7.769979727645193,0.0505,7.46812,7.17521
+0,LTN annealed,outputs/u_only_beta_20261111/runs/ltn_dirichlet_b100_to10_s0,z,2228,0,2228,4425,2228,780,16,36.0,0.0425,43.780197,19.09488

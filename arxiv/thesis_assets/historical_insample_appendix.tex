@@ -1,0 +1,103 @@
+% Complete loss, prior, and amortization grids for Bray--Curtis and richness.
+\input{thesis_assets/sec331_followup_bc.tex}
+\InputIfFileExists{thesis_assets/sec331_followup_cov.tex}{}{}
+
+{\scriptsize
+\setlength{\tabcolsep}{1.4pt}
+\renewcommand{\arraystretch}{1.08}
+\begin{longtable}{@{}l >{\columncolor{cmdtint}}c >{\columncolor{cmdtint}}c >{\columncolor{cmdtint}}c >{\columncolor{cmdtint}}c !{\color{gray!45}\vrule} >{\columncolor{hmctint}}c@{}}
+\caption[Historical temperature controls, prior generation.]{Historical temperature controls, prior generation.}\label{tab:sec331-temperature-prior-grid}\\
+\toprule
+Control & cMD--4 & cMD--10 & Disease & Healthy & HMC \\
+& \multicolumn{4}{>{\columncolor{cmdtint}}c!{\color{gray!45}\vrule}}{\footnotesize cMD --- shotgun, species} & \multicolumn{1}{>{\columncolor{hmctint}}c}{\footnotesize HMC --- 16S, genus} \\
+\midrule
+\endfirsthead
+\multicolumn{6}{c}{\tablename\ \thetable\ continued} \\
+\toprule
+Control & cMD--4 & cMD--10 & Disease & Healthy & --- \\
+& \multicolumn{4}{>{\columncolor{cmdtint}}c!{\color{gray!45}\vrule}}{\footnotesize cMD --- shotgun, species} & \multicolumn{1}{>{\columncolor{hmctint}}c}{\footnotesize HMC --- 16S, genus} \\
+\midrule
+\endhead
+\midrule \multicolumn{6}{r}{\footnotesize continued} \\
+\endfoot
+\bottomrule
+\endlastfoot
+\shortstack[l]{Unmodified\\\strut} & \shortstack{---\\90.09 / .0988} & \shortstack{---\\61.91 / .0997} & \shortstack{---\\65.98 / .1156} & \shortstack{---\\64.39 / .1134} & --- \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+\shortstack[l]{Node\\\strut} & \shortstack{$T=.40$\\12.46 / .1304} & \shortstack{$T=.50$\\14.93 / .1526} & \best{\shortstack{$T=.50$\\15.74 / .1607}} & \best{\shortstack{$T=.50$\\15.94 / .1560}} & --- \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+\shortstack[l]{Leaf\\\strut} & \best{\shortstack{$T=.40$\\10.96 / .1359}} & \best{\shortstack{$T=.50$\\14.85 / .1648}} & \shortstack{$T=.50$\\15.90 / .1687} & \shortstack{$T=.50$\\15.95 / .1629} & --- \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+\shortstack[l]{Residual\\\strut} & \shortstack{$a=4$\\17.81 / .1374} & \shortstack{$a=2$\\16.62 / .2080} & \shortstack{$a=2$\\19.80 / .2168} & \shortstack{$a=2$\\21.69 / .2114} & --- \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+\shortstack[l]{Tail\\\strut} & \shortstack{$.30/.01$\\12.96 / .1038} & \shortstack{$.30/.001$\\15.06 / .1006} & \shortstack{$.30/.001$\\16.09 / .1163} & \shortstack{$.30/.001$\\16.59 / .1140} & --- \\
+\end{longtable}
+}
+
+{\scriptsize
+\setlength{\tabcolsep}{1.4pt}
+\begin{longtable}{@{}l >{\columncolor{cmdtint}}c >{\columncolor{cmdtint}}c >{\columncolor{cmdtint}}c >{\columncolor{cmdtint}}c !{\color{gray!45}\vrule} >{\columncolor{hmctint}}c@{}}
+\caption[Historical temperature controls, posterior reconstruction.]{Historical temperature controls, posterior reconstruction.}\label{tab:sec331-temperature-posterior-grid}\\
+\toprule
+Control & cMD--4 & cMD--10 & Disease & Healthy & --- \\
+& \multicolumn{4}{>{\columncolor{cmdtint}}c!{\color{gray!45}\vrule}}{\footnotesize cMD --- shotgun, species} & \multicolumn{1}{>{\columncolor{hmctint}}c}{\footnotesize HMC --- 16S, genus} \\
+\midrule
+\endfirsthead
+\multicolumn{6}{c}{\tablename\ \thetable\ continued} \\
+\toprule
+Control & cMD--4 & cMD--10 & Disease & Healthy & --- \\
+& \multicolumn{4}{>{\columncolor{cmdtint}}c!{\color{gray!45}\vrule}}{\footnotesize cMD --- shotgun, species} & \multicolumn{1}{>{\columncolor{hmctint}}c}{\footnotesize HMC --- 16S, genus} \\
+\midrule
+\endhead
+\midrule \multicolumn{6}{r}{\footnotesize continued} \\
+\endfoot
+\bottomrule
+\endlastfoot
+\shortstack[l]{Unmodified\\\strut} & \shortstack{---\\92.23 / .1411} & \shortstack{---\\65.32 / .0508} & \shortstack{---\\69.43 / .0388} & \shortstack{---\\65.19 / .0352} & --- \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+\shortstack[l]{Node\\\strut} & \best{\shortstack{$T=.40$\\12.92 / .4123}} & \best{\shortstack{$T=.50$\\7.63 / .3269}} & \shortstack{$T=.50$\\5.40 / .3172} & \shortstack{$T=.50$\\5.32 / .3101} & --- \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+\shortstack[l]{Leaf\\\strut} & \shortstack{$T=.40$\\13.44 / .4273} & \shortstack{$T=.50$\\8.70 / .3211} & \shortstack{$T=.50$\\6.00 / .3248} & \shortstack{$T=.50$\\5.72 / .3198} & --- \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+\shortstack[l]{Residual\\\strut} & \shortstack{$a=4$\\32.72 / .8828} & \shortstack{$a=2$\\28.43 / .5557} & \shortstack{$a=2$\\23.10 / .5680} & \shortstack{$a=2$\\22.49 / .5461} & --- \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+\shortstack[l]{Tail\\\strut} & \shortstack{$.30/.01$\\14.43 / .1548} & \shortstack{$.30/.001$\\8.62 / .0509} & \best{\shortstack{$.30/.001$\\5.36 / .0396}} & \best{\shortstack{$.30/.001$\\5.21 / .0361}} & --- \\
+\end{longtable}
+}
+
+{\scriptsize
+\setlength{\tabcolsep}{1.4pt}
+\begin{longtable}{@{}l >{\columncolor{cmdtint}}c >{\columncolor{cmdtint}}c >{\columncolor{cmdtint}}c >{\columncolor{cmdtint}}c !{\color{gray!45}\vrule} >{\columncolor{hmctint}}c@{}}
+\caption[Historical tail-temperature diagnostics.]{Historical tail-temperature diagnostics.}\label{tab:sec331-temperature-diagnostics}\\
+\toprule
+ & cMD--4 & cMD--10 & Disease & Healthy & HMC \\
+& \multicolumn{4}{>{\columncolor{cmdtint}}c!{\color{gray!45}\vrule}}{\footnotesize cMD --- shotgun, species} & \multicolumn{1}{>{\columncolor{hmctint}}c}{\footnotesize HMC --- 16S, genus} \\
+\midrule
+\endfirsthead
+\multicolumn{6}{c}{\tablename\ \thetable\ continued} \\
+\toprule
+ & cMD--4 & cMD--10 & Disease & Healthy & HMC \\
+& \multicolumn{4}{>{\columncolor{cmdtint}}c!{\color{gray!45}\vrule}}{\footnotesize cMD --- shotgun, species} & \multicolumn{1}{>{\columncolor{hmctint}}c}{\footnotesize HMC --- 16S, genus} \\
+\midrule
+\endhead
+\midrule \multicolumn{6}{r}{\footnotesize continued} \\
+\endfoot
+\bottomrule
+\endlastfoot
+Observed mean richness & 57.1 & 61.2 & 60.1 & 58.3 & --- \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+Prior mean richness & 146.2\,$\to$\,\best{63.5} & 121.5\,$\to$\,\best{62.1} & 124.3\,$\to$\,\best{61.0} & 120.7\,$\to$\,\best{61.4} & --- \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+Posterior FP taxa & 89.7\,$\to$\,\best{18.0} & 63.9\,$\to$\,\best{10.1} & 67.9\,$\to$\,\best{5.2} & 63.8\,$\to$\,\best{4.6} & --- \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+Posterior FN taxa & \best{$<0.1$}\,$\to$\,11.2 & \best{$<0.1$}\,$\to$\,4.2 & \best{$<0.1$}\,$\to$\,3.8 & \best{$<0.1$}\,$\to$\,3.7 & --- \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+Prior Aitchison & \best{6.28}\,$\to$\,6.33 & \best{5.12}\,$\to$\,5.41 & \best{6.12}\,$\to$\,6.13 & \best{6.42}\,$\to$\,6.48 & --- \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+Posterior Aitchison & 29.29\,$\to$\,\best{27.11} & 17.90\,$\to$\,\best{17.04} & \best{13.61}\,$\to$\,14.52 & \best{13.14}\,$\to$\,14.25 & --- \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+Prior Shannon MSE & .1662\,$\to$\,\best{.0671} & \best{.2966}\,$\to$\,.3240 & \best{.2142}\,$\to$\,.2300 & \best{.2035}\,$\to$\,.2139 & --- \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+Posterior Shannon MSE & \best{.0511}\,$\to$\,.1162 & .0052\,$\to$\,\best{.0050} & \best{.0048}\,$\to$\,.0053 & \best{.0052}\,$\to$\,.0054 & --- \\
+\end{longtable}
+}

@@ -1,0 +1,5 @@
+seed,family,run_dir,space,n_posterior,n_training_plotted,n_test_plotted,n_training_reference,n_test,n_validation_excluded,dim,study_readout_x_chance,prior_off_support,pc1_var,pc2_var
+0,DTM beta=1,outputs/u_only_beta_20261111/runs/dtm_gaussian_base_s0,u,2228,0,2228,4425,2228,780,16,7.7240311988095804,0.06325,8.446751,7.39211
+0,DTM beta=1,outputs/u_only_beta_20261111/runs/dtm_gaussian_base_s0,z,2228,0,2228,4425,2228,780,16,36.0,0.07775,17.776731,15.547816
+0,LTN annealed,outputs/u_only_beta_20261111/runs/ltn_gaussian_b100_to1_s0,u,2228,0,2228,4425,2228,780,16,6.354709382531127,0.04975,6.9961286,6.8245926
+0,LTN annealed,outputs/u_only_beta_20261111/runs/ltn_gaussian_b100_to1_s0,z,2228,0,2228,4425,2228,780,16,36.0,0.04425,30.733866,23.76195

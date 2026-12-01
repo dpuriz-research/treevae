@@ -1,0 +1,64 @@
+{
+  "updated_utc": "2026-11-10T01:02:35.033750+00:00",
+  "cohort": "healthy_nonnewborn",
+  "n_rows": 7433,
+  "n_studies": 36,
+  "n_taxa": 137,
+  "expected_new_fits": 10,
+  "new_fits_trained": 10,
+  "new_fits_scored": 10,
+  "reused_reference_fits": 30,
+  "benchmark_conditions": 40,
+  "complete_conditions": 40,
+  "all_scoring_complete": true,
+  "per_arm": [
+    {
+      "family": "dm",
+      "arm": "neural_standard",
+      "complete": 5,
+      "expected": 5
+    },
+    {
+      "family": "dtm",
+      "arm": "neural_standard",
+      "complete": 5,
+      "expected": 5
+    },
+    {
+      "family": "ln",
+      "arm": "neural_standard",
+      "complete": 5,
+      "expected": 5
+    },
+    {
+      "family": "ltn",
+      "arm": "neural_learned",
+      "complete": 5,
+      "expected": 5
+    },
+    {
+      "family": "ltn",
+      "arm": "neural_standard",
+      "complete": 5,
+      "expected": 5
+    },
+    {
+      "family": "ltn",
+      "arm": "nonneural_learned",
+      "complete": 5,
+      "expected": 5
+    },
+    {
+      "family": "pln",
+      "arm": "neural_standard",
+      "complete": 5,
+      "expected": 5
+    },
+    {
+      "family": "plntree",
+      "arm": "neural_standard",
+      "complete": 5,
+      "expected": 5
+    }
+  ]
+}

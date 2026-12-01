@@ -1,0 +1,72 @@
+{
+  "min_prevalence": 0.15,
+  "exclude_studies": [],
+  "loader": "cmd",
+  "data_dir": "curatedMetagenomicData_output",
+  "tree_path": "assets/metaphlan3_tree.nwk",
+  "body_site": "stool",
+  "min_study_participants": 50,
+  "one_per_subject": true,
+  "batch_presence_order": "before_prevalence",
+  "batch_col": "study_name",
+  "label_col": "disease",
+  "include_studies": [
+    "VatanenT_2016",
+    "HMP_2019_ibdmdb",
+    "YachidaS_2019",
+    "JieZ_2017"
+  ],
+  "count_depth": 100000,
+  "seed": 42,
+  "epochs": 600,
+  "lr": 0.002,
+  "val_frac": 0.15,
+  "patience": 60,
+  "kl_warmup": 20,
+  "beta": 1.0,
+  "zu_prior_scale": 0.0,
+  "learn_zu_prior_scale": false,
+  "sn_head_weight": 0.0,
+  "latent_dim": 12,
+  "hidden": 96,
+  "n_layers": 2,
+  "batch_size": 192,
+  "sample_mode": "iid",
+  "subject_col": "subject_id",
+  "dedup_seed": 0,
+  "dedup_before_cohort_filter": true,
+  "enc_cond": "cov",
+  "unconditional_sn": false,
+  "min_real_depth": 5000,
+  "min_richness": 10,
+  "loss_mode": "elbo",
+  "zero_inflated": false,
+  "u_prior": "standard",
+  "model": "pln",
+  "uz_type": "mhattn",
+  "phi_cov": "glasso",
+  "glasso_lambda": 10.0,
+  "out_dir": "outputs/thesis_rcc_restore/s0/sec331_100k/combined4/combined4_pln_glasso10_uzmhattn",
+  "_model_tag": "pln",
+  "_comment": "HELD-OUT replicate s0 (test_frac=0.3) of configs/treevae/sec331_100k/cmd/combined4_pln_glasso10_uzmhattn.json -- see experiments/gen_holdout_configs.py. section-3.3.1 sweep, axis=A/output-covariance. cohort=combined4; model=pln (PLN \u2014 multivariate Poisson log-normal: phi ~ N(mu(z), Sigma), X_k ~ Poisson(exp(phi_k))); output covariance=glasso (phi_cov), glasso_lambda=10; batch-effect decoder uz_type=mhattn; encoder posterior q(u|x,s)=per-sample diagonal Gaussian (the shared default). Gate off, loss_mode=elbo, u_prior=standard \u2014 see experiments/gen_sec331_configs.py for what is pinned and why. Scored by experiments/evaluate_paper_metrics.py on the three measures thesis.tex section 3.1.2 defines.",
+  "holdout": {
+    "test_frac": 0.3,
+    "seed": 0
+  },
+  "train_seed": 0,
+  "_holdout_source": {
+    "config": "configs/treevae/sec331_100k/cmd/combined4_pln_glasso10_uzmhattn.json",
+    "run_dir": "outputs/sec331_100k/combined4/combined4_pln_glasso10_uzmhattn",
+    "tags": [
+      "main",
+      "temp_T0.3_c0.001",
+      "temp_T0.3_c0.01",
+      "temp_T0.5_c0.001",
+      "temp_T0.5_c0.01"
+    ]
+  },
+  "_thesis_rcc_restore": {
+    "original_config": "configs/treevae/holdout/cmd/s0__sec331_100k__combined4_pln_glasso10_uzmhattn.json",
+    "source_run_dir": "outputs/sec331_100k/combined4/combined4_pln_glasso10_uzmhattn"
+  }
+}

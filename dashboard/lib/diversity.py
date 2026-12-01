@@ -25,6 +25,15 @@ def richness(P) -> np.ndarray:
     return (np.asarray(P) > 0).sum(1)
 
 
+def zero_fraction_per_taxon(C) -> np.ndarray:
+    """Per-TAXON zero fraction (# samples reading zero / N), one value per
+    column — the orthogonal quantity to ``alpha_diversity``'s per-sample
+    ``zero_fraction``. Paired with a per-sample-computed interval across
+    replicate draws, this is the LTN paper's Figure 10a ("proportion of zeros
+    per OTU"): within-OTU sparsity, not within-sample."""
+    return (np.asarray(C) == 0).mean(0)
+
+
 def alpha_diversity(P: np.ndarray) -> pd.DataFrame:
     """Per-sample richness, Shannon H, Simpson (1-sum p^2), Pielou evenness,
     zero fraction (formerly the Sparsity page's own real-data plot — folded in

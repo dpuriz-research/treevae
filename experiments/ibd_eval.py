@@ -8,7 +8,7 @@ equality, so combination labels like "IBD;perianal_fistula" still count as IBD.
 
 Two analyses (run on the same cohort):
 
-  1. Real-data EDA — the actual samples (no model):
+  1. Real data — the actual samples (no model):
        * alpha diversity (richness / Shannon), IBD vs non-IBD, pooled + per-study
        * Bray-Curtis PCoA coloured by disease group
        * differential taxa (Mann-Whitney U on proportions), pooled + within-study
@@ -163,7 +163,7 @@ def main():
     y = is_ibd[idx]
     study_c = md_c["study_name"].values
 
-    # ════════════════════════════ 1. REAL-DATA EDA ═══════════════════════════
+    # ══════════════════════════════ 1. REAL DATA ══════════════════════════════
     alpha = alpha_diversity(counts_c)
     alpha["is_ibd"] = y
     alpha["study"] = study_c

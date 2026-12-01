@@ -11,7 +11,7 @@ Handles:
   - Building the (n_nodes × K) transform matrices for the binomial decomposition
   - Forward likelihood:  ltn_log_likelihood (binomial at each interior node)
   - Inverse transform:   tree_ratio_to_proportions (ψ → leaf relative abundances)
-  - Count sampling:      sample_counts (rel-abundance → integer counts, TaxaPLN)
+  - Count sampling:      sample_counts (rel-abundance → integer counts)
 """
 
 from __future__ import annotations
@@ -408,6 +408,49 @@ def prune_tree_to_genera(nwk_path: str, taxa_names: list) -> tuple:
     return tree, matched
 
 
+def load_denovo_tree(nwk_path: str, taxa_names: list) -> tuple:
+    """
+    Prune a pre-built **de-novo** HMC tree (``assets/hmc_denovo_tree.nwk``) to the
+    requested taxa.
+
+    Unlike ``prune_tree_to_genera`` (which matches HMC lineages to a MetaPhlAn3
+    *species* tree by genus name), this tree is built directly from the
+    Greengenes2 16S sequences by ``experiments/build_hmc_denovo_tree.py`` and its
+    tip labels are already the exact HMC dot-lineage column names — so matching is
+    plain string equality, one tip per taxon (NA-genus taxa included, each kept
+    distinct by its full lineage). Requested taxa absent from the asset are
+    dropped (e.g. a lower min_prevalence than the asset was built at); rebuild the
+    asset at a lower ``--min-prevalence`` to widen coverage.
+
+    Returns ``(pruned_tree, matched_taxa)`` — ``matched_taxa`` the retained subset
+    of ``taxa_names`` in original order (caller realigns count columns), same
+    contract as ``prune_tree_to_genera``.
+    """
+    tree = ete3.Tree(str(nwk_path), format=1, quoted_node_names=True)
+    tip_set = {leaf.name for leaf in tree.get_leaves()}
+
+    matched = [t for t in taxa_names if t in tip_set]
+    if len(matched) < 4:
+        raise ValueError(
+            f"Only {len(matched)}/{len(taxa_names)} HMC taxa found in the de-novo "
+            f"tree {nwk_path!r} (need ≥ 4). Rebuild it at a lower --min-prevalence "
+            "with experiments/build_hmc_denovo_tree.py, or check the data_dir.")
+    if len(matched) < len(taxa_names):
+        log.info(f"de-novo tree: {len(matched)}/{len(taxa_names)} taxa matched; "
+                 f"{len(taxa_names) - len(matched)} not in asset (dropped).")
+
+    tree.prune(matched, preserve_branch_length=False)
+    tree.resolve_polytomy(recursive=True)
+    K = len(matched)
+    n_interior = sum(1 for n in tree.traverse() if not n.is_leaf())
+    if n_interior != K - 1:
+        raise RuntimeError(
+            f"de-novo tree not strictly binary after prune: {n_interior} interior "
+            f"nodes for {K} leaves (expected {K - 1}).")
+    log.info(f"de-novo tree verified: {K} leaves, {n_interior} interior nodes.")
+    return tree, matched
+
+
 # ── Tree tip lookup (no pruning) ─────────────────────────────────────────────
 
 def get_tree_taxa(nwk_path: str, synonyms: Optional[dict] = None) -> list:
@@ -489,7 +532,7 @@ def load_taxonomy_tree(nwk_path: str, taxa_path: str) -> tuple:
 def _build_ds_key_to_tip(tree, synonyms: Optional[dict] = None) -> dict:
     """{dataset_key: tip_name} for every species tip in an already-loaded tree,
     with synonym reconciliation applied (renamed tips are keyed under their
-    current data name). Shared by load_and_prune_tree and build_rank_levels."""
+    current data name). Shared by the tree-loading paths."""
     syn: dict = synonyms or {}
     out: dict = {}
     for leaf in tree.get_leaves():
@@ -543,12 +586,13 @@ def load_and_prune_tree(
 
     log.info(f"Matched {len(matched)}/{len(taxa_names)} taxa to tree tips.")
 
-    # Prune tree to matched tips.
-    # preserve_branch_length=False is dramatically faster on large trees
-    # (MetaPhlAn3 has ~99k tips); branch lengths are unused by LTN.
+    # Prune tree to matched tips. preserve_branch_length=True sums the branch
+    # lengths of removed intermediate ancestors onto the kept nodes, so interior
+    # nodes retain real divergence-time information (benchmarked: negligible cost
+    # difference vs preserve_branch_length=False on this tree).
     tips_to_keep = [ds_key_to_tip[t] for t in matched]
     log.info(f"Pruning tree to {len(tips_to_keep)} tips (this may take ~30s)…")
-    tree.prune(tips_to_keep, preserve_branch_length=False)
+    tree.prune(tips_to_keep, preserve_branch_length=True)
     log.info("Pruning done.")
 
     # Relabel kept leaves to current data keys so build_transform_matrices and
@@ -606,6 +650,11 @@ def build_transform_matrices(
     parent_mask : float32 Tensor (n_nodes, K)
                   parent_mask[i, j] = 1 iff leaf j is anywhere in the subtree of node i
     node_order  : list[str] of length n_nodes — interior node labels (BFS order)
+    node_branch_length : float32 Tensor (n_nodes,) — left_child.dist + right_child.dist,
+                  the total divergence realized across the two branches emanating from
+                  each split (proxy for how long ago the split occurred). Floored at
+                  1e-3 to handle resolve_polytomy-inserted synthetic nodes (dist=0.0
+                  by construction).
     """
     _require_torch()
     K = len(taxa_names)
@@ -633,13 +682,15 @@ def build_transform_matrices(
     n_nodes = len(interior_nodes)
     left_mask_np   = np.zeros((n_nodes, K), dtype=np.float32)
     parent_mask_np = np.zeros((n_nodes, K), dtype=np.float32)
+    branch_len_np  = np.zeros((n_nodes,), dtype=np.float32)
     node_order: list[str] = []
 
     for i, node in enumerate(interior_nodes):
         label = node.name if node.name else f"node_{i}"
         node_order.append(label)
 
-        left_child = node.children[0]
+        left_child, right_child = node.children[0], node.children[1]
+        branch_len_np[i] = max(left_child.dist + right_child.dist, 1e-3)
 
         for leaf in node.get_leaves():
             col = tip_to_col.get(leaf.name)
@@ -656,6 +707,7 @@ def build_transform_matrices(
         torch.from_numpy(left_mask_np),
         torch.from_numpy(parent_mask_np),
         node_order,
+        torch.from_numpy(branch_len_np),
     )
 
 
@@ -668,15 +720,27 @@ def ltn_log_likelihood(
     parent_mask: torch.Tensor,  # (n_nodes, K)
 ) -> torch.Tensor:              # (B,)
     """
-    Binomial log-likelihood averaged over active interior tree nodes.
+    Multinomial log-likelihood, decomposed as a SUM of per-node binomials.
 
-      log p(x | ψ) = |A_active|^{-1}
-          Σ_A [ y_left(A)·log σ(ψ(A)) + y_right(A)·log σ(−ψ(A)) ]
+      log p(x | ψ) = Σ_A [ y_left(A)·log σ(ψ(A)) + y_right(A)·log σ(−ψ(A)) ]
 
-    Nodes where y_parent(A) = 0 (no counts in that subtree) contribute zero.
-    The log C(n, k) combinatorial term is omitted — constant w.r.t. ψ.
-    The active-node normalization matches the project writeup's LTN objective and
-    keeps the tree likelihood on a comparable scale across taxon/tree sizes.
+    The tree-ratio transform is an EXACT reparameterization of the multinomial, so
+    this sum equals the flat Multinomial NLL (−Σ_k x_k·log p_k, model.py FlatVAE) of
+    the tree-implied proportions — the two are the same likelihood, and this is the
+    correct training objective. Nodes where y_parent(A) = 0 (no counts in that
+    subtree) contribute zero; the log C(n,k) term is omitted (constant w.r.t. ψ).
+
+    NB: previously this DIVIDED the sum by the per-sample active-node count (a
+    per-node *average*), which made the LTN recon ~40–130× too weak relative to the
+    KL (effective β ~40× too strong) — the decoder was over-regularized toward
+    uniform proportions, so it produced too few near-zero taxa and the multinomial
+    count draw under-generated zeros (richness ~2× real), which the zero-inflation
+    gate then papered over. Restored to the exact multinomial (sum) so gate-free
+    LTN can learn sparsity on its own; ``betabinom_tree_loglik`` below (DTM) was
+    subsequently fixed the same way.
+
+    Verified against scipy node-by-node, and against the flat Multinomial kernel,
+    in ``tests/test_likelihoods.py``.
     """
     _require_torch()
     y_left   = x_abs @ left_mask.t()           # (B, n_nodes)
@@ -687,8 +751,29 @@ def ltn_log_likelihood(
 
     # Zero out silent nodes (no counts → no signal, avoid NaN from 0 * -inf)
     active = (y_parent > 0).float()
-    denom = active.sum(dim=-1).clamp_min(1.0)
-    return (log_lik_nodes * active).sum(dim=-1) / denom  # (B,)
+    return (log_lik_nodes * active).sum(dim=-1)  # (B,) — exact multinomial log-lik
+
+
+def betabinom_tree_loglik(x_abs, a, b, left_mask, parent_mask):
+    """Dirichlet-tree-multinomial log-likelihood: sum_A BetaBinomial(y_left|y_parent).
+
+    Drops the per-node binomial coefficient (constant w.r.t. a,b), matching the
+    convention of ``ltn_log_likelihood``.  Silent nodes (y_parent=0) contribute 0.
+
+    SUMMED (not averaged) over active nodes, matching the exact multinomial-to-
+    binomial factorization: log p(x|theta) = sum_A log Binomial(y_left(A) |
+    y_parent(A), theta(A)), and by extension sum_A log BetaBinomial(...) once
+    theta(A) is integrated out against its Beta prior.
+    """
+    _require_torch()
+    y_left   = x_abs @ left_mask.t()
+    y_parent = x_abs @ parent_mask.t()
+    y_right  = y_parent - y_left
+    term = (torch.lgamma(y_left + a) + torch.lgamma(y_right + b)
+            - torch.lgamma(y_parent + a + b)
+            + torch.lgamma(a + b) - torch.lgamma(a) - torch.lgamma(b))
+    active = (y_parent > 0).float()
+    return (term * active).sum(dim=-1)
 
 
 # ── Inverse tree-ratio transform (generation) ─────────────────────────────────
@@ -740,24 +825,98 @@ def tree_ratio_to_proportions(
     return p / p.sum(dim=-1, keepdim=True)            # guard numerical drift
 
 
+def rarefy_depth(depth_n: torch.Tensor, frac: float = 1.0,
+                 floor: int = 10, soft_floor: float | None = None,
+                 soft_power: float = 4.0) -> torch.Tensor:
+    """Scale each row's OWN sequencing depth by ``frac`` (per-row rarefaction).
+
+    THE POINT IS WHAT IT IS NOT. A fixed ``count_depth`` resamples every row to
+    the same N, which is a legitimate design choice for the families that
+    CONDITION on N (LN/LTN/DM/DTM) but a degenerate target for PLN and PLN-Tree,
+    which MODEL N: fitting a Poisson to a point mass costs ~0.5*log(2*pi*n)
+    nats/row even at the optimum lambda = n, so a fixed-depth ladder produces a
+    monotone "worse at higher depth" trend that is an artifact of the arm rather
+    than a property of the model. See gen_sec331_configs.cell(), which refuses
+    that combination outright.
+
+    Multiplying each row's real depth instead moves the whole depth
+    distribution down while PRESERVING its shape: the coefficient of variation
+    is unchanged (up to the floor below), so N stays a random variable with real
+    over-dispersion for the Poisson root to explain. frac=1.0 is the identity
+    and returns the input unchanged, so the real-depth cell is exactly the cell
+    already in the main matrix.
+
+    ``floor`` keeps a shallow row from rarefying to zero counts, which would be
+    an empty composition rather than a shallow one. It BREAKS the
+    CV-preservation for the rows it touches, so the caller is told how many.
+
+    ``soft_floor`` (m) replaces that hard clamp with a SMOOTH one for the rows
+    the scaling would squash. The scaled depth becomes
+
+        N' = min(R, ((frac * R)^k + m^k)^(1/k)),     k = soft_power
+
+    a k-norm soft maximum of the scaled depth and m: it is frac * R wherever
+    frac * R >> m (at k=4, a row 4x above m moves by 0.1%), rises smoothly to m
+    for rows below it, is strictly increasing in R so the depth ordering is
+    kept, and never exceeds the row's own observed depth R -- resampling above
+    R would invent reads. A row's depth sets how small a proportion survives
+    the multinomial draw, so a hard /1000 on a 323k-read cMD row leaves ~323
+    counts and about half of its observed taxa; m is the depth below which that
+    loss becomes severe (see experiments/gen_cmd_depth_rerun.py for the value).
+    """
+    frac = float(frac)
+    if not 0.0 < frac <= 1.0:
+        raise ValueError(f"rarefy_frac must lie in (0, 1], got {frac}")
+    if frac == 1.0:
+        return depth_n                  # identity, with or without a soft floor
+    real = depth_n.double()
+    scaled = real * frac
+    n_lifted = 0
+    if soft_floor is not None:
+        m, k = float(soft_floor), float(soft_power)
+        if m <= 0 or k <= 0:
+            raise ValueError(f"soft_floor and soft_power must be > 0, got {m}, {k}")
+        smooth = m * (1.0 + (scaled / m) ** k) ** (1.0 / k)
+        smooth = torch.minimum(smooth, real)
+        n_lifted = int((smooth > scaled * 1.01).sum())
+        scaled = smooth
+    scaled = torch.floor(scaled)
+    clamped = scaled.clamp_min(float(floor))
+    n_floored = int((scaled < floor).sum())
+    print(f"[treevae] rarefy_frac={frac:g}: depth median "
+          f"{depth_n.median():.0f} -> {clamped.median():.0f}"
+          + (f", soft floor {soft_floor:g} (k={soft_power:g}) lifts {n_lifted} rows >1%"
+             if soft_floor is not None else "")
+          + (f", {n_floored} rows floored at {floor}" if n_floored else ""))
+    return clamped.to(depth_n.dtype)
+
+
 def sample_counts(
-    proportions: torch.Tensor,  # (B, K)  rows on the simplex
-    depth:       int = 100_000,
+    proportions: torch.Tensor,        # (B, K)  rows on the simplex
+    depth=100_000,                    # int, or a (B,)/(B,1) per-row tensor
 ) -> torch.Tensor:              # (B, K)
     """
-    Convert relative abundances to integer counts via Multinomial(depth, p),
-    following the TaxaPLN convention (arXiv 2507.03588, total count 100,000).
+    Convert relative abundances to integer counts via Multinomial(depth, p).
 
     Drawn as a sequence of conditional Binomials down the K categories — O(K)
     batched ops, memory-safe for large B (avoids torch.distributions.Multinomial
     which materialises ``depth`` categorical samples per row).
+
+    ``depth`` is either the legacy scalar (every row resampled to the same
+    depth) or a per-row ``(B,)``/``(B,1)`` tensor — real per-sample sequencing
+    depth (N_n), used when a cohort's ``count_depth`` is ``"n_reads"``. Both
+    paths share this one Binomial cascade; only how ``remaining`` is seeded
+    differs.
     """
     _require_torch()
     p = proportions.clamp_min(0)
     p = p / p.sum(dim=-1, keepdim=True)
     B, K = p.shape
     counts    = torch.zeros(B, K, device=p.device)
-    remaining = torch.full((B,), float(depth), device=p.device)
+    if torch.is_tensor(depth):
+        remaining = depth.reshape(B).to(device=p.device, dtype=torch.float32).clone()
+    else:
+        remaining = torch.full((B,), float(depth), device=p.device)
     tail      = p.flip(-1).cumsum(-1).flip(-1)          # tail[:,k] = sum_{j>=k} p_j
     for k in range(K - 1):
         cond = (p[:, k] / tail[:, k].clamp_min(1e-12)).clamp(0.0, 1.0)
@@ -768,214 +927,99 @@ def sample_counts(
     return counts
 
 
-# ── PLN-Tree rank-level structure & likelihood (TaxaPLN, arXiv 2507.03588) ─────
-#
-# Distinct from the LTN machinery above: instead of a single strictly-binary tree
-# of interior nodes, TaxaPLN organises taxa into taxonomic RANK levels (kingdom..
-# species), each parent's count split among a (possibly >2-way) group of children.
-# Reuses the SAME assets/metaphlan3_tree.nwk asset and taxon set as the LTN path,
-# but only needs each tip's pipe-delimited lineage string, not the pruned/binary
-# ete3 topology.
+def tree_levels(left_mask: torch.Tensor, parent_mask: torch.Tensor) -> dict:
+    """Depth-wise (level) decomposition of the binary tree, for PLN-Tree.
 
-_RANK_PREFIX = {
-    "kingdom": "k__", "phylum": "p__", "class": "c__", "order": "o__",
-    "family": "f__", "genus": "g__", "species": "s__",
-}
+    PLN-Tree (Chaussard et al., arXiv 2406.17361) generates a LATENT MARKOV
+    CHAIN down the layers of the hierarchy — ``Z^{l+1} | Z^l`` — with the counts
+    at layer l+1 obtained by multinomially splitting each layer-l node's count
+    among its children.  That needs the tree organised by LEVEL, which the two
+    ``(n_nodes, K)`` masks do not express directly: they say which leaves sit
+    under (the left subtree of) each interior node, not who is whose child.
 
+    Returned dict (all orderings are canonical and mutually consistent):
 
-def tip_lineage(tip_name: str) -> Optional[dict]:
-    """Full 7-rank lineage {rank_name: value} for a MetaPhlAn3 pipe-delimited tip
-    name, e.g. 'k__Bacteria|p__Firmicutes|...|s__Faecalibacterium_prausnitzii'.
-    Generalises tree_tip_families (which extracts only the 'f__' rank) to all 7.
-    Returns None if the tip isn't pipe-delimited or any rank is missing.
-    """
-    if "|" not in tip_name:
-        return None
-    parts = {p[:3]: p[3:].replace("_", " ") for p in tip_name.split("|") if len(p) > 3}
-    lineage = {rank: parts.get(prefix) for rank, prefix in _RANK_PREFIX.items()}
-    if any(v is None for v in lineage.values()):
-        return None
-    return lineage
+    ``n_levels``      number of node levels, root = level 0.
+    ``level_mask``    list of ``(n_l, K)`` float tensors — leaf membership of
+                      every node at level l, interior or leaf, in the order
+                      that level's latent state vector uses.  ``counts @
+                      level_mask[l].T`` is that level's observed count vector
+                      ``X^l``, so the tree's compositionality constraint
+                      ``X_k^l = sum_{j in children(k)} X_j^{l+1}`` holds by
+                      construction.
+    ``level_split``   list of ``(m_l,)`` long tensors — the INTERIOR node
+                      indices at level l, i.e. the nodes that split further, in
+                      state-vector order.  Level l's transition emits one
+                      log-odds per entry, and level l+1's state vector is
+                      exactly ``[psi/2, -psi/2]`` per entry, in that order.
+    ``level_dim``     ``[n_0, n_1, ...]`` = ``[len(m) for m in level_mask]``;
+                      ``n_0 == 1`` (the root) and ``n_{l+1} == 2 * m_l``.
 
-
-def build_rank_levels(
-    nwk_path: str,
-    taxa_names: list,
-    synonyms: Optional[dict] = None,
-    min_level: str = "phylum",
-) -> dict:
-    """
-    Build the taxonomic rank-level structure for TaxaPLN's hierarchical latent
-    Markov chain: levels l=0..L-1 from ``min_level`` down to species, each level's
-    nodes grouped under their level-(l-1) parent.
-
-    Unlike load_and_prune_tree (which prunes/binarises the ete3 topology for the
-    LTN binary tree-ratio transform), this only needs each tip's full
-    pipe-delimited MetaPhlAn3 lineage string — no pruning, no resolve_polytomy
-    (a bare ete3.Tree load is <1s vs. ~30s for the pruned/binarised tree).
-
-    Parameters
-    ----------
-    nwk_path   : path to the .nwk Newick file (same asset as load_and_prune_tree)
-    taxa_names : dataset column names, length K, SPECIES-level order — must match
-                 the counts/b_n column order used elsewhere (i.e. already filtered
-                 through load_and_prune_tree's matched-taxa list upstream)
-    synonyms   : optional {old_tree_key: data_key}, as returned by build_synonym_map
-    min_level  : coarsest rank kept as level 0 (drops ranks above it). Default
-                 "phylum" drops "kingdom", which is ~degenerate for a stool cohort
-                 (almost everything is Bacteria).
-
-    Returns
-    -------
-    dict with:
-      levels      : list[list] length L — level l's node identities (tuples of
-                    lineage values from min_level..rank_l). Level L-1 (species) is
-                    guaranteed to equal taxa_names order.
-      membership  : list[FloatTensor] length L — membership[l] is (K_l, K); 1 if
-                    leaf taxon j descends from level-l node i (generalises
-                    parent_mask's semantics from per-tree-node to per-rank-level).
-                    membership[L-1] is eye(K).
-      parent_idx  : list length L — parent_idx[0] is None (root has no parent);
-                    for l>=1, a LongTensor (K_l,) giving each level-l node's
-                    parent's index within level l-1.
-      K_per_level : list[int] length L
-      rank_names  : list[str] length L — canonical rank name per level
+    The ``[psi/2, -psi/2]`` layout is the paper's identifiability projection
+    ``P^l = I - 11^T/|C_k|`` applied to a binary split: it removes the constant
+    per-sibling-group offset the softmax cannot see, so the chain is
+    parameterised directly in the identifiable coordinates rather than being
+    projected after the fact.
     """
     _require_torch()
-    ranks = list(_RANK_PREFIX.keys())
-    if min_level not in ranks:
-        raise ValueError(f"min_level must be one of {ranks}, got {min_level!r}")
-    active_ranks = ranks[ranks.index(min_level):]
-    L = len(active_ranks)
+    n_nodes, K = parent_mask.shape
+    if n_nodes == 0:
+        raise ValueError("tree_levels needs at least one interior node")
 
-    tree = ete3.Tree(str(nwk_path), format=1)
-    ds_key_to_tip = _build_ds_key_to_tip(tree, synonyms)
+    # leaf set -> interior node index, so a child subtree can be recognised
+    key_of = {}
+    for i in range(n_nodes):
+        key_of[tuple(parent_mask[i].nonzero().flatten().tolist())] = i
+    sizes = parent_mask.sum(-1)
+    root = int(torch.argmax(sizes))
+    if int(sizes[root]) != K:
+        raise ValueError(
+            f"no root found: the largest interior node covers {int(sizes[root])} "
+            f"of {K} leaves, so parent_mask is not a single rooted tree")
 
-    K = len(taxa_names)
-    paths = []  # length K; paths[j] = tuple of length L, taxon j's full path
-    for t in taxa_names:
-        tip = ds_key_to_tip.get(t)
-        if tip is None:
-            raise ValueError(
-                f"Taxon {t!r} not found in tree tips — build_rank_levels expects "
-                "taxa_names already filtered through load_and_prune_tree's "
-                "matched-taxa list.")
-        lineage = tip_lineage(tip)
-        if lineage is None:
-            raise ValueError(f"Tip {tip!r} (taxon {t!r}) has no parseable "
-                              "pipe-delimited MetaPhlAn3 lineage.")
-        paths.append(tuple(lineage[r] for r in active_ranks))
+    def child_rows(node: int):
+        """The two children of an interior node, as (K,) leaf-membership rows."""
+        left = left_mask[node]
+        return left, parent_mask[node] - left
 
-    levels: list = [None] * L
-    membership: list = [None] * L
-    parent_idx: list = [None] * L
-    index_of_level: list = [None] * L
+    level_mask, level_split = [], []
+    frontier = [parent_mask[root]]                  # level 0 = the root alone
+    frontier_nodes = [root]                         # None marks a leaf
+    while frontier:
+        level_mask.append(torch.stack(frontier))
+        splits = [i for i in frontier_nodes if i is not None]
+        level_split.append(torch.tensor(splits, dtype=torch.long))
+        nxt, nxt_nodes = [], []
+        for node in frontier_nodes:
+            if node is None:                        # a leaf does not split
+                continue
+            for row in child_rows(node):
+                nxt.append(row)
+                key = tuple(row.nonzero().flatten().tolist())
+                nxt_nodes.append(key_of.get(key) if len(key) > 1 else None)
+        frontier, frontier_nodes = nxt, nxt_nodes
 
-    for l in range(L):
-        node_id_of_taxon = [paths[j][:l + 1] for j in range(K)]
-        if l == L - 1:
-            level_nodes = node_id_of_taxon           # species level: taxa_names order
-        else:
-            level_nodes = sorted(set(node_id_of_taxon))
-        levels[l] = level_nodes
-        index_of = {nid: i for i, nid in enumerate(level_nodes)}
-        index_of_level[l] = index_of
-        K_l = len(level_nodes)
-
-        mem = torch.zeros(K_l, K, dtype=torch.float32)
-        for j in range(K):
-            mem[index_of[node_id_of_taxon[j]], j] = 1.0
-        membership[l] = mem
-
-        if l == 0:
-            parent_idx[l] = None
-        else:
-            prev_index_of = index_of_level[l - 1]
-            pidx = torch.zeros(K_l, dtype=torch.long)
-            for nid, i in index_of.items():
-                pidx[i] = prev_index_of[nid[:-1]]
-            parent_idx[l] = pidx
-
-    if len(set(levels[-1])) != K:
-        raise RuntimeError(
-            f"{K - len(set(levels[-1]))} duplicate species-level lineage paths — "
-            "two different taxa resolved to the same tree lineage.")
-
-    log.info(f"Built rank levels ({min_level}→species): L={L} levels, "
-             f"sizes={[len(lv) for lv in levels]}.")
-    return dict(
-        levels=levels,
-        membership=membership,
-        parent_idx=parent_idx,
-        K_per_level=[len(lv) for lv in levels],
-        rank_names=list(active_ranks),
-    )
+    return {
+        "n_levels":   len(level_mask),
+        "level_mask": level_mask,
+        "level_split": level_split,
+        "level_dim":  [int(m.shape[0]) for m in level_mask],
+    }
 
 
-def segment_log_softmax(
-    z:         torch.Tensor,  # (B, K_l)
-    group_idx: torch.Tensor,  # (K_l,) long, values in [0, n_groups)
-    n_groups:  int,
-) -> torch.Tensor:            # (B, K_l) — log-softmax computed WITHIN each group
-    """
-    Log-softmax of ``z`` computed separately within each sibling group defined by
-    ``group_idx`` (e.g. all level-(l+1) nodes sharing the same level-l parent).
-    Numerically stable via scatter-reduce max-subtraction + scatter-add logsumexp
-    — the grouped analogue of F.log_softmax's stability trick.
+def bootstrap_batch_depth(pool: torch.Tensor, pool_n: torch.Tensor,
+                          batch_id: int, n: int) -> torch.Tensor:
+    """Draw ``n`` real sequencing depths (N_n) from one batch's empirical pool.
+
+    ``pool`` is ``(n_batches, max_pool)``, dense-padded; ``pool_n`` is
+    ``(n_batches,)``, the REAL (unpadded) sample count for that batch. Indices
+    are drawn from ``[0, pool_n[batch_id])``, so the padding columns — whatever
+    they hold — are never read. This is a bootstrap (sampling with replacement),
+    which is what "generated depth heterogeneity should match this batch's real
+    distribution" means when there's no paired real row to reuse a depth from.
     """
     _require_torch()
-    B = z.shape[0]
-    idx = group_idx.unsqueeze(0).expand(B, -1)
-    group_max = z.new_full((B, n_groups), float("-inf"))
-    group_max.scatter_reduce_(1, idx, z, reduce="amax", include_self=True)
-    z_shift = z - group_max.gather(1, idx)
-    group_sumexp = z.new_zeros(B, n_groups)
-    group_sumexp.scatter_add_(1, idx, z_shift.exp())
-    log_denom = group_sumexp.clamp_min(1e-30).log().gather(1, idx)
-    return z_shift - log_denom
-
-
-def poisson_root_loglik(
-    x0: torch.Tensor,  # (B, K_0) observed counts at the root rank level
-    z0: torch.Tensor,  # (B, K_0) latent log-rate at the root rank level
-) -> torch.Tensor:     # (B,)
-    """
-    Poisson log-likelihood at the root rank level (TaxaPLN, arXiv 2507.03588):
-    X_k^0 | Z_k^0 ~ Poisson(exp(Z_k^0)). Drops the log(X!) normalising constant
-    (constant w.r.t. the parameters), matching ltn_log_likelihood's convention.
-    Averaged (not summed) over the K_0 root nodes, for scale-comparability across
-    different min_level/L choices.
-
-    z0 is clamped before exp() -- realistic root-level log-rates are at most
-    ~log(count_depth) (<=~12 for depth=100,000), so a generous clamp at 20 only
-    guards against training-instability blowup (an unconstrained NN output down
-    an exponential link is a standard overflow risk for Poisson-family models),
-    never affects normal training.
-    """
-    _require_torch()
-    return (x0 * z0 - z0.clamp(max=20.0).exp()).mean(dim=-1)
-
-
-def multinomial_level_loglik(
-    x_l:        torch.Tensor,  # (B, K_l) observed counts at level l
-    z_l:        torch.Tensor,  # (B, K_l) latent logits at level l
-    parent_idx: torch.Tensor,  # (K_l,) long — level-l node's parent index in level l-1
-    x_parent:   torch.Tensor,  # (B, K_{l-1}) observed counts at level l-1
-) -> torch.Tensor:             # (B,)
-    """
-    Multinomial log-likelihood for one PLN-Tree level transition (TaxaPLN, arXiv
-    2507.03588): each parent's count is split among its children via
-    Multinomial(X_parent, softmax(Z_children)), softmax computed WITHIN each
-    sibling group (segment_log_softmax). Drops the multinomial normalising
-    constant and averages over active (nonzero-parent) nodes, mirroring
-    ltn_log_likelihood's active-node-averaging convention.
-    """
-    _require_torch()
-    n_groups = x_parent.shape[-1]
-    log_p  = segment_log_softmax(z_l, parent_idx, n_groups)   # (B, K_l)
-    term   = x_l * log_p                                      # (B, K_l)
-    parent_total = x_parent.gather(
-        1, parent_idx.unsqueeze(0).expand(x_l.shape[0], -1))  # (B, K_l)
-    active = (parent_total > 0).float()
-    denom  = active.sum(dim=-1).clamp_min(1.0)
-    return (term * active).sum(dim=-1) / denom
+    b = int(batch_id)
+    n_pool = int(pool_n[b])
+    idx = torch.randint(0, n_pool, (n,), device=pool.device)
+    return pool[b, idx].unsqueeze(-1)

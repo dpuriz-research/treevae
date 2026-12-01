@@ -1,0 +1,11 @@
+{
+  "expected_new_fits": 100,
+  "reused_fits": 10,
+  "planned_fits": 110,
+  "complete_score_cells": 170,
+  "expected_score_cells": 170,
+  "prior_family": "learned Gaussian, common to all factorial cells",
+  "nonneural_plntree": "not defined",
+  "cohort": "full 36-study healthy",
+  "deterministic": "fixed output link / chain locations and no count draw; latent remains random"
+}

@@ -1,0 +1,19 @@
+{
+  "status": "passed",
+  "review_date": "2026-11-10",
+  "source_baseline": "thesis.tex.uploaded_20261110_1621",
+  "mechanical_changes_allowlist": "outputs/_audit/thesis_mechanical_review_20261110/mechanical_changes_allowlist.json",
+  "source_sha256": "75b71b694b9f6a92c9e0067cd1adc3c4954b76d286478c3523daa48e014573fc",
+  "pdf_sha256": "e2296b5da764a0aa11c23315e4822bfe0bb9a44908ebcc0833dda2ae66b0d740",
+  "pdf_pages": 116,
+  "unresolved_references_or_citations": false,
+  "overfull_boxes": 0,
+  "existing_assets_unchanged_during_review": 160,
+  "prior_archive_assets_unchanged": 159,
+  "numeric_tables_changed": 0,
+  "deck_figure_byte_identical": true,
+  "author_prose_rewritten": false,
+  "figure": "fig:latent-uz / Figure 4",
+  "author_review": "AUTHOR_REVIEW_20261110.md",
+  "archive": "thesis_updated_20261110.zip"
+}

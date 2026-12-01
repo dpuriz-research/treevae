@@ -1,4 +1,4 @@
-"""treevae/vamp_prior.py — VampPrior for the u latent (Tomczak & Welling 2018).
+"""VampPrior variants for Gaussian and Dirichlet ``u`` latents.
 
 WHY THIS EXISTS
 ---------------
@@ -37,9 +37,9 @@ USAGE
     feats   = empirical_psi(counts, left_mask, parent_mask)   # encoder features
     model   = VampLTN(..., n_pseudo=100, pseudo_init=feats)
 
-Composes with any ``_CovVAEBase`` subclass, including ones that already override
-``elbo`` — see the identity in ``_Vamp.elbo`` below.  Not wired into
-``loader.build_vae``; construct it directly, or add a config branch there.
+Both variants compose with any ``_CovVAEBase`` subclass, including ones that
+already override ``elbo``, and are available through ``loader.build_vae`` as
+``u_prior="vamp"`` and ``u_prior="vamp_dirichlet"``.
 """
 
 from __future__ import annotations
@@ -49,9 +49,10 @@ import math
 import torch
 import torch.nn as nn
 
-from .model import kl_u_gaussian
+from .model import emit_counts, gen_subject_re, kl_u_gaussian
 
-__all__ = ["VampPrior", "with_vamp_prior"]
+__all__ = ["VampPrior", "DirichletVampPrior", "with_vamp_prior",
+           "with_dirichlet_vamp_prior"]
 
 
 class VampPrior(nn.Module):
@@ -94,8 +95,8 @@ class VampPrior(nn.Module):
     def n_pseudo(self) -> int:
         return self.pseudo.shape[0]
 
-    def components(self, model):
-        """(K, L) mean and log-variance of q(u | pseudo_k)."""
+    def hidden(self, model):
+        """Encoder hidden state for every learned pseudo-input."""
         x = self.pseudo
         if model.enc_cond == "none":
             h = model.enc(x)
@@ -103,9 +104,19 @@ class VampPrior(nn.Module):
             s0 = torch.zeros(len(x), dtype=torch.long, device=x.device)
             h = model.enc(x, s0)
         else:
-            h = torch.stack([
-                model.enc(x, torch.full((len(x),), b, dtype=torch.long, device=x.device))
-                for b in range(model.n_levels)]).mean(0)
+            # One vectorised encoder call instead of n_levels serial calls.
+            # HMC has hundreds of study levels, so the serial form made a
+            # 100-pseudo-input prior hundreds of Python/module passes per
+            # minibatch even though the mathematical operation is one batch.
+            n = len(x)
+            x_all = x.repeat(model.n_levels, 1)
+            levels = torch.arange(model.n_levels, device=x.device).repeat_interleave(n)
+            h = model.enc(x_all, levels).reshape(model.n_levels, n, -1).mean(0)
+        return h
+
+    def components(self, model):
+        """(K, L) mean and log-variance of q(u | pseudo_k)."""
+        h = self.hidden(model)
         return model.enc_mu(h), model.enc_logvar(h).clamp_min(model.u_min_logvar)
 
     def log_prob(self, u, model):
@@ -123,6 +134,37 @@ class VampPrior(nn.Module):
         idx = torch.randint(0, mu_k.shape[0], (n,), device=mu_k.device)
         m, lv = mu_k[idx], lv_k[idx]
         return m + torch.exp(0.5 * lv) * torch.randn_like(m)
+
+
+class DirichletVampPrior(VampPrior):
+    """Mixture of Dirichlet variational posteriors at learned pseudo-inputs.
+
+        p(u) = 1/K sum_k Dir(u; alpha(pseudo_k))
+
+    This is the simplex-valued analogue of :class:`VampPrior`.  It uses the
+    same learned pseudo-inputs and batch-marginal encoder context, but each
+    component is produced by ``DirichletLatent.alpha_head`` rather than by the
+    Gaussian mean/log-variance heads.
+    """
+
+    def components(self, model):
+        if getattr(model, "u_dirichlet", None) is None:
+            raise ValueError("DirichletVampPrior needs a Dirichlet latent")
+        return model.u_dirichlet.concentration(self.hidden(model))
+
+    def log_prob(self, u, model):
+        """log p(u) for a uniform mixture of Dirichlet components."""
+        alpha_k = self.components(model)                         # (K, L)
+        values = u.unsqueeze(1).expand(-1, alpha_k.shape[0], -1) # (B, K, L)
+        lg = torch.distributions.Dirichlet(alpha_k).log_prob(values)
+        return torch.logsumexp(lg, dim=1) - math.log(alpha_k.shape[0])
+
+    @torch.no_grad()
+    def sample(self, n: int, model):
+        """Choose a pseudo-posterior uniformly and draw on the simplex."""
+        alpha_k = self.components(model)
+        idx = torch.randint(0, alpha_k.shape[0], (n,), device=alpha_k.device)
+        return torch.distributions.Dirichlet(alpha_k[idx]).sample()
 
 
 def with_vamp_prior(base_cls):
@@ -148,6 +190,14 @@ def with_vamp_prior(base_cls):
         def __init__(self, *args, n_pseudo: int = 100, pseudo_init=None,
                      pseudo_counts=None, pseudo_cov: str = "marginal", **kwargs):
             super().__init__(*args, **kwargs)
+            if getattr(self, "u_dirichlet", None) is not None:
+                # The delta identity above subtracts an analytic GAUSSIAN kl_u
+                # and the pseudo-input components are Gaussian posteriors; under
+                # a simplex latent neither term is the right object.
+                raise ValueError(
+                    "VampPrior cannot wrap a Dirichlet latent: its objective "
+                    "subtracts the Gaussian u-KL and its components are "
+                    "Gaussian posteriors.")
             if pseudo_init is None and pseudo_counts is not None:
                 # Derive the features with the model's OWN _feature, rather than
                 # letting each caller reimplement it. That method is
@@ -250,9 +300,104 @@ def with_vamp_prior(base_cls):
             props = self._tail(self._gated_props(z, s_tgt, apply_gate, **kw))
             if return_counts:
                 d = depth if depth is not None else self._resolve_depth(n=n, batch_id=batch_id)
-                return props, sample_counts(props, depth=d)
+                return props, emit_counts(self, props, d)
             return props
 
     _Vamp.__name__ = f"Vamp{base_cls.__name__}"
     _Vamp.__qualname__ = _Vamp.__name__
     return _Vamp
+
+
+def with_dirichlet_vamp_prior(base_cls):
+    """Class factory replacing ``Dir(1,...,1)`` with a Dirichlet VampPrior.
+
+    The wrapped model retains a Dirichlet posterior
+    ``q(u|x,s)=Dir(alpha(x,s))``. Its analytic KL against the uniform simplex
+    prior is replaced by the one-sample Monte-Carlo estimate
+
+        E_q[log q(u|x,s) - log 1/K sum_k q(u|pseudo_k)].
+
+    Prior generation samples from that same mixture, so the fitted objective
+    and the distribution used by ``generate(mode="prior")`` agree.
+    """
+
+    class _DirichletVamp(base_cls):
+        def __init__(self, *args, n_pseudo: int = 100, pseudo_init=None,
+                     pseudo_counts=None, pseudo_cov: str = "marginal", **kwargs):
+            requested = kwargs.get("u_prior", "dirichlet")
+            if requested != "dirichlet":
+                raise ValueError(
+                    "Dirichlet VampPrior requires u_prior='dirichlet' in the "
+                    f"wrapped constructor, got {requested!r}.")
+            kwargs["u_prior"] = "dirichlet"
+            super().__init__(*args, **kwargs)
+            if getattr(self, "u_dirichlet", None) is None:
+                raise ValueError("Dirichlet VampPrior did not build a Dirichlet latent")
+            if pseudo_init is None and pseudo_counts is not None:
+                with torch.no_grad():
+                    pseudo_init = self._feature(pseudo_counts)
+            if pseudo_init is None:
+                raise ValueError(
+                    "pseudo_init or pseudo_counts is required for a Dirichlet "
+                    "VampPrior")
+            if pseudo_init.shape[0] < n_pseudo:
+                raise ValueError(f"pseudo_init has {pseudo_init.shape[0]} rows, "
+                                 f"need >= n_pseudo={n_pseudo}")
+            if getattr(self, "free_bits", 0.0):
+                raise ValueError(
+                    "free_bits is undefined under a Dirichlet mixture prior; "
+                    "set free_bits=0.")
+            self.vamp = DirichletVampPrior(
+                pseudo_init[:n_pseudo], pseudo_cov)
+
+        def elbo(self, counts, s=None, beta: float = 1.0, n_train: int = None,
+                 subj=None):
+            loss, diag = super().elbo(counts, s, beta, n_train, subj)
+            h = self._enc_hidden(counts, s)
+            alpha = self.u_dirichlet.concentration(h)
+            u = self.u_dirichlet.rsample(alpha)
+            kl_uniform = self.u_dirichlet.kl(alpha)
+            log_q = torch.distributions.Dirichlet(alpha).log_prob(u)
+            kl_vamp = (log_q - self.vamp.log_prob(u, self)).mean()
+            diag = dict(diag)
+            diag["kl"] = kl_vamp.detach()
+            return loss + beta * (kl_vamp - kl_uniform), diag
+
+        @torch.no_grad()
+        def sample_u_prior(self, n: int, device=None):
+            return self.vamp.sample(n, self)
+
+        @torch.no_grad()
+        def generate(self, batch_id, n, mode="prior", vamp_counts=None,
+                     vamp_s=None, return_counts=False, depth=None,
+                     apply_gate=True, cov_free=False, **kw):
+            # The parent's prior path already calls our sample_u_prior override.
+            if mode != "vamp":
+                return super().generate(
+                    batch_id, n, mode=mode, vamp_counts=vamp_counts,
+                    vamp_s=vamp_s, return_counts=return_counts, depth=depth,
+                    apply_gate=apply_gate, cov_free=cov_free, **kw)
+
+            # The generic mode="vamp" path calls encode()+Gaussian reparam().
+            # A Dirichlet posterior instead needs alpha and Dirichlet.rsample().
+            if vamp_counts is None:
+                raise ValueError("mode='vamp' needs vamp_counts")
+            device = self.enc_mu.weight.device
+            idx = torch.randint(0, vamp_counts.shape[0], (n,), device=device)
+            s_enc = vamp_s[idx].to(device) if vamp_s is not None else None
+            h = self._enc_hidden(vamp_counts[idx].to(device), s_enc)
+            u = self.u_dirichlet.rsample(self.u_dirichlet.concentration(h))
+            s_tgt = torch.full((n,), int(batch_id), dtype=torch.long, device=device)
+            z = u if cov_free else self._apply_uz(u, s_tgt, sample=True)
+            z = gen_subject_re(self, z, n, device)
+            props = self._tail(self._gated_props(z, s_tgt, apply_gate, **kw))
+            if return_counts:
+                from .tree import sample_counts
+                d = depth if depth is not None else self._resolve_depth(
+                    n=n, batch_id=batch_id, z=z, s=s_tgt)
+                return props, emit_counts(self, props, d)
+            return props
+
+    _DirichletVamp.__name__ = f"DirichletVamp{base_cls.__name__}"
+    _DirichletVamp.__qualname__ = _DirichletVamp.__name__
+    return _DirichletVamp

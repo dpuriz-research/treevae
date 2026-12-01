@@ -28,7 +28,7 @@ import torch
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
-from treevae import load_bundle, TreeRatioVAE   # noqa: E402
+from treevae import load_bundle, build_model   # noqa: E402
 from treevae.logging_utils import setup_logging, log_context, stamp_fig, stamp_df   # noqa: E402
 
 import matplotlib
@@ -46,7 +46,7 @@ def gen_pooled(model, bundle, batches, cap, apply_gate, device, rng):
         if len(idx) > cap:
             idx = rng.choice(idx, cap, replace=False)
         _, gc = model.generate(int(bid), len(idx), mode="vamp",
-                               vamp_counts=counts_all, vamp_b=b_all,
+                               vamp_counts=counts_all, vamp_s=b_all,
                                return_counts=True, apply_gate=apply_gate)
         out.append(gc.cpu().numpy())
     return np.concatenate(out)
@@ -83,22 +83,9 @@ def main():
     log_context(log, args=vars(args))
     ckpt = torch.load(run / "best_model.pt", map_location=device, weights_only=False)
     cfg = ckpt["config"]
-    log.info(f"run: {run}  out_dir: {out_dir}  batch_mode: {cfg.get('batch_mode','fixed')}")
+    log.info(f"run: {run}  out_dir: {out_dir}  loss_mode: {cfg.get('loss_mode','elbo')}")
     bundle = load_bundle(cfg, ROOT)
-    model = TreeRatioVAE(
-        n_nodes=bundle["n_nodes"], K=bundle["K"], n_batches=bundle["n_batches"],
-        left_mask=bundle["left_mask"], parent_mask=bundle["parent_mask"],
-        latent_dim=cfg["latent_dim"], hidden=cfg["hidden"], n_layers=cfg["n_layers"],
-        count_depth=cfg["count_depth"],
-        batch_mode=cfg.get("batch_mode", "fixed"), re_dim=cfg.get("re_dim", 16),
-        n_labels=ckpt.get("n_labels", bundle.get("n_labels", 1)),
-        uz_type=ckpt.get("uz_type", cfg.get("uz_type", "film")),
-        zu_prior_scale=cfg.get("zu_prior_scale", 0.0),
-        learn_zu_prior_scale=cfg.get("learn_zu_prior_scale", False),
-        kl_z_weight=cfg.get("kl_z_weight", 1.0),
-        psi_explicit_effects=cfg.get("psi_explicit_effects", False),
-        psi_noise_rank=cfg.get("psi_noise_rank", 8)).to(device)
-    model.load_state_dict(ckpt["state_dict"]); model.eval()
+    model = build_model(ckpt, bundle, device)
 
     K = bundle["K"]
     uniq, cnt = np.unique(bundle["b_n"].numpy(), return_counts=True)

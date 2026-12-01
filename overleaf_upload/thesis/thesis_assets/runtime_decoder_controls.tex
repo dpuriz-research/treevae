@@ -1,0 +1,21 @@
+\begin{table}[!ht]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\caption{Runtime of the corresponding pooled healthy-cohort controls, seed 0. Fit seconds sum recorded training/validation epoch times and exclude loading; historical fitting nodes differ. Inference is the median of three calls for 500 samples, after warm-up, on one CPU node with four threads. Sampling-only variants reuse the same fit; direct proportions omit multinomial sampling.}
+\label{tab:runtime-neural}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llrrr}
+\toprule
+Model & Variant & Epochs & Fit (s) & Generate 500 (ms) \\
+\midrule
+DM & Neural & 109 & 47.4 & 37.3 \\
+DM & Nonneural & 108 & 170.2 & 90.0 \\
+DTM & Neural & 97 & 48.8 & 46.7 \\
+DTM & Nonneural & 196 & 327.6 & 92.3 \\
+LTN & Neural & 600 & 299.0 & 30.7 \\
+LTN & Nonneural & 600 & 1046.1 & 78.7 \\
+\bottomrule
+\end{tabular}
+}
+\end{table}

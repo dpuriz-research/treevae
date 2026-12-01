@@ -122,7 +122,47 @@ try:
     check("poisson is refused when the data carry no real depth", False)
 except ValueError as exc:
     check("poisson is refused when the data carry no real depth", True, str(exc)[:70])
-check(f"DEPTH_GEN_MODES == {DEPTH_GEN_MODES}", DEPTH_GEN_MODES == ("empirical", "poisson"))
+check(f"DEPTH_GEN_MODES == {DEPTH_GEN_MODES}",
+      DEPTH_GEN_MODES == ("empirical", "poisson", "poisson_global"))
+
+print("\n[4] depth_gen='poisson_global' estimates ONE rate shared by every batch")
+GLOBAL_MLE = float(depth.mean())
+mg = build_vae("tree", dict(BASE, count_depth="observed", depth_gen="poisson_global"), BUNDLE)
+check("a single rate parameter", tuple(mg.depth_log_lambda.shape) == (1,),
+      f"shape {tuple(mg.depth_log_lambda.shape)}")
+opt = torch.optim.Adam(mg.parameters(), lr=2e-2)
+for _ in range(400):
+    loss, _ = mg.elbo(counts, s, beta=1.0, n_train=B, subj=torch.arange(B))
+    opt.zero_grad()
+    loss.backward()
+    torch.nn.utils.clip_grad_norm_(mg.parameters(), 5.0)
+    opt.step()
+lam_g = float(mg.depth_log_lambda.exp().detach()[0])
+check("lambda_hat recovers the global Poisson MLE (overall mean depth)",
+      abs(lam_g - GLOBAL_MLE) / GLOBAL_MLE < 1e-3, f"{lam_g:.1f} vs {GLOBAL_MLE:.1f}")
+gm = []
+for b in range(NB):
+    _, c = mg.generate(batch_id=b, n=600, mode="prior", return_counts=True)
+    gm.append(float(c.sum(-1).float().mean()))
+check("every batch generates at the one global rate",
+      all(abs(g - GLOBAL_MLE) / GLOBAL_MLE < 0.02 for g in gm),
+      f"gen means {[round(g, 1) for g in gm]} vs {GLOBAL_MLE:.1f}")
+try:
+    build_vae("tree", dict(BASE, count_depth=100_000, depth_gen="poisson_global"), BUNDLE)
+    check("poisson_global is refused when the data carry no real depth", False)
+except ValueError as exc:
+    check("poisson_global is refused when the data carry no real depth", True, str(exc)[:70])
+try:
+    mp = build_vae("pln", dict(BASE, count_depth="observed", depth_gen="poisson_global"), BUNDLE)
+    pm = []
+    for b in range(NB):
+        _, c = mp.generate(batch_id=b, n=600, mode="prior", return_counts=True)
+        pm.append(float(c.sum(-1).float().mean()))
+    check("PLN draws N at the one global mean depth under poisson_global",
+          all(abs(g - GLOBAL_MLE) / GLOBAL_MLE < 0.02 for g in pm),
+          f"gen means {[round(g, 1) for g in pm]} vs {GLOBAL_MLE:.1f}")
+except Exception as exc:                                            # noqa: BLE001
+    check("PLN draws N at the one global mean depth under poisson_global", False, str(exc)[:120])
 
 print()
 if FAILURES:

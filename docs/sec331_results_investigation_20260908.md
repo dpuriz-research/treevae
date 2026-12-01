@@ -1,0 +1,81 @@
+# Verification of §3.3.1 results and LTN temperature investigation
+
+September 8, 2026. **All 615 numeric entries in the pasted 11 tables, including their bolded minima, match the underlying saved results. Fresh checkpoint evaluation supports the large Dirichlet-versus-Gaussian generation gap, but not every close within-family or DM–DTM ranking. LTN richness can be improved substantially with post-hoc temperature calibration; targeting low-abundance probabilities causes much less distortion than globally sharpening the composition.**
+
+This work adds analysis scripts, reports, tables, figures, and cached audit data. It does not alter trained weights, existing score JSON files, the pasted tables, or production model behavior.
+
+**Verification and interpretation.**
+
+- Parsed all 615 numeric entries and checked their stated selection rules against all 290 `metrics_paper.json` files. All matched at displayed precision, with no bolding errors. All eight exported scoreboard shards contain the same 290 unique runs and identical numeric metrics. See `table_cell_audit.csv`, `table_audit.json`, and `table_verification.log` in the evidence directory.
+- The first nine tables really use the raw argmin of `gen_bray_curtis` across each family's cells. That includes the `free_bits=0.25` DM/DTM anchor, despite captions referring only to covariance and decoder axes. Explicitly mention that choice. These winners differ from **11 of the 30** entries in `_promoted.json`, which instead uses a 10% tolerance and a simplicity preference. Neither rule is an arithmetic error; use the same clearly named rule wherever results are compared.
+- Reloaded all 30 winning checkpoints and independently rescored each with three fixed sampling seeds: **90 fresh evaluations**. Prior generation used 128 draws per batch, distance cap 64; posterior reconstruction used up to 32 observations per batch and four draws per observation. These settings trade greater prior sampling precision for smaller real-distance/posterior subsamples than the original evaluator's defaults (30 prior/posterior draws, cap 200). They are not an attempt to reproduce the original random draws exactly. See `winner_rescores.csv` and `rescore_summary.csv`.
+- Rebuilt all five real datasets. Their sizes agree with the checkpoint metadata: combined4 1,340 × 150, combined10 7,850 × 140, disease 10,060 × 144, healthy 7,433 × 137, and HMC 109,443 × 130, with 4/10/45/36/322 batches. Three local cMD rebuilds had tied-prevalence taxa in a different order: two columns exchanged in combined4, four in disease, and two in healthy. The taxon sets agreed. I explicitly reordered counts to saved checkpoint taxa and used saved tree masks before evaluation. The current general scorer does not enforce this alignment. This is a cross-environment reproducibility risk, not proof the original cluster scores were misaligned.
+- Every selected checkpoint uses **training seed 42**. The fresh three-seed results quantify Monte Carlo variability of fixed checkpoints, not training-seed uncertainty or uncertainty from selecting the best of a grid. The default scorer does not reset PyTorch's RNG per run and its JSON does not record the sampling seed/draw settings. Record these settings and checkpoint/data hashes in future score outputs.
+
+The family-scale conclusion survives rescoring: DM/DTM generate much closer distributions than the Gaussian-composition models. Some small conclusions do not. On disease, the saved scores favor DTM (0.0347 versus DM 0.0356), whereas fresh scores are **DM 0.0368 ± 0.0007 versus DTM 0.0376 ± 0.0016**. On healthy, fresh DM/DTM means are 0.0449/0.0446, with sampling SDs around 0.0015/0.0022. Treat these as close comparisons, not established family wins. Combined4 LN's saved selected score 0.0973 becomes 0.1197 ± 0.0062; PLN-Tree's 0.1548 becomes 0.1921 ± 0.0073. These changes make winner-selection optimism, sampling variability, and evaluation provenance important; this audit does not identify one exclusive cause for each difference.
+
+Several experimental qualifications matter before the tables become thesis claims:
+
+1. **LTN and Poisson-root LTN receive different initialization.** `experiments/train_treevae.py:471` initializes `dec_psi.bias` from empirical tree log-ratios only when `model_type == "tree"`; `pln_tree` does not receive it. The selected checkpoint configurations leave that default enabled for LTN. Therefore the LTN–PLN-Tree comparison changes both depth modeling and initialization. Run an otherwise matched initialization control before attributing the entire gap to Poisson depth. This is a concrete confound, not a demonstrated explanation of its magnitude.
+2. **Some winners have not established convergence.** All six selected HMC runs reach the 150-epoch cap; LN/LTN/PLN/PLN-Tree select epochs 149/147/150/149. Healthy LTN selects epoch 598 of 600, and several other cMD Gaussian winners also remain near the cap. Show best epoch/cap and convergence traces rather than describing the families as equally converged.
+3. **PLN and PLN-Tree remain compatibility names for Poisson-root LN/LTN.** They are not the Chapter 2 joint Gaussian taxon-log-rate / levelwise Gaussian Markov models. The supplementary tables use PR-LN and PR-LTN to make this distinction visible. See the earlier thesis consistency audit for the derivation.
+4. **Low batch predictability is not sufficient evidence of useful batch correction.** A representation can lose both batch and biology. Normalize balanced accuracy by exact chance, and pair it with phenotype retention and latent information diagnostics. For example, LTN's HMC `acc_u ≈ 0.18` is about 58 times chance, despite looking small on a 0–1 scale. DM/DTM's much worse paired reconstruction also makes an information-loss check useful. It does not alone prove posterior collapse.
+5. **Free bits are not uniformly beneficial.** The matched mhattn ablation improves DM generation in all five saved comparisons, but DTM generation improves in combined10/healthy and worsens in combined4/disease/HMC. Disease DTM's `acc_u/chance` also rises from 2.90 to 3.15. The anchor should be interpreted as a controlled ablation rather than a universal correction rule.
+6. **Table 9's classifier preprocessing still needs correction.** `StandardScaler` is fitted before cross-validation in `evaluate_paper_metrics.py:222`. Put it inside the cross-validation pipeline before treating those numbers as a fully held-out classifier evaluation. This audit verified the saved values but did not recompute the classifier table.
+
+Use more precise metric labels. Generative Bray–Curtis/Aitchison are **two-sample energy statistics**, not mean pairwise distances, and unbiased estimates can be negative. Ground-truth richness MSE averages squared errors for matched sample/draw pairs; generative richness MSE squares the difference of batch means and then averages over batches. Their square roots have different meanings. Neither richness MSE records the direction of error or fully assesses richness dispersion. Selecting and reporting the best cell on the same cohort score also requires an independent final evaluation before inferential claims.
+
+**Why LTN's richness error is compatible with good abundance reconstruction.** Richness counts every detected taxon equally, while Bray–Curtis and Shannon depend on abundance. For multinomial sampling,
+
+\[
+E[R\mid p,N]=\sum_{k=1}^K\{1-(1-p_k)^N\}.
+\]
+
+A tiny positive probability can therefore produce a detected taxon at the tens-of-millions read depths used for cMD. In the evaluation split, unmodified LTN generates mean richness about 146 versus real 57 on combined4 and about 121 versus real 61 on combined10, even while dominant abundances reconstruct reasonably. This is excess low-abundance support, not simply a badly reconstructed dominant composition.
+
+**Temperature experiment.** I tested 45 settings per cohort: the unmodified baseline; node-logit temperatures `psi/T`; leaf-composition temperatures proportional to `p^(1/T)`; scales on the Gaussian residual in `mu + scale*eps`; and a tail-only temperature with three probability cutoffs. The last control is a proposed post-processing rule, not an existing fitted likelihood parameter:
+
+\[
+w_k=\begin{cases}p_k,&p_k\geq c,\\c(p_k/c)^{1/T},&p_k<c,\end{cases}
+\qquad p'_k=w_k/\sum_jw_j.
+\]
+
+For `T<1`, this suppresses low-abundance probabilities before normalization while preserving ratios among taxa above the cutoff. It still produces a proper composition; observed zeros arise from count sampling, not from inserting a hard binary mask. Global normalization can change all probabilities, so it does not leave dominant abundances literally unchanged.
+
+Within every batch, observations were partitioned 50/50 with split seed 981. A calibration screen used 128 fresh prior compositions per batch, exact conditional expected count richness, and probability-level Bray–Curtis energy; it selected one setting per control type by equal-batch richness error. The selected tail setting also satisfied a calibration constraint of no more than 10% deterioration in probability-level generative Bray–Curtis. Evaluation used the remaining observations, 128 new prior count samples per batch, up to 32 paired real observations × four posterior draws, and three fresh sampling seeds (201–203). Depth was kept at the model's existing real-depth convention. A single temperature/cutoff pair is used across all batches within a cohort. The prior-calibrated settings were reused unchanged for posterior reconstruction.
+
+The held-aside observations were not excluded from the original VAE's training/validation procedure. Consequently this is **an exploratory within-cohort calibration study on fixed checkpoints**, not a final out-of-sample validation of the VAE. No retraining was performed.
+
+| Cohort | T | Cutoff c | Prior richness MSE, baseline → tail | Reduction | Generative BC, baseline → tail | Posterior richness MSE, baseline → tail |
+|---|---:|---:|---:|---:|---:|---:|
+| combined4 | 0.3 | 0.01 | 8116.3 → 168.0 | 97.9% | 0.0988 → 0.1038 | 8505.5 → 208.2 |
+| combined10 | 0.3 | 0.001 | 3832.9 → 226.8 | 94.1% | 0.0997 → 0.1006 | 4266.7 → 74.3 |
+| disease_nonnewborn | 0.3 | 0.001 | 4353.6 → 259.0 | 94.1% | 0.1156 → 0.1163 | 4820.3 → 28.8 |
+| healthy_nonnewborn | 0.3 | 0.001 | 4145.9 → 275.1 | 93.4% | 0.1134 → 0.1140 | 4249.2 → 27.2 |
+| hmc_qc | 0.5 | 0.001 | 1172.3 → 403.1 | 65.6% | 0.2178 → 0.2177 | 442.1 → 16.6 |
+
+These baselines are freshly evaluated with the same samples and budgets as their calibrated counterparts; they are deliberately not copied from the original tables. Tail-only temperature reduces prior richness MSE by **93–98% on cMD and 66% on HMC**, and posterior richness MSE by **96–99% across the five cohorts**. Generative BC increases by 0.5–0.9% on three cMD cohorts, by 5.1% on combined4, and is essentially unchanged on HMC. Posterior BC increases by approximately 0.2–2.5% outside combined4, and 9.7% on combined4.
+
+Global sharpening also improves richness, but its cost is much larger: on combined10, leaf temperature 0.5 changes posterior BC from 0.0508 to 0.3211 and generative BC from 0.0997 to 0.1649. Changing residual scale to 2 increases posterior BC to 0.5557. Tail temperature 0.3 below 0.001 instead gives posterior BC 0.0509 and generative BC 0.1006. This is why I recommend testing the tail control rather than adding one global temperature indiscriminately.
+
+The improvement is not universal across every metric. Disease/healthy posterior Aitchison distances worsen modestly under tail calibration; HMC's improves substantially. Some apparent richness recovery also trades false positives for false negatives. Combined4's posterior extra taxa fall from about 90 to 18 per sample, but missing taxa rise from effectively zero to about 11. On disease, extra taxa fall from about 68 to 5 while missing taxa rise to about 4. The supplementary posterior table reports this explicitly. Prior richness error also remains materially above DM/DTM in several cohorts. Matching richness alone does not establish correct taxon prevalence, biological structure, or superiority over the other families.
+
+`temperature_summary.csv` includes paired batch-bootstrap intervals for score differences. They condition on the fixed checkpoints and the three generated evaluations and are not training-uncertainty intervals. With only four batches, combined4's population-level uncertainty is especially weakly characterized. A final thesis experiment should select calibration settings on validation data and freeze them for a genuinely untouched test set, repeat training seeds, and apply comparable calibration opportunities to LN and the Poisson-root controls.
+
+**Tables worth including, in priority order.** Rather than adding many more single-metric tables to the current eleven, consolidate the main results and move the detailed covariance/conditioner grids to an appendix.
+
+1. **Selected configurations and convergence/provenance.** Give covariance/rank or precision penalty, conditioner, free bits, actual likelihood identity, best epoch/cap, parameter count, training seeds, and sampling budgets. This makes the selected comparisons interpretable and exposes incomplete convergence and initialization differences. A 30-row checkpoint table is provided.
+2. **Richness calibration with signed bias and dispersion.** Show real/generated mean richness, signed bias, within-batch SD or IQR, and taxon false-positive/false-negative counts alongside MSE. This distinguishes systematic excess support from incorrect variability. The temperature CSVs contain the real/generated means and SDs; the provided posterior table includes FP/FN counts.
+3. **Temperature–fidelity trade-off.** Use the prior and posterior tables supplied here, with the threshold/temperature, untouched baseline, richness error, Bray–Curtis, and Aitchison/Shannon in the appendix. Clearly label it as post-hoc calibration. The accompanying figure compares all four control types.
+4. **Uncertainty and controlled free-bits ablation.** Add independent training-seed means/intervals for final selected cells. The provided three-Monte-Carlo-seed table is an immediate improvement in transparency, but not a replacement for training repeats. The matched free-bits table prevents the anchor from being confused with a conditioner effect.
+5. **Biology retention versus batch removal.** This requires additional computation: phenotype prediction or association from `u`, `z`, and raw composition with fold-local preprocessing; batch-matched/stratified comparisons where feasible; and latent KL/active-dimension diagnostics. The existing batch classifier cannot answer this question. Avoid disease-prediction claims for the healthy-only cohort, and report the degree of disease–batch confounding.
+6. **Depth sensitivity, if space allows.** At matched count depths, show real and generated richness and fidelity. This isolates the finite-depth detection mechanism from the composition family. Specify whether downsampling is hypergeometric rarefaction or multinomial resampling; they are different experiments.
+
+**Deliverables and checks.**
+
+- `docs/sec331_additional_tables_20260908.tex`: five generated LaTeX tables (prior temperature, posterior temperature, Monte Carlo rescores, controlled free bits, selected configurations).
+- `outputs/sec331_investigation_20260908/ltn_temperature_tradeoff.pdf` and `.png`: exportable comparison figure.
+- `experiments/ltn_temperature_investigation.py`: reproducible temperature experiment; `--cohorts` selects cohorts and `--overwrite` recomputes its own derived outputs. Prepared bundle caches and selection manifests are in the evidence directory.
+- `outputs/sec331_investigation_20260908/`: complete cell audit, 90 rescores, checkpoint provenance, calibration grids, per-batch/per-seed evaluation, bootstrap summaries, and diagnostic logs.
+
+The temperature baseline agrees with production generation to maximum probability error 1.2e-7; every control reduces to the baseline at temperature/scale 1. The expected-richness calculation agrees with a 20,000-draw count simulation, and all final reported temperature metrics are finite. Existing original scores and model weights remain unchanged.

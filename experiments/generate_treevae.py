@@ -24,7 +24,7 @@ import torch
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
-from treevae import load_bundle, TreeRatioVAE   # noqa: E402
+from treevae import load_bundle, build_model   # noqa: E402
 from treevae.logging_utils import setup_logging, log_context, stamp_fig, stamp_df   # noqa: E402
 
 import matplotlib
@@ -91,26 +91,11 @@ def main():
 
     ckpt = torch.load(run / "best_model.pt", map_location=device, weights_only=False)
     cfg  = ckpt["config"]
-    log.info(f"loaded checkpoint: batch_mode={cfg.get('batch_mode','fixed')}  "
+    log.info(f"loaded checkpoint: loss_mode={cfg.get('loss_mode','elbo')}  "
              f"model_type={ckpt.get('model_type','tree')}")
     bundle = load_bundle(cfg, ROOT)
 
-    model = TreeRatioVAE(
-        n_nodes=bundle["n_nodes"], K=bundle["K"], n_batches=bundle["n_batches"],
-        left_mask=bundle["left_mask"], parent_mask=bundle["parent_mask"],
-        latent_dim=cfg["latent_dim"], hidden=cfg["hidden"], n_layers=cfg["n_layers"],
-        count_depth=cfg["count_depth"],
-        batch_mode=cfg.get("batch_mode", "fixed"), re_dim=cfg.get("re_dim", 16),
-        n_labels=ckpt.get("n_labels", bundle.get("n_labels", 1)),
-        uz_type=ckpt.get("uz_type", cfg.get("uz_type", "film")),
-        enc_cond=ckpt.get("enc_cond", cfg.get("enc_cond", "batch")),
-        zu_prior_scale=cfg.get("zu_prior_scale", 0.0),
-        learn_zu_prior_scale=cfg.get("learn_zu_prior_scale", False),
-        kl_z_weight=cfg.get("kl_z_weight", 1.0),
-        psi_explicit_effects=cfg.get("psi_explicit_effects", False),
-        psi_noise_rank=cfg.get("psi_noise_rank", 8)).to(device)
-    model.load_state_dict(ckpt["state_dict"])
-    model.eval()
+    model = build_model(ckpt, bundle, device)
 
     ds      = bundle["dataset"]
     props   = ds.props.numpy()                 # (N, K) real relative abundances
@@ -129,7 +114,7 @@ def main():
         real = props[mask]
         n_gen = min(args.n_per_batch, max(real.shape[0], 50))
         gp = model.generate(int(bid), n_gen, mode=args.mode,
-                            vamp_counts=counts, vamp_b=b_n, vamp_s=s_n).cpu().numpy()
+                            vamp_counts=counts, vamp_s=b_n).cpu().numpy()
 
         Xr, Xg = clr(real), clr(gp)
         mmd = rbf_mmd2(Xr, Xg)

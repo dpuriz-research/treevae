@@ -8,8 +8,9 @@ in whether the phylogenetic tree is used:
   Tree VAE  (TreeRatioVAE) — binomial tree-ratio (LTN) likelihood on the tree
   Tree-free (FlatVAE)      — flat softmax/Multinomial likelihood over the K taxa
 
-Both share the encoder, FiLM batch conditioning, per-taxon hurdle gate, latent,
-counts (depth) and VAMP generation, so the comparison isolates the tree's effect.
+Both share the encoder, batch-conditioning family, per-taxon hurdle gate, latent,
+counts (depth), label-conditioned u->z module and VAMP generation, so the
+comparison isolates the tree's effect.
 
 Generation fidelity is scored on metrics that are comparable across the two
 (likelihood-agnostic): MMD²(CLR), alpha-diversity error, Bray–Curtis gap,
@@ -34,7 +35,8 @@ from torch.utils.data import DataLoader, random_split
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
-from treevae import load_bundle, TreeRatioVAE, FlatVAE   # noqa: E402
+from treevae import load_bundle, TreeRatioVAE, FlatVAE
+from treevae.loader import common_kwargs   # noqa: E402
 from treevae.logging_utils import setup_logging, log_context, stamp_fig, stamp_df   # noqa: E402
 
 try:
@@ -96,17 +98,18 @@ def train(model, train_dl, val_dl, cfg, n_train, device, epochs, tag):
     for ep in range(1, epochs + 1):
         beta = cfg["beta"] * min(1.0, ep / max(1, cfg["kl_warmup"]))
         model.train()
-        for counts, _p, b in train_dl:
-            counts, b = counts.to(device), b.to(device)
-            loss, _ = model.elbo(counts, b, beta=beta, n_train=n_train)
+        for counts, _p, b, s, subj in train_dl:
+            counts, b, s, subj = counts.to(device), b.to(device), s.to(device), subj.to(device)
+            loss, _ = model.elbo(counts, b, beta=beta, n_train=n_train, subj=subj)
             opt.zero_grad(); loss.backward()
             torch.nn.utils.clip_grad_norm_(model.parameters(), 5.0); opt.step()
         sched.step()
         model.eval(); vtot = vn = 0.0
         with torch.no_grad():
-            for counts, _p, b in val_dl:
-                counts, b = counts.to(device), b.to(device)
-                l, _ = model.elbo(counts, b, beta=cfg["beta"], n_train=n_train)
+            for counts, _p, b, s, subj in val_dl:
+                counts, b, s, subj = counts.to(device), b.to(device), s.to(device), subj.to(device)
+                l, _ = model.elbo(counts, b, beta=cfg["beta"],
+                                  n_train=n_train, subj=subj)
                 vtot += float(l) * counts.shape[0]; vn += counts.shape[0]
         v = vtot / vn
         if v < best - 1e-4:
@@ -127,7 +130,7 @@ def generate_pooled(model, bundle, batches, cap, device, rng):
             idx = rng.choice(idx, cap, replace=False)
         reals.append(counts_all[idx].numpy())
         _, gc = model.generate(int(bid), len(idx), mode="vamp",
-                               vamp_counts=counts_all, vamp_b=b_all, return_counts=True)
+                               vamp_counts=counts_all, vamp_s=b_all, return_counts=True)
         gens.append(gc.cpu().numpy())
     return np.concatenate(reals), np.concatenate(gens)
 
@@ -159,7 +162,6 @@ def main():
     ap.add_argument("--epochs", type=int, default=60)
     ap.add_argument("--top-batches", type=int, default=8)
     ap.add_argument("--cap", type=int, default=300)
-    ap.add_argument("--batch-mode", default=None, help="override config batch_mode for both models")
     ap.add_argument("--min-prevalence", type=float, default=None,
                     help="override global prevalence threshold (fraction of all samples)")
     ap.add_argument("--exclude-studies", default=None,
@@ -173,15 +175,12 @@ def main():
     args = ap.parse_args()
 
     cfg = json.loads((ROOT / args.config).read_text())
-    if args.batch_mode:
-        cfg["batch_mode"] = args.batch_mode
     if args.min_prevalence is not None:
         cfg["min_prevalence"] = args.min_prevalence
     if args.exclude_studies is not None:
         cfg["exclude_studies"] = [s.strip() for s in args.exclude_studies.split(",") if s.strip()]
     if args.min_participants is not None:
         cfg["min_study_participants"] = args.min_participants
-    bmode = cfg.get("batch_mode", "fixed")
     log, logfile = setup_logging("compare_treefree")
     log_context(log, config=cfg, args=vars(args))
     print(f"[compare] min_prevalence(global)={cfg['min_prevalence']}  "
@@ -199,14 +198,13 @@ def main():
     tdl = DataLoader(tr, batch_size=cfg["batch_size"], shuffle=True)
     vdl = DataLoader(va, batch_size=cfg["batch_size"])
 
-    common = dict(K=bundle["K"], n_batches=bundle["n_batches"], latent_dim=cfg["latent_dim"],
-                  hidden=cfg["hidden"], n_layers=cfg["n_layers"], count_depth=cfg["count_depth"],
-                  batch_mode=bmode, re_dim=cfg.get("re_dim", 16))
+    common = common_kwargs(cfg, bundle)
 
     uniq, cnt = np.unique(bundle["b_n"].numpy(), return_counts=True)
     batches = list(uniq[np.argsort(cnt)[::-1]][: args.top_batches])
     seeds   = [int(s) for s in str(args.seeds).split(",") if s != ""]
-    print(f"[compare] batch_mode={bmode}  epochs={args.epochs}  seeds={seeds}")
+    print(f"[compare] loss_mode={cfg.get('loss_mode','elbo')}  "
+          f"uz_type={cfg.get('uz_type','xattn1')}  epochs={args.epochs}  seeds={seeds}")
 
     # per-seed metric dicts for each model
     per_seed = {"Tree VAE": [], "Tree-free": []}

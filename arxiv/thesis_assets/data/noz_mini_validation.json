@@ -1,0 +1,551 @@
+{
+  "score_files": 135,
+  "n_seeds": 3,
+  "cells": 45,
+  "config_seed_split_checks": true,
+  "matched_west5_test_id_hashes": true,
+  "aggregate_max_absolute_error": 5.684341886080802e-14,
+  "protocol_review": "experiments/score_noz_mini.py loads held-out test rows through require_holdout=True; neural decoders remain; no BC/richness/MMD scores exist for this covariance-only pilot.",
+  "sources": [
+    {
+      "path": "outputs/noz_mini/s0/lld_noz/lld_noz_dm/metrics_noz.json",
+      "sha256": "50fe0b46850f093e87a0595bdba8e79b535d6d586fdb339cac2f2d6ea96f7065"
+    },
+    {
+      "path": "outputs/noz_mini/s1/lld_noz/lld_noz_dm/metrics_noz.json",
+      "sha256": "83d7e8ddc4be5e913fd5f525d31826262016d4646021e94a8d22f5f3b4f5b21b"
+    },
+    {
+      "path": "outputs/noz_mini/s2/lld_noz/lld_noz_dm/metrics_noz.json",
+      "sha256": "b24b0f07c85ad731ea4cc2a9cebefe7711f09ea326fc06aed14f09901080c84a"
+    },
+    {
+      "path": "outputs/noz_mini/s0/lld_noz/lld_noz_dtm/metrics_noz.json",
+      "sha256": "a660f731d116bcd349c482e589e6e2e24c1e607fb76d8b93282fdafc4e4feb01"
+    },
+    {
+      "path": "outputs/noz_mini/s1/lld_noz/lld_noz_dtm/metrics_noz.json",
+      "sha256": "28b8009732af1fc39e8b705592ecbe7346a719377a93229bb4b8cc5ff3a06f57"
+    },
+    {
+      "path": "outputs/noz_mini/s2/lld_noz/lld_noz_dtm/metrics_noz.json",
+      "sha256": "eddcdb6926389622b4c4c30293180df724cfa36aa7c7d9207b01cf26f19b7609"
+    },
+    {
+      "path": "outputs/noz_mini/s0/lld_noz/lld_noz_plntree_diag/metrics_noz.json",
+      "sha256": "c26b52baf85118de56eb35129ad1fd7de8a89a5bdb3128c8bbe92e86f21c8ea4"
+    },
+    {
+      "path": "outputs/noz_mini/s1/lld_noz/lld_noz_plntree_diag/metrics_noz.json",
+      "sha256": "cf084dde216d4a04edbaaeef91afef69981810c68b1a4f60fe0cfe14aed0a543"
+    },
+    {
+      "path": "outputs/noz_mini/s2/lld_noz/lld_noz_plntree_diag/metrics_noz.json",
+      "sha256": "526b99e9e698ccbc64504ce7cd6b7d6f0142954008e2b22d9ab30ffa725d3b25"
+    },
+    {
+      "path": "outputs/noz_mini/s0/lld_noz/lld_noz_ln_lowrank/metrics_noz.json",
+      "sha256": "e226fe72fbb168a268811d11acdd0a6c000991781e8faf87216ade70bf2f5ab9"
+    },
+    {
+      "path": "outputs/noz_mini/s1/lld_noz/lld_noz_ln_lowrank/metrics_noz.json",
+      "sha256": "0b09dfed0bce78e47f30acb61c7bc711e9cc702ee55f296ff90d6804cdb71def"
+    },
+    {
+      "path": "outputs/noz_mini/s2/lld_noz/lld_noz_ln_lowrank/metrics_noz.json",
+      "sha256": "f8754335e8de724846fa56a176faf8d3921c1e264722d9f6da83fb0a5e9cb0dc"
+    },
+    {
+      "path": "outputs/noz_mini/s0/lld_noz/lld_noz_ln_glasso1/metrics_noz.json",
+      "sha256": "3947116aa54d1dbfdf5ba89982974c145a330dda199f4a6564e9c11e1d917b19"
+    },
+    {
+      "path": "outputs/noz_mini/s1/lld_noz/lld_noz_ln_glasso1/metrics_noz.json",
+      "sha256": "cdb8ec86c04f8f4e149e1b908c7a5a5f1ba93c44916373d3b8db38c226654c44"
+    },
+    {
+      "path": "outputs/noz_mini/s2/lld_noz/lld_noz_ln_glasso1/metrics_noz.json",
+      "sha256": "70b489607950e6c05220c50f783bfbb553307c47cd80e58bab52d664d2938cd3"
+    },
+    {
+      "path": "outputs/noz_mini/s0/lld_noz/lld_noz_ln_glasso10/metrics_noz.json",
+      "sha256": "6c06ba355adf9f5fbe65349455e0962f000823d1d277551db34fbe9b6c5070c4"
+    },
+    {
+      "path": "outputs/noz_mini/s1/lld_noz/lld_noz_ln_glasso10/metrics_noz.json",
+      "sha256": "352bb89753de205cfd0203f2250e54558cd78c4dcb5f8d0a28d75ce6ba1b9266"
+    },
+    {
+      "path": "outputs/noz_mini/s2/lld_noz/lld_noz_ln_glasso10/metrics_noz.json",
+      "sha256": "618a84770d11f1fc37160f341d2bcd8abc61ea57bcf5bd82ef8915b093c6897d"
+    },
+    {
+      "path": "outputs/noz_mini/s0/lld_noz/lld_noz_ln_glasso100/metrics_noz.json",
+      "sha256": "93569c52a455191aa7b404f50aa47970c98d1c57600d1cd305b8099b5acb252c"
+    },
+    {
+      "path": "outputs/noz_mini/s1/lld_noz/lld_noz_ln_glasso100/metrics_noz.json",
+      "sha256": "7db921181eb3b26e0407e0d55e23e1e2a6eb88392d4bdf8cbdc1c6eb453aeec5"
+    },
+    {
+      "path": "outputs/noz_mini/s2/lld_noz/lld_noz_ln_glasso100/metrics_noz.json",
+      "sha256": "18e76d3e650a7210ebe8cde160724bf74e16dd56971e84aea70feb3e34fa8f9a"
+    },
+    {
+      "path": "outputs/noz_mini/s0/lld_noz/lld_noz_ltn_lowrank/metrics_noz.json",
+      "sha256": "0da57da9c0f62abd7ae6bda25dda820ffa85823e489e58abaea2ebe566200147"
+    },
+    {
+      "path": "outputs/noz_mini/s1/lld_noz/lld_noz_ltn_lowrank/metrics_noz.json",
+      "sha256": "7a52d67df85d0cc0ff4801a92a2e33c05c20ffed6f5a58a69044fa166b238946"
+    },
+    {
+      "path": "outputs/noz_mini/s2/lld_noz/lld_noz_ltn_lowrank/metrics_noz.json",
+      "sha256": "1baae7515777c36327954c63a34d03fab5bff4d21492a59634603a8a9838fccd"
+    },
+    {
+      "path": "outputs/noz_mini/s0/lld_noz/lld_noz_ltn_glasso1/metrics_noz.json",
+      "sha256": "87f82f797d52052fd237b29932a1159782505f843169651723622eb6b866233f"
+    },
+    {
+      "path": "outputs/noz_mini/s1/lld_noz/lld_noz_ltn_glasso1/metrics_noz.json",
+      "sha256": "c5bdf98c707acd2d0b8c40aea9af4e719840af4a413de4078f3b145a2f74a010"
+    },
+    {
+      "path": "outputs/noz_mini/s2/lld_noz/lld_noz_ltn_glasso1/metrics_noz.json",
+      "sha256": "18f7c27f81a4a2137d3fa0c44ca9ceeda62fe906afe678cc18ebf85943b2f590"
+    },
+    {
+      "path": "outputs/noz_mini/s0/lld_noz/lld_noz_ltn_glasso10/metrics_noz.json",
+      "sha256": "2a60835d6982be95eb367c4b45d8efb62f842b998c62fc8e919829f984be21a5"
+    },
+    {
+      "path": "outputs/noz_mini/s1/lld_noz/lld_noz_ltn_glasso10/metrics_noz.json",
+      "sha256": "d3eb3934e901b7de4413c0d3eb7040cbec1c090e2368c993a6a3b39ae53962d2"
+    },
+    {
+      "path": "outputs/noz_mini/s2/lld_noz/lld_noz_ltn_glasso10/metrics_noz.json",
+      "sha256": "2cbe8c88d95181d26f41b7ed94aa42310e0752224d691382b2e83fdadbd61852"
+    },
+    {
+      "path": "outputs/noz_mini/s0/lld_noz/lld_noz_ltn_glasso100/metrics_noz.json",
+      "sha256": "2d528d6ebb6d613cabab37462c2885b05601b215877f2776f89bf40aa840a572"
+    },
+    {
+      "path": "outputs/noz_mini/s1/lld_noz/lld_noz_ltn_glasso100/metrics_noz.json",
+      "sha256": "dd4c763ebe3d904ed4ed249ccf19675ff4a7acd71589e1901b5b8606ceec119c"
+    },
+    {
+      "path": "outputs/noz_mini/s2/lld_noz/lld_noz_ltn_glasso100/metrics_noz.json",
+      "sha256": "da79a0b81e322a4f8721a32b181f4db2de7969427070e9f91547a0f705478007"
+    },
+    {
+      "path": "outputs/noz_mini/s0/lld_noz/lld_noz_pln_lowrank/metrics_noz.json",
+      "sha256": "6d00a7612b3f688b6052cac1e925ba83eedfa5f4e0faff233a7469c38208e866"
+    },
+    {
+      "path": "outputs/noz_mini/s1/lld_noz/lld_noz_pln_lowrank/metrics_noz.json",
+      "sha256": "d744c63b6704a1d870ef7dc94cfb990a3bfc869f248514a48323334b95760b81"
+    },
+    {
+      "path": "outputs/noz_mini/s2/lld_noz/lld_noz_pln_lowrank/metrics_noz.json",
+      "sha256": "6842595af62cda3c6be4c32046caee78fa48f1621cc578ab0b3b6600c9ac0d15"
+    },
+    {
+      "path": "outputs/noz_mini/s0/lld_noz/lld_noz_pln_glasso1/metrics_noz.json",
+      "sha256": "8657e8725251a5a1033640878ef08b529f1050315fbcd23a58ac6b100bbb75e3"
+    },
+    {
+      "path": "outputs/noz_mini/s1/lld_noz/lld_noz_pln_glasso1/metrics_noz.json",
+      "sha256": "2015d92370354f276ac2d95637606397330d785075e99b21f0e1df98c4cd3735"
+    },
+    {
+      "path": "outputs/noz_mini/s2/lld_noz/lld_noz_pln_glasso1/metrics_noz.json",
+      "sha256": "1aaa7b6eac526b797b6b14292c3331c157349c7eb7f5c1b13c1e4d2285b40b7c"
+    },
+    {
+      "path": "outputs/noz_mini/s0/lld_noz/lld_noz_pln_glasso10/metrics_noz.json",
+      "sha256": "1e06076a154739b86079e5eab57e1cc9480e44a248c9eed88c3243d3ec83a2d2"
+    },
+    {
+      "path": "outputs/noz_mini/s1/lld_noz/lld_noz_pln_glasso10/metrics_noz.json",
+      "sha256": "8ac555287a883c1b175bf36da53c83416608c3b0e2fab73a2af2d93b6efc019c"
+    },
+    {
+      "path": "outputs/noz_mini/s2/lld_noz/lld_noz_pln_glasso10/metrics_noz.json",
+      "sha256": "ce6150c64b95b845a751a2dad66db89b811bc84742736e534d0770e28a519d88"
+    },
+    {
+      "path": "outputs/noz_mini/s0/lld_noz/lld_noz_pln_glasso100/metrics_noz.json",
+      "sha256": "fc0e72f1d8e298f627c327cf0460db3440c5682ec91adfbaab9d82ecd9800de9"
+    },
+    {
+      "path": "outputs/noz_mini/s1/lld_noz/lld_noz_pln_glasso100/metrics_noz.json",
+      "sha256": "7d8905982dbfffd6a0f1372f9dc0463f7fad24ea6a1da9ef9a2dd2aea614aae4"
+    },
+    {
+      "path": "outputs/noz_mini/s2/lld_noz/lld_noz_pln_glasso100/metrics_noz.json",
+      "sha256": "90bcdd9620867d4f44efd0cb3f0de3957c5e550bcda0dbf26832ade10c00b89b"
+    },
+    {
+      "path": "outputs/noz_mini/s0/west5_noz/west5_noz_dm/metrics_noz.json",
+      "sha256": "8cd0e27b41205af7db0bfaf3bb7b119a516e7f4af9931f346d5dd18963f2a75d"
+    },
+    {
+      "path": "outputs/noz_mini/s1/west5_noz/west5_noz_dm/metrics_noz.json",
+      "sha256": "8e8959050b1018a010848582248b65bff41126180abebb6bb360bf3d96df4942"
+    },
+    {
+      "path": "outputs/noz_mini/s2/west5_noz/west5_noz_dm/metrics_noz.json",
+      "sha256": "b846621e77099e08f079b6ca3e249aa3ab04c07a9c8a987cfdff31828b70457a"
+    },
+    {
+      "path": "outputs/noz_mini/s0/west5_noz/west5_noz_dtm/metrics_noz.json",
+      "sha256": "07ef53cf98e4ba6729641f2093222562ca41bf6312565591ab4d00408dc6868c"
+    },
+    {
+      "path": "outputs/noz_mini/s1/west5_noz/west5_noz_dtm/metrics_noz.json",
+      "sha256": "33ab6b859ae135833d8f290ace4f01954f826e084e438099a0a5c275c0990d0f"
+    },
+    {
+      "path": "outputs/noz_mini/s2/west5_noz/west5_noz_dtm/metrics_noz.json",
+      "sha256": "7fc9c037586a7eab9a0080288f0f29aeb1fdc3f7cb820b672ec588cf2b3b57e4"
+    },
+    {
+      "path": "outputs/noz_mini/s0/west5_noz/west5_noz_plntree_diag/metrics_noz.json",
+      "sha256": "766e22d651ef2f0901582f1e8658b07e3e06be1d1c17b284edf8f6f3afede91b"
+    },
+    {
+      "path": "outputs/noz_mini/s1/west5_noz/west5_noz_plntree_diag/metrics_noz.json",
+      "sha256": "d5c5b3d46e073b81d424b1ec1bbc29467000ab3ee50823559e409bbf3ca08efc"
+    },
+    {
+      "path": "outputs/noz_mini/s2/west5_noz/west5_noz_plntree_diag/metrics_noz.json",
+      "sha256": "e3dc8ab06fc50f7b41969c3b388a74a6b62365e01dfdb746036b27250c635b1e"
+    },
+    {
+      "path": "outputs/noz_mini/s0/west5_noz/west5_noz_ln_lowrank/metrics_noz.json",
+      "sha256": "19cdc3284fd6a896491d18e5a472876f6a682f44320dd920c74473f74bd2d618"
+    },
+    {
+      "path": "outputs/noz_mini/s1/west5_noz/west5_noz_ln_lowrank/metrics_noz.json",
+      "sha256": "7e9a968e759f16fef924f748fa2553dd18c3807ba2587234105b485d62b1e00b"
+    },
+    {
+      "path": "outputs/noz_mini/s2/west5_noz/west5_noz_ln_lowrank/metrics_noz.json",
+      "sha256": "f9b4ff6c5f3a5f3c996fe7c2a19767cfcbb8cdaab6ad551a96cfb87ee61fd25e"
+    },
+    {
+      "path": "outputs/noz_mini/s0/west5_noz/west5_noz_ln_glasso1/metrics_noz.json",
+      "sha256": "6d9ef53d65af25cea2572381a240b43ae5b52c5fb165ef87fc37caf6173915d6"
+    },
+    {
+      "path": "outputs/noz_mini/s1/west5_noz/west5_noz_ln_glasso1/metrics_noz.json",
+      "sha256": "11070af528a5866e068d00ebc4284cf57a99c021fc5552e1975f5ca49c47c1e0"
+    },
+    {
+      "path": "outputs/noz_mini/s2/west5_noz/west5_noz_ln_glasso1/metrics_noz.json",
+      "sha256": "b023eda0ebe33ae1d6da5a264adcc76b7fe8790412c65f7b7a2356c875177857"
+    },
+    {
+      "path": "outputs/noz_mini/s0/west5_noz/west5_noz_ln_glasso10/metrics_noz.json",
+      "sha256": "bb3637a7bf3e0a9de5901b69dc5a1ef59548a72e72381ab48a0289b533eb3c6d"
+    },
+    {
+      "path": "outputs/noz_mini/s1/west5_noz/west5_noz_ln_glasso10/metrics_noz.json",
+      "sha256": "483a3f4cea69114be4064b59083463ea67d581349ac9934adec7b769ffa59d96"
+    },
+    {
+      "path": "outputs/noz_mini/s2/west5_noz/west5_noz_ln_glasso10/metrics_noz.json",
+      "sha256": "d86f6a0c7b7b0d24c47244a1f9e4fcf00c9723b84f7dbc46a5b6604e1cd0e3f4"
+    },
+    {
+      "path": "outputs/noz_mini/s0/west5_noz/west5_noz_ln_glasso100/metrics_noz.json",
+      "sha256": "66510c01a05bba5f3f32a65d6ae17cfc0e7175288dd7e1b7fc151caeae503795"
+    },
+    {
+      "path": "outputs/noz_mini/s1/west5_noz/west5_noz_ln_glasso100/metrics_noz.json",
+      "sha256": "84d42efd8108f0359aed90d8751360fa36915c38514ae2d34535600a16d083f6"
+    },
+    {
+      "path": "outputs/noz_mini/s2/west5_noz/west5_noz_ln_glasso100/metrics_noz.json",
+      "sha256": "f534ffa28f0586ecbddc6d05dbb0c9875d670d72b5abd7a80c9636abb261c28f"
+    },
+    {
+      "path": "outputs/noz_mini/s0/west5_noz/west5_noz_ltn_lowrank/metrics_noz.json",
+      "sha256": "2c673071a076cb6e2b5fee0a04c326a56d2f6cd4cf3e00cc8623f86a999fdac8"
+    },
+    {
+      "path": "outputs/noz_mini/s1/west5_noz/west5_noz_ltn_lowrank/metrics_noz.json",
+      "sha256": "be80154e5f4dbf3c460bb27bd933a888a8513eb296b0734cd6dcd5998d0fc663"
+    },
+    {
+      "path": "outputs/noz_mini/s2/west5_noz/west5_noz_ltn_lowrank/metrics_noz.json",
+      "sha256": "5e20bf6d878050c5d2c49e1471e8b85fadeda36c7fb26ebc4127fd249217ab5f"
+    },
+    {
+      "path": "outputs/noz_mini/s0/west5_noz/west5_noz_ltn_glasso1/metrics_noz.json",
+      "sha256": "0811f74df6398507958862ce2b9716cc5a79ada34ceeea8cbade37b373762919"
+    },
+    {
+      "path": "outputs/noz_mini/s1/west5_noz/west5_noz_ltn_glasso1/metrics_noz.json",
+      "sha256": "a4e106716a254cacbfae9522eb39b38b6e8d3fe38d1122d6bdfedcba03cf35b1"
+    },
+    {
+      "path": "outputs/noz_mini/s2/west5_noz/west5_noz_ltn_glasso1/metrics_noz.json",
+      "sha256": "9959a37d6c834742837a0e2a638e90a6e4b87ea99ac969beabcc12f347d7be1c"
+    },
+    {
+      "path": "outputs/noz_mini/s0/west5_noz/west5_noz_ltn_glasso10/metrics_noz.json",
+      "sha256": "2f3e6c67b0edf00bbee1cda8908630639cc8bb0d24a1527caf06566b319b357f"
+    },
+    {
+      "path": "outputs/noz_mini/s1/west5_noz/west5_noz_ltn_glasso10/metrics_noz.json",
+      "sha256": "747db3c9aa49b343d66a90556010a6d40f8b926ea9048fca1d19053b7825ecd5"
+    },
+    {
+      "path": "outputs/noz_mini/s2/west5_noz/west5_noz_ltn_glasso10/metrics_noz.json",
+      "sha256": "37ff55efdb92e29c20973c2dff4668fc27989ad800079df154ebbdc690c2f07c"
+    },
+    {
+      "path": "outputs/noz_mini/s0/west5_noz/west5_noz_ltn_glasso100/metrics_noz.json",
+      "sha256": "66588d57c125f66cd63f3ddec3f1f24de28e871179844a079486f38b9bd666e9"
+    },
+    {
+      "path": "outputs/noz_mini/s1/west5_noz/west5_noz_ltn_glasso100/metrics_noz.json",
+      "sha256": "76ae7c047bfda1830c9d306fac7a8db01d65fbe0efd70b48d4eceaac9e641ca3"
+    },
+    {
+      "path": "outputs/noz_mini/s2/west5_noz/west5_noz_ltn_glasso100/metrics_noz.json",
+      "sha256": "7f570b17db3b088017d48e680ac99cefc58a910a673466282ff157e685426af4"
+    },
+    {
+      "path": "outputs/noz_mini/s0/west5_noz/west5_noz_pln_lowrank/metrics_noz.json",
+      "sha256": "f88421330d9fc66677edf357157b5c437a73e3d27440d135bdb7f6b74607647f"
+    },
+    {
+      "path": "outputs/noz_mini/s1/west5_noz/west5_noz_pln_lowrank/metrics_noz.json",
+      "sha256": "95def40ff50292ea0499c242641ee166af6ace2215f17fff4dafba821b2d608f"
+    },
+    {
+      "path": "outputs/noz_mini/s2/west5_noz/west5_noz_pln_lowrank/metrics_noz.json",
+      "sha256": "d8d8f0fe13c81496b7403ec21802bf047f37036e5a881ccbbaa556a9e375b88a"
+    },
+    {
+      "path": "outputs/noz_mini/s0/west5_noz/west5_noz_pln_glasso1/metrics_noz.json",
+      "sha256": "5a597bfedcccba31aa9c6ce03abec3baad6803dbcbf0f3d986193200bebccdd6"
+    },
+    {
+      "path": "outputs/noz_mini/s1/west5_noz/west5_noz_pln_glasso1/metrics_noz.json",
+      "sha256": "4bd455b02dcb30bdf130e4084ee40d23befbe331546b9a3b87ea823174dc1f7b"
+    },
+    {
+      "path": "outputs/noz_mini/s2/west5_noz/west5_noz_pln_glasso1/metrics_noz.json",
+      "sha256": "0c22c5c480d04e1c327f26f8829d6e37ddbc7c7f47eca050df14df4759f9cc03"
+    },
+    {
+      "path": "outputs/noz_mini/s0/west5_noz/west5_noz_pln_glasso10/metrics_noz.json",
+      "sha256": "cacd301176cbf536cbf1a7af5c34b9a349953c52cd448cae13e49f67f2a588a3"
+    },
+    {
+      "path": "outputs/noz_mini/s1/west5_noz/west5_noz_pln_glasso10/metrics_noz.json",
+      "sha256": "854a406b7197e75bfa302147c2102f44c15f8fc5c9683f284ed3481fe224acbb"
+    },
+    {
+      "path": "outputs/noz_mini/s2/west5_noz/west5_noz_pln_glasso10/metrics_noz.json",
+      "sha256": "af21e13d5c2966ae5b76b00b8324734bce83c02603759955a0c3711919bfc066"
+    },
+    {
+      "path": "outputs/noz_mini/s0/west5_noz/west5_noz_pln_glasso100/metrics_noz.json",
+      "sha256": "87bc8e19ca70190086e5d45c30f1051039365fb21f661cadaad8ff396eeefee5"
+    },
+    {
+      "path": "outputs/noz_mini/s1/west5_noz/west5_noz_pln_glasso100/metrics_noz.json",
+      "sha256": "614051b826c3cc81f87329cfa89e759a3d5aa396a1fbcf61fd66ab66b2010f46"
+    },
+    {
+      "path": "outputs/noz_mini/s2/west5_noz/west5_noz_pln_glasso100/metrics_noz.json",
+      "sha256": "009ba53aaf8a5d9fca7092660280269eaf6efa1ef654591d95515dc9e33b0850"
+    },
+    {
+      "path": "outputs/noz_mini/s0/west5_z/west5_z_dm/metrics_noz.json",
+      "sha256": "c32e16746da5fa8f403f2a3750efb26287e0acf80ac212b398f2bae0f11a4214"
+    },
+    {
+      "path": "outputs/noz_mini/s1/west5_z/west5_z_dm/metrics_noz.json",
+      "sha256": "2dd49b2e0a0a908b1d33954352810d0ab7fa3271c227b3d250726bb07afaf215"
+    },
+    {
+      "path": "outputs/noz_mini/s2/west5_z/west5_z_dm/metrics_noz.json",
+      "sha256": "14618d8d07a6f17d371bc364c0651606679542fc7a6d992234806ed0a3b5ecc2"
+    },
+    {
+      "path": "outputs/noz_mini/s0/west5_z/west5_z_dtm/metrics_noz.json",
+      "sha256": "34491f57dfd503f2d98543c688b43b68880936b2060df9b2d45ba5e5c4216d6f"
+    },
+    {
+      "path": "outputs/noz_mini/s1/west5_z/west5_z_dtm/metrics_noz.json",
+      "sha256": "417fa2af20af72ece434d2a993044dd0a6e10d559b79ebaf5f29ffaf90fa6f97"
+    },
+    {
+      "path": "outputs/noz_mini/s2/west5_z/west5_z_dtm/metrics_noz.json",
+      "sha256": "e66dc579871f255c67e0698d06efd5bcf7ed93f72956f16e4ff44ee3d5b395a1"
+    },
+    {
+      "path": "outputs/noz_mini/s0/west5_z/west5_z_plntree_diag/metrics_noz.json",
+      "sha256": "86f358072b93782d94bb872557662983c411da3e6b726f4e0c72d369ec8d7e77"
+    },
+    {
+      "path": "outputs/noz_mini/s1/west5_z/west5_z_plntree_diag/metrics_noz.json",
+      "sha256": "3503638345bc0d8371c879a7f6bed30c5407373b7ecc186f998ecdf0abc1113f"
+    },
+    {
+      "path": "outputs/noz_mini/s2/west5_z/west5_z_plntree_diag/metrics_noz.json",
+      "sha256": "f2fef06d550a4742f890d4cb126328550093288580b3a0b1ec3a45e38ad498ce"
+    },
+    {
+      "path": "outputs/noz_mini/s0/west5_z/west5_z_ln_lowrank/metrics_noz.json",
+      "sha256": "90277687282fcf868ea16fd650e73cff98f7a285b5bb354710b2304021e35163"
+    },
+    {
+      "path": "outputs/noz_mini/s1/west5_z/west5_z_ln_lowrank/metrics_noz.json",
+      "sha256": "1d8616616ab7fec88bbc330160f468e80034462cd9e7b77e55e7624412f26c9e"
+    },
+    {
+      "path": "outputs/noz_mini/s2/west5_z/west5_z_ln_lowrank/metrics_noz.json",
+      "sha256": "6c95483aeadd765f28f9980ae2c58179ad1d806c61d2dba6656c6e1458ea8702"
+    },
+    {
+      "path": "outputs/noz_mini/s0/west5_z/west5_z_ln_glasso1/metrics_noz.json",
+      "sha256": "ffbd5881a2359da63bc01c04c10ba883b503f32db5cfa7f773ac29edc261b247"
+    },
+    {
+      "path": "outputs/noz_mini/s1/west5_z/west5_z_ln_glasso1/metrics_noz.json",
+      "sha256": "86dec6881b5ebdada6e30716cec5dd3f8cc7d5b15958697e98abdd5c4c18ed59"
+    },
+    {
+      "path": "outputs/noz_mini/s2/west5_z/west5_z_ln_glasso1/metrics_noz.json",
+      "sha256": "a955038c64e54c1f4aa92b11d2568270272177a69125bf4c33b7fd83a148001a"
+    },
+    {
+      "path": "outputs/noz_mini/s0/west5_z/west5_z_ln_glasso10/metrics_noz.json",
+      "sha256": "98822587b8ed38a9babc59a11ed2453ccd868f451638e42f0cea3ebb8c3b6501"
+    },
+    {
+      "path": "outputs/noz_mini/s1/west5_z/west5_z_ln_glasso10/metrics_noz.json",
+      "sha256": "7f35490f23aa399cb2698d7c5e1e5273660487abb09698b2f123aed54f4502d8"
+    },
+    {
+      "path": "outputs/noz_mini/s2/west5_z/west5_z_ln_glasso10/metrics_noz.json",
+      "sha256": "9f92c99ba823280bec3e9e9fe8b104eeb789814a765a209f263f631604004fcd"
+    },
+    {
+      "path": "outputs/noz_mini/s0/west5_z/west5_z_ln_glasso100/metrics_noz.json",
+      "sha256": "433ae6e6bbf3c7feec2030882d66e6fade6aed4771a6b21cc102640fc6972881"
+    },
+    {
+      "path": "outputs/noz_mini/s1/west5_z/west5_z_ln_glasso100/metrics_noz.json",
+      "sha256": "dd1b06392d7734664bc584f4c6edd40574ef60e519ae3cc034d21ec3399af0a0"
+    },
+    {
+      "path": "outputs/noz_mini/s2/west5_z/west5_z_ln_glasso100/metrics_noz.json",
+      "sha256": "5c98c439c43884d4e93042c1bb18bc3f5f3fa93448f70524dc247fe2ac95ea4d"
+    },
+    {
+      "path": "outputs/noz_mini/s0/west5_z/west5_z_ltn_lowrank/metrics_noz.json",
+      "sha256": "2ceccfba8644861fe4520c49eaf6417c25286429e5bff4feb8f9a71b6f5b9eda"
+    },
+    {
+      "path": "outputs/noz_mini/s1/west5_z/west5_z_ltn_lowrank/metrics_noz.json",
+      "sha256": "21909ab1c61c60ce42a7ef7c840f883b9c16da803b0424e8ca9b4061df6a6a62"
+    },
+    {
+      "path": "outputs/noz_mini/s2/west5_z/west5_z_ltn_lowrank/metrics_noz.json",
+      "sha256": "f95db5cc9a94ddadf78c44ccc7a8ec50e799ecc2d89c514242cc35630c299a4f"
+    },
+    {
+      "path": "outputs/noz_mini/s0/west5_z/west5_z_ltn_glasso1/metrics_noz.json",
+      "sha256": "c55ca9df42e1fb325c29e8013b6788ff1f253d304bfe5d47bfd6602c4e1aadc3"
+    },
+    {
+      "path": "outputs/noz_mini/s1/west5_z/west5_z_ltn_glasso1/metrics_noz.json",
+      "sha256": "21e919613d18a81ec6e121a693193938ceee06bbcdf6d53554e0ebd2c3115415"
+    },
+    {
+      "path": "outputs/noz_mini/s2/west5_z/west5_z_ltn_glasso1/metrics_noz.json",
+      "sha256": "6d8075ff374622aaaf265ee7281bb7e3f2a07374846913f68a58675d52e66268"
+    },
+    {
+      "path": "outputs/noz_mini/s0/west5_z/west5_z_ltn_glasso10/metrics_noz.json",
+      "sha256": "6bff11e0b3160b8bcaa3a50add37fc8181a0108b22e05de3ad50049d05d6084d"
+    },
+    {
+      "path": "outputs/noz_mini/s1/west5_z/west5_z_ltn_glasso10/metrics_noz.json",
+      "sha256": "2f1ae58f9c4b995f236b8ccdb30b12ca6eb5977827028ef3ea15817d1dcc537d"
+    },
+    {
+      "path": "outputs/noz_mini/s2/west5_z/west5_z_ltn_glasso10/metrics_noz.json",
+      "sha256": "dc11a483aab68cf180b9d1507e77c25a86e1d16b56b93f5396a1dc8cd4a415ec"
+    },
+    {
+      "path": "outputs/noz_mini/s0/west5_z/west5_z_ltn_glasso100/metrics_noz.json",
+      "sha256": "6ee37abc519cb53e134f10a9c3292afbdf9efd571f37879799c7ca6a1f247a65"
+    },
+    {
+      "path": "outputs/noz_mini/s1/west5_z/west5_z_ltn_glasso100/metrics_noz.json",
+      "sha256": "516dd3c969f9907ec8b7c224c58f6da3448bc5a190c158827e0b9e569eb7093d"
+    },
+    {
+      "path": "outputs/noz_mini/s2/west5_z/west5_z_ltn_glasso100/metrics_noz.json",
+      "sha256": "4dfa9e1d33a8eb37a9d80dab005632c5efa7c3e062b19b5e9ff123b1d41fa76a"
+    },
+    {
+      "path": "outputs/noz_mini/s0/west5_z/west5_z_pln_lowrank/metrics_noz.json",
+      "sha256": "523b05090fad33c10265e833735f11660563af5e9e9315a28aef9e6727c8cda3"
+    },
+    {
+      "path": "outputs/noz_mini/s1/west5_z/west5_z_pln_lowrank/metrics_noz.json",
+      "sha256": "1374688f6aca70d43fa16bfb0b9c5b2243c056a3cee1570c669b795d275f9bcd"
+    },
+    {
+      "path": "outputs/noz_mini/s2/west5_z/west5_z_pln_lowrank/metrics_noz.json",
+      "sha256": "c4e2ffbb60fa68a994205f74ba6b2da56a42ebec9a1b8cedb244cd82e833212f"
+    },
+    {
+      "path": "outputs/noz_mini/s0/west5_z/west5_z_pln_glasso1/metrics_noz.json",
+      "sha256": "db1e660692e94b0d1aa7a04b68d3c5eb0cee1104ff7156a7fabf281f4a2c2fff"
+    },
+    {
+      "path": "outputs/noz_mini/s1/west5_z/west5_z_pln_glasso1/metrics_noz.json",
+      "sha256": "284667dcd964d160ff50e9a999f0e4de7fc4aea9b6c40cb37362e19098f2db6e"
+    },
+    {
+      "path": "outputs/noz_mini/s2/west5_z/west5_z_pln_glasso1/metrics_noz.json",
+      "sha256": "33d1dddb918d0c6f1d908c5c3a21fd245fa6780bba5df24a538c9f2b599e621b"
+    },
+    {
+      "path": "outputs/noz_mini/s0/west5_z/west5_z_pln_glasso10/metrics_noz.json",
+      "sha256": "a4016b868643e8f256a676bba165e1ce435514fb82bbe4b961998a64135a6af2"
+    },
+    {
+      "path": "outputs/noz_mini/s1/west5_z/west5_z_pln_glasso10/metrics_noz.json",
+      "sha256": "1dfd698a2c6f4abbc2bc80af2a64a9063feb9c309efab2ff9186e6026709328b"
+    },
+    {
+      "path": "outputs/noz_mini/s2/west5_z/west5_z_pln_glasso10/metrics_noz.json",
+      "sha256": "9cbffb5af5f2a451887ee9b90e02f5eb1a24ff9522ecd9ab17b4861860005e7c"
+    },
+    {
+      "path": "outputs/noz_mini/s0/west5_z/west5_z_pln_glasso100/metrics_noz.json",
+      "sha256": "7bc3f3029ea9b4b833cf18d4296e07aa3d6b20e7851ed459eeb08c167e78eca6"
+    },
+    {
+      "path": "outputs/noz_mini/s1/west5_z/west5_z_pln_glasso100/metrics_noz.json",
+      "sha256": "94abb20e59286339561f885580e4be1f799a067fab77a37ccf8ced19c2cc0fdc"
+    },
+    {
+      "path": "outputs/noz_mini/s2/west5_z/west5_z_pln_glasso100/metrics_noz.json",
+      "sha256": "a195df38bf69dc8b33bb4f45e2fd4575b62271e28fe65ec106e2e3e322ccf3da"
+    }
+  ]
+}

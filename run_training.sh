@@ -1,57 +1,75 @@
 #!/usr/bin/env bash
-# run_training.sh — Train all TreeRatioVAE configs, tee each run's output to logs/
+# run_training.sh — run the GOLD config matrix LOCALLY, one config at a time.
+#
+# The matrix lives in configs/treevae/gold/. For the cluster use
+# experiments/gold.sbatch instead
+# (one SLURM array task per config) — see CLAUDE.md.
 #
 # Usage:
-#   bash run_training.sh                    # all configs
-#   bash run_training.sh default taxapln   # specific configs by name
+#   bash run_training.sh                       # every config, in order
+#   bash run_training.sh combined4             # every config whose name matches
+#   bash run_training.sh combined4_ltn_elbo    # one exact config
+#   EPOCHS=5 bash run_training.sh combined4    # smoke run (override epochs)
+#
+# Each run tees to logs/<timestamp>/<name>.log; failures are collected and
+# reported at the end rather than aborting the sweep.
 
-set -euo pipefail
+set -uo pipefail
 
-PY=/Users/dpuriz/Applications/miniconda3/envs/genai/bin/python
+PY="${PY:-/Users/dpuriz/Applications/miniconda3/envs/genai/bin/python}"
 ROOT="$(cd "$(dirname "$0")" && pwd)"
-TRAIN="$ROOT/experiments/train_treevae.py"
+GOLD="$ROOT/configs/treevae/gold"
 LOGS="$ROOT/logs/$(date +%Y%m%d_%H%M%S)"
 mkdir -p "$LOGS"
 
-# All available configs (in run order — cheaper/faster first)
-declare -A CONFIGS=(
-  [default]="configs/treevae/default.json"
-  [taxapln]="configs/treevae/taxapln.json"
-  [cmd_cond_disease]="configs/treevae/cmd_cond_disease.json"
-  [cmd_cond_combo]="configs/treevae/cmd_cond_combo.json"
-  [hmc]="configs/treevae/hmc.json"
-  [hmc_taxonomy]="configs/treevae/hmc_taxonomy.json"
-)
+if [ ! -d "$GOLD" ]; then
+  echo "No $GOLD — restore or provide the active config catalog first."
+  exit 1
+fi
 
-# If names passed as args, run only those; otherwise run all
+# select configs: all, or those matching any argument as a substring
+CONFIGS=()
 if [ $# -gt 0 ]; then
-  NAMES=("$@")
+  for f in "$GOLD"/*.json; do
+    name="$(basename "$f" .json)"
+    for pat in "$@"; do
+      case "$name" in *"$pat"*) CONFIGS+=("$f"); break ;; esac
+    done
+  done
 else
-  NAMES=(default taxapln cmd_cond_disease cmd_cond_combo hmc hmc_taxonomy)
+  for f in "$GOLD"/*.json; do CONFIGS+=("$f"); done
+fi
+
+if [ ${#CONFIGS[@]} -eq 0 ]; then
+  echo "No configs matched: $*"; exit 1
 fi
 
 echo "Logs → $LOGS"
-echo "Runs : ${NAMES[*]}"
+echo "Runs : ${#CONFIGS[@]} config(s)"
 echo "========================================"
 
 FAILED=()
-for NAME in "${NAMES[@]}"; do
-  CFG="${CONFIGS[$NAME]:-}"
-  if [ -z "$CFG" ]; then
-    echo "[SKIP] unknown config '$NAME'"
-    continue
-  fi
-  LOG="$LOGS/${NAME}.log"
+for CFG in "${CONFIGS[@]}"; do
+  NAME="$(basename "$CFG" .json)"
+  MODEL="$("$PY" -c "import json,sys;print(json.load(open(sys.argv[1])).get('model','tree'))" "$CFG")"
+  case "$MODEL" in
+    mbgan)  SCRIPT=experiments/train_mbgan.py ;;
+    tree|flat|dm_tree|dm_flat|ltn_cov|ln_cov) SCRIPT=experiments/train_treevae.py ;;
+    *) echo "Inactive model '$MODEL' in $CFG"; FAILED+=("$NAME"); continue ;;
+  esac
+
+  EXTRA=()
+  [ -n "${EPOCHS:-}" ] && EXTRA+=(--epochs "$EPOCHS")
+  [ -n "${SUBSAMPLE:-}" ] && EXTRA+=(--subsample "$SUBSAMPLE")
+
   echo ""
-  echo "▶ $NAME  ($CFG)"
-  echo "  log: $LOG"
+  echo "▶ $NAME  [$MODEL]  ($SCRIPT)"
   START=$(date +%s)
-  if $PY "$TRAIN" --config "$ROOT/$CFG" 2>&1 | tee "$LOG"; then
-    END=$(date +%s)
-    echo "✓ $NAME done in $(( END - START ))s"
+  if "$PY" "$ROOT/$SCRIPT" --config "$CFG" ${EXTRA[@]+"${EXTRA[@]}"} \
+       2>&1 | tee "$LOGS/$NAME.log" | tail -3; then
+    echo "✓ $NAME done in $(( $(date +%s) - START ))s"
   else
-    END=$(date +%s)
-    echo "✗ $NAME FAILED after $(( END - START ))s — see $LOG"
+    echo "✗ $NAME FAILED after $(( $(date +%s) - START ))s — see $LOGS/$NAME.log"
     FAILED+=("$NAME")
   fi
 done
@@ -59,9 +77,10 @@ done
 echo ""
 echo "========================================"
 echo "Logs saved to $LOGS/"
-if [ ${#FAILED[@]} -gt 0 ]; then
-  echo "FAILED: ${FAILED[*]}"
-  exit 1
+if [ ${#FAILED[@]} -eq 0 ]; then
+  echo "All ${#CONFIGS[@]} run(s) succeeded."
 else
-  echo "All runs completed."
+  echo "${#FAILED[@]} of ${#CONFIGS[@]} run(s) FAILED:"
+  printf '  %s\n' "${FAILED[@]}"
+  exit 1
 fi

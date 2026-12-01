@@ -1,0 +1,5 @@
+seed,family,run_dir,space,n_posterior,dim,study_readout_x_chance,prior_off_support,pc1_var,pc2_var
+0,DTM,outputs/beta_prior_sweep/s0/dirichlet__dtm__base,u,5205,16,2.2719245445385203,0.26025,16.997929,15.826522
+0,DTM,outputs/beta_prior_sweep/s0/dirichlet__dtm__base,z,5205,16,36.0,0.064,20.941172,18.255825
+0,LTN,outputs/beta_prior_sweep/s0/dirichlet__ltn__b10000_to100_h300_d100,u,5205,16,4.435605269929355,0.04425,7.416108,7.2147326
+0,LTN,outputs/beta_prior_sweep/s0/dirichlet__ltn__b10000_to100_h300_d100,z,5205,16,36.0,0.0535,30.592806,20.542093

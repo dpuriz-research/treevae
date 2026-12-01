@@ -1,0 +1,15 @@
+configs/treevae/dtm_warmup/s0__healthy_dtm_w20.json
+configs/treevae/dtm_warmup/s0__healthy_dtm_w200.json
+configs/treevae/dtm_warmup/s0__healthy_dtm_w1000.json
+configs/treevae/dtm_warmup/s0__healthy_dtm_sig500.json
+configs/treevae/dtm_warmup/s0__healthy_dtm_cyc4x200.json
+configs/treevae/dtm_warmup/s1__healthy_dtm_w20.json
+configs/treevae/dtm_warmup/s1__healthy_dtm_w200.json
+configs/treevae/dtm_warmup/s1__healthy_dtm_w1000.json
+configs/treevae/dtm_warmup/s1__healthy_dtm_sig500.json
+configs/treevae/dtm_warmup/s1__healthy_dtm_cyc4x200.json
+configs/treevae/dtm_warmup/s2__healthy_dtm_w20.json
+configs/treevae/dtm_warmup/s2__healthy_dtm_w200.json
+configs/treevae/dtm_warmup/s2__healthy_dtm_w1000.json
+configs/treevae/dtm_warmup/s2__healthy_dtm_sig500.json
+configs/treevae/dtm_warmup/s2__healthy_dtm_cyc4x200.json

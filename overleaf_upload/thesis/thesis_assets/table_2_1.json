@@ -1,0 +1,52 @@
+{
+  "cmd": {
+    "name": "cMD",
+    "N": 18429,
+    "studies": 56,
+    "K": 131,
+    "spm_min": 50,
+    "spm_med": 168.0,
+    "spm_max": 1827,
+    "richness": 56.7790775793731,
+    "shannon": 2.3672261238098145,
+    "zero": 0.5665719268750145,
+    "bc_within": 0.695665530047736,
+    "bc_between": 0.8029477000236511,
+    "r2": 0.20324838956461466,
+    "depth_min": 17044.0,
+    "depth_med": 31556124.0,
+    "depth_max": 375721440.0,
+    "countries": 32,
+    "meta_cols": 147
+  },
+  "hmc": {
+    "name": "HMC",
+    "N": 109443,
+    "studies": 322,
+    "K": 130,
+    "spm_min": 50,
+    "spm_med": 168.0,
+    "spm_max": 4635,
+    "richness": 49.35474659695513,
+    "shannon": 2.268812656402588,
+    "zero": 0.6203481031003452,
+    "bc_within": 0.5968773364629288,
+    "bc_between": 0.8048118352890015,
+    "r2": 0.493796673627631,
+    "depth_min": 11.0,
+    "depth_med": 35829.0,
+    "depth_max": 8723913.0,
+    "countries": 64,
+    "meta_cols": 13
+  },
+  "args": {
+    "min_study_participants": 50,
+    "min_study_samples": 50,
+    "min_prevalence": 0.15,
+    "min_depth": 5000,
+    "min_richness": 10,
+    "subsample": 2000,
+    "seed": 42,
+    "out": "/Users/dpuriz/Documents/genai/thesis_assets/table_2_1.tex"
+  }
+}

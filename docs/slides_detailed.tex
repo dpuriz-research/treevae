@@ -1,0 +1,1198 @@
+% ===========================================================================
+%  slides.tex -- Generative models for microbiome composition, conditioned on
+%  the study/batch.  Group talk deck.
+%
+%  Build:  cd docs && pdflatex slides.tex && pdflatex slides.tex
+%  (no bibliography pass needed; references are inline)
+%
+%  Every number in this deck comes from the repository: thesis.tex's tables,
+%  outputs/**/metrics.json, or the EDA computed on the real bundles.  Nothing
+%  is illustrative.  Provenance is noted in the comment above each table.
+% ===========================================================================
+\documentclass[aspectratio=169,10pt]{beamer}
+
+\usetheme{default}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,bm}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds,calc}
+
+% ── palette: one ink, one accent, one warm counter-accent ───────────────────
+\definecolor{ink}{HTML}{1A1A1A}
+\definecolor{muted}{HTML}{5A5A5A}
+\definecolor{rule}{HTML}{D8D8D8}
+\definecolor{accent}{HTML}{2B5C8A}
+\definecolor{warm}{HTML}{C0724A}
+\definecolor{good}{HTML}{2E6B4F}
+\definecolor{bad}{HTML}{A33B3B}
+\definecolor{wash}{HTML}{F2F5F8}
+
+\setbeamercolor{normal text}{fg=ink,bg=white}
+\setbeamercolor{structure}{fg=accent}
+\setbeamercolor{frametitle}{fg=ink,bg=white}
+\setbeamercolor{alerted text}{fg=warm}
+\setbeamerfont{frametitle}{size=\large,series=\bfseries}
+\setbeamerfont{framesubtitle}{size=\footnotesize,series=\mdseries}
+\setbeamercolor{framesubtitle}{fg=muted}
+\setbeamersize{text margin left=5mm,text margin right=5mm}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{itemize items}[circle]
+\setbeamercolor{itemize item}{fg=accent}
+\setbeamercolor{itemize subitem}{fg=muted}
+\setbeamerfont{itemize/enumerate subbody}{size=\footnotesize}
+
+% frame title with a hairline rule under it
+\makeatletter
+\setbeamertemplate{frametitle}{%
+  \vskip0.6em%
+  \begin{minipage}{\textwidth}%
+    \raggedright\usebeamerfont{frametitle}\usebeamercolor[fg]{frametitle}\insertframetitle\par%
+    \ifx\insertframesubtitle\@empty\else
+      \vskip1pt{\usebeamerfont{framesubtitle}\usebeamercolor[fg]{framesubtitle}\insertframesubtitle\par}%
+    \fi
+    \vskip3pt{\color{rule}\hrule height 0.5pt}%
+  \end{minipage}%
+  \vskip0.4em%
+}
+\makeatother
+\setbeamertemplate{footline}{%
+  \hbox{\begin{beamercolorbox}[wd=\paperwidth,ht=2.2ex,dp=1.2ex,leftskip=1.2em,rightskip=1.2em]{}%
+    {\color{muted}\scriptsize\insertshorttitle\hfill\insertframenumber}%
+  \end{beamercolorbox}}%
+}
+
+% ── shorthands ─────────────────────────────────────────────────────────────
+\newcommand{\code}[1]{{\small\texttt{#1}}}
+\newcommand{\hsq}{$h^2$}
+\newcommand{\best}[1]{\textcolor{good}{\bfseries #1}}
+\newcommand{\worst}[1]{\textcolor{bad}{#1}}
+\newcommand{\fine}[1]{{\footnotesize\color{muted}#1}}
+\newcommand{\kicker}[1]{{\scriptsize\bfseries\color{accent}\MakeUppercase{#1}}\par\vskip1pt}
+\newcommand{\takeaway}[1]{%
+  \vskip2pt
+  \begin{beamercolorbox}[wd=\textwidth,sep=5pt]{}%
+    \colorbox{wash}{\parbox{\dimexpr\textwidth-12pt\relax}{\footnotesize #1}}%
+  \end{beamercolorbox}}
+\newcommand{\KL}{\mathrm{KL}}
+\newcommand{\Nrm}{\mathcal{N}}
+
+\title[Microbiome generative models conditioned on study]{Generative models for microbiome composition,\\conditioned on the study}
+\subtitle{Batch heterogeneity, phylogeny, and what an identifiable latent would take}
+\author{Daniel Purizhansky}
+\date{August 2026}
+
+\begin{document}
+
+% ===========================================================================
+{\setbeamertemplate{footline}{}
+\begin{frame}[plain]
+  \vfill
+  {\color{accent}\rule{2.2cm}{2pt}}\par\vskip1.2em
+  {\Large\bfseries Generative models for microbiome composition,\par
+   conditioned on the study}\par\vskip0.7em
+  {\color{muted}\normalsize Batch heterogeneity, phylogeny, and what an identifiable latent would take}\par
+  \vskip2.2em
+  {\small Daniel Purizhansky \quad\textcolor{rule}{|}\quad August 2026}\par
+  \vskip0.5em
+  \fine{curatedMetagenomicData (shotgun, species) + Human Microbiome Compendium (16S, genus)}
+  \vfill
+\end{frame}}
+
+% ===========================================================================
+\begin{frame}[shrink]{Motivation}{Pooling studies is the only route to power --- and it is what breaks the analysis}
+\small
+\begin{columns}[T]
+\begin{column}{0.53\textwidth}
+\kicker{the bind}
+Single microbiome studies are small. Anything needing power --- which taxa track CRC,
+whether a diversity shift precedes T2D --- requires pooling.
+
+\medskip
+Pooling introduces the \alert{study effect}: extraction kit, platform, depth,
+pipeline, geography, recruitment. It is routinely \emph{larger} than the biology.
+
+\medskip
+\kicker{measured on our own cohorts}
+On \code{healthy\_nonnewborn} (36 studies, all healthy), a logistic probe on raw
+CLR recovers:
+\begin{itemize}\itemsep2pt
+  \item study identity at $\bm{5.6\times}$ chance
+  \item extraction kit at $5.5\times$, country at $5.1\times$
+  \item host sex at $\bm{1.0\times}$ --- chance
+\end{itemize}
+\end{column}
+\begin{column}{0.45\textwidth}
+\kicker{why the usual fix is not enough}
+ComBat / MMUPHin / percentile normalisation are \emph{transformations}:
+\begin{itemize}\itemsep2pt
+  \item no generative model, no likelihood
+  \item no principled statement of what was removed
+  \item no way to distinguish \emph{removed the batch} from
+        \emph{removed the biology confounded with it}
+\end{itemize}
+
+\medskip
+\kicker{what a generative model buys}
+Decode with and without the batch term; transfer a sample counterfactually to
+another study; ask a classifier what is left. The assumptions become explicit
+and testable rather than hidden inside a transformation.
+\end{column}
+\end{columns}
+\takeaway{Study, kit and country read out of raw composition at essentially the
+same strength. That is not three findings --- it is one axis, and the reason
+batch correction here is an \emph{identifiability} problem, not a preprocessing step.}
+\end{frame}
+
+% ===========================================================================
+\begin{frame}[shrink]{Research question}
+\vskip0.4em
+\begin{beamercolorbox}[wd=\textwidth,sep=10pt]{}
+\colorbox{wash}{\parbox{\dimexpr\textwidth-24pt\relax}{%
+Can a generative model of compositional microbiome counts represent
+study-specific variation well enough to \textbf{generate realistic
+batch-conditional data}, while simultaneously producing a
+\textbf{batch-adjusted latent} that preserves biological structure ---
+and \textbf{under what conditions is that decomposition identifiable}?}}
+\end{beamercolorbox}
+\vskip0.9em
+\small
+Two targets, measured separately throughout, because a model can trivially win either alone:
+
+\begin{columns}[T]
+\begin{column}{0.48\textwidth}
+\kicker{conditional fidelity}
+Is $p(X \mid s = b)$ matched, for every batch $b$, with \emph{equal weight per
+batch} so one large study cannot carry the score?
+
+\smallskip
+\fine{Metric: squared Hellinger $h^2$ between real and the 50/50 real/generated
+mixture (Xu, Wei \& Ma 2025); MMD$^2$ as a second opinion.}
+\end{column}
+\begin{column}{0.48\textwidth}
+\kicker{batch removal}
+Is $u$ free of $s$? Operationally: no classifier should predict the study from
+$u$ above chance.
+
+\smallskip
+\fine{Metric: balanced accuracy of a probe on $u$ vs.\ on $z$, read against
+chance \emph{and} against how strongly batch and phenotype are associated in
+that cohort.}
+\end{column}
+\end{columns}
+
+\vskip0.6em
+{\footnotesize Three properties make this harder than the same problem in
+expression data: \textbf{compositionality} (only ratios inform; a location shift
+is not well defined), \textbf{sparsity} ($50$--$67\%$ zeros), and
+\textbf{phylogeny} (taxa are not exchangeable --- and whether exploiting that
+helps is an empirical question, answered with an exact tree-free control for
+every tree model).}
+\end{frame}
+
+% ===========================================================================
+% EDA 1/3 -- source: scratchpad EDA over the real bundles
+% (treevae.loader.load_bundle on each gen_configs cohort, prevalence>=0.15).
+% ===========================================================================
+\begin{frame}[shrink]{EDA I --- the data is mostly zeros, and there is no core microbiome}{Per-sample richness, zero fraction and abundance concentration, computed on the real bundles}
+\centering\scriptsize
+\begin{tabular}{@{}lrrrrrrrr@{}}
+\toprule
+Cohort & $N$ & $K$ & batches & \% zero & richness & richness & taxa in & top-10 \\
+       &     &     &         &         & mean $\pm$ sd & 5th--95th pct & $\geq 90\%$ & abund.\ share \\
+\midrule
+\multicolumn{9}{@{}l}{\itshape curatedMetagenomicData --- shotgun, MetaPhlAn3 species}[2pt]
+\code{combined4}            & 1{,}343 & 149 & 4  & 57.6 & $63.1\pm21.7$ & 25--96 & 2 & 47\% \\
+\code{combined10}           & 4{,}994 & 138 & 10 & 51.4 & $67.0\pm16.0$ & 38--87 & 7 & 47\% \\
+\code{healthy\_nonnewborn}  & 7{,}620 & 136 & 36 & 53.3 & $63.5\pm18.8$ & 23--87 & 1 & 47\% \\
+\code{disease\_nonnewborn}  & 10{,}349 & 142 & 47 & 55.1 & $63.8\pm18.8$ & 25--89 & 1 & 46\% \\
+\midrule
+\multicolumn{9}{@{}l}{\itshape Human Microbiome Compendium --- 16S, genus, de-novo gg2 tree}[2pt]
+\code{hmc\_qc}              & 101{,}736 & 130 & 213 & 63.8 & $47.1\pm26.8$ & 10--92 & 0 & 56\% \\
+\code{hmc\_denovo}          & 145{,}773 & 115 & 390 & \worst{66.6} & $38.4\pm26.8$ & \worst{3}--84 & 0 & 59\% \\
+\bottomrule
+\end{tabular}
+
+\vskip0.7em
+\raggedright\footnotesize
+\begin{columns}[T]
+\begin{column}{0.48\textwidth}
+\kicker{what this forces on the model}
+\begin{itemize}\itemsep2pt
+  \item \textbf{Half to two-thirds of every matrix is zero.} Reproducing the
+        zero pattern turns out to control whether a model reproduces the
+        \emph{shape} of the data cloud at all.
+  \item \textbf{No taxon is universal.} Even after a $15\%$ prevalence filter,
+        at most $1$--$7$ of $115$--$149$ taxa appear in $\geq 90\%$ of samples;
+        the median retained taxon is absent from $\sim\!60\%$.
+\end{itemize}
+\end{column}
+\begin{column}{0.48\textwidth}
+\kicker{and the abundance is concentrated}
+\begin{itemize}\itemsep2pt
+  \item Ten taxa carry $46$--$59\%$ of mean abundance; the single top taxon
+        alone carries $9$--$15\%$.
+  \item So the likelihood is dominated by a handful of coordinates while most
+        of the parameter budget is spent on rare, mostly-absent ones ---
+        exactly the regime where a diagonal or mean-determined covariance is
+        least adequate.
+\end{itemize}
+\end{column}
+\end{columns}
+\end{frame}
+
+% ===========================================================================
+% EDA 2/3 -- source: scratchpad/eda/probe_*.csv (model-free multinomial logistic
+% regression, 5-fold CV, class-balanced subsample, balanced accuracy)
+% and docs/deck_assets/batch_disease_signal.csv (post-model MLP C2ST).
+% ===========================================================================
+\begin{frame}[shrink]{EDA II --- study identity dominates biology, and is inseparable from it}{Model-free probe: multinomial logistic regression on raw CLR, class-balanced, 5-fold CV}
+\small
+\begin{columns}[T]
+\begin{column}{0.5\textwidth}
+\centering\scriptsize
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+target ($k$ balanced classes) & $k$ & bal.\ acc & $\times$ chance \\
+\midrule
+\multicolumn{4}{@{}l}{\itshape \code{healthy\_nonnewborn} --- 7{,}620 samples, 36 studies, all healthy}\\
+\textbf{batch (study)}      & 8 & 0.697 & \worst{$\bm{5.6\times}$} \\
+DNA extraction kit          & 8 & 0.685 & $5.5\times$ \\
+country                     & 8 & 0.633 & $5.1\times$ \\
+sequencing platform         & 4 & 0.728 & $2.9\times$ \\
+non-westernised             & 2 & \textbf{0.905} & $1.8\times$ \\
+age category                & 4 & 0.466 & $1.9\times$ \\
+host sex                    & 2 & 0.498 & $1.0\times$ \\
+\midrule
+\multicolumn{4}{@{}l}{\itshape \code{disease\_nonnewborn} --- 10{,}349 samples, 47 studies}\\
+\textbf{batch (study)}      & 8 & 0.707 & \worst{$\bm{5.7\times}$} \\
+country                     & 8 & 0.666 & $5.3\times$ \\
+DNA extraction kit          & 8 & 0.613 & $4.9\times$ \\
+non-westernised             & 2 & \textbf{0.902} & $1.8\times$ \\
+\textbf{disease stratum}    & 6 & 0.415 & $2.5\times$ \\
+\midrule
+\multicolumn{4}{@{}l}{\itshape \code{hmc\_qc} --- 101{,}736 samples, 213 projects, 16S}\\
+\textbf{batch (project)}    & 8 & \textbf{0.860} & \worst{$\bm{6.9\times}$} \\
+sequencing instrument       & 8 & 0.804 & $6.4\times$ \\
+country                     & 8 & 0.668 & $5.3\times$ \\
+world region                & 7 & 0.658 & $4.6\times$ \\
+\bottomrule
+\end{tabular}
+
+\vskip0.4em
+\fine{All-healthy cohort probed on lifestyle/host covariates; the disease
+cohort probed on disease. $k$ classes, balanced so chance $=1/k$ exactly.}
+\end{column}
+
+\begin{column}{0.48\textwidth}
+\kicker{the reading}
+\begin{itemize}\itemsep3pt
+  \item \textbf{Batch beats phenotype by $2$--$3\times$} on the one cohort where
+        a phenotype exists to compete with it.
+  \item \textbf{Study, kit and country are the same number.} They are nested in
+        one another --- cMD has no study that varies kit at fixed country, or
+        country at fixed study. \alert{No procedure can separate them from this data.}
+  \item \textbf{Non-westernisation reads at $90\%$ accuracy} --- a large, real
+        biological signal, and \emph{perfectly nested inside study}. This is the
+        thing a naive batch correction destroys.
+  \item \textbf{Host sex reads at chance}, which is the useful negative control:
+        the probe is not simply memorising the cohort.
+  \item \textbf{HMC is the same story at $213$ batches} --- and worse, since
+        project, instrument and geography all read at $4.6$--$6.9\times$ while
+        HMC ships \emph{no host phenotype at all}. It buys scale and batch count,
+        not biology to protect.
+\end{itemize}
+\end{column}
+\end{columns}
+\takeaway{This is why the project models the batch rather than subtracting it.
+The question is not ``how much variance does study explain'' --- it is
+``\emph{which part of that variance was biology}'', and the honest answer on cMD
+is that the design cannot say. Measured: no cMD study carries $\geq 50$ samples
+in all four disease strata, and only $10$ reach that in even two.}
+\end{frame}
+
+% ===========================================================================
+% EDA 3/3 -- source: scratchpad/eda/cohort_eda_vatanen.csv + perbatch_*.csv
+% ===========================================================================
+\begin{frame}[shrink]{EDA III --- single studies do not look like each other}{Same pipeline, same tree, same $15\%$ prevalence rule, applied study by study}
+\footnotesize
+\begin{columns}[T]
+\begin{column}{0.55\textwidth}
+\centering\scriptsize
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Study & $N$ & $K$ & richness & Shannon & taxa at \\
+      &     &     & mean     & $H$     & prev.\ $\geq 50\%$ \\
+\midrule
+\code{VatanenT\_2016} (infant) & 212 & 90  & 33.7 & 1.86 & 18 \\
+\code{HMP\_2019\_ibdmdb} (IBD) & 130 & 107 & 45.5 & 2.21 & 39 \\
+\code{YachidaS\_2019} (CRC)    & 616 & 155 & 67.5 & 2.59 & 54 \\
+\code{JieZ\_2017} (ACVD)       & 385 & 172 & 84.5 & 2.68 & 80 \\
+\midrule
+\multicolumn{6}{@{}l}{\itshape pooled, on one shared taxon set}\\
+\code{combined4}               & 1{,}343 & 149 & 63.1 & 2.46 & 52 \\
+\bottomrule
+\end{tabular}
+
+\vskip0.8em
+\centering\scriptsize
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+\multicolumn{4}{@{}l}{\itshape spread of the per-batch mean, within one cohort}\\
+Cohort & richness & Shannon & CV \\
+\midrule
+\code{combined4} (4)            & 35.9--78.8  & 1.88--2.66 & 0.34 \\
+\code{healthy\_nonnewborn} (36) & 15.6--82.1  & 1.15--3.01 & 0.31 \\
+\code{hmc\_qc} (213)            & \phantom{0}7.8--116.5 & 0.58--3.27 & 0.45 \\
+\bottomrule
+\end{tabular}
+\end{column}
+
+\begin{column}{0.43\textwidth}
+\kicker{the divergence is not subtle}
+\begin{itemize}\itemsep3pt
+  \item Mean richness spans $\bm{2.5\times}$ across four studies
+        ($33.7 \to 84.5$); the taxon set itself spans $90 \to 172$.
+  \item ``Core'' taxa (prevalence $\geq 50\%$) span $\bm{4.4\times}$:
+        $18$ in Vatanen, $80$ in Jie.
+  \item Across \emph{36 all-healthy} studies, mean richness still spans
+        $\bm{5.3\times}$ and mean Shannon $1.15$--$3.01$.
+\end{itemize}
+\medskip
+\kicker{two consequences for modelling}
+\begin{itemize}\itemsep3pt
+  \item A per-batch presence structure is real, not noise --- which is what
+        makes a batch-conditional gate tempting (and, we will see, a trap).
+  \item Pooling onto one shared taxon set \emph{compresses} the spread
+        ($35.9$--$78.8$ vs.\ $33.7$--$84.5$) --- part of the apparent batch
+        effect is taxon selection, not biology.
+\end{itemize}
+\end{column}
+\end{columns}
+\end{frame}
+
+% ===========================================================================
+% Cohorts -- source: scratchpad EDA (N/K/batches recomputed on current configs)
+% + experiments/gen_configs.py COHORTS/SWEEP_COHORTS + thesis.tex ch:identifiability
+% ===========================================================================
+\begin{frame}[shrink]{Cohorts --- what each one is for}{$N$, $K$, batches recomputed on the \emph{current} configs (cMD now deduplicates to one sample per subject by default)}
+\centering\scriptsize
+\begin{tabular}{@{}lrrrlp{5.4cm}@{}}
+\toprule
+Cohort & $N$ & $K$ & batches & batch $n$ & what it is for \\
+\midrule
+4 single studies      & 130--616 & 90--172 & 1 & --- & unconditional baselines; \emph{no covariate to condition on} \\
+\code{combined4}      & 1{,}343 & 149 & 4  & 130--616 & controlled multi-study fidelity --- those four, pooled \\
+\code{combined10}     & 4{,}994 & 138 & 10 & 173--1135 & the same, one order of magnitude more batches \\
+\code{healthy\_nonnewborn} & 7{,}620 & 136 & 36 & 50--1135 & \best{technical heterogeneity at one phenotype} \\
+\code{disease\_nonnewborn} & 10{,}349 & 142 & 47 & 49--1135 & biology--batch confounding; IBD/CRC/T2D/healthy \\
+\code{hmc\_denovo} (16S)   & 145{,}773 & 115 & 390 & 50--4840 & raw HMC stool; the many-batch stress test \\
+\code{hmc\_qc} (16S)       & 101{,}736 & 130 & 213 & 100--4635 & \best{its QC'd twin} --- same source, tree and batch column \\
+\bottomrule
+\end{tabular}
+
+\vskip0.6em
+\raggedright\scriptsize
+\begin{columns}[T]
+\begin{column}{0.48\textwidth}
+\kicker{\code{hmc\_denovo} $\to$ \code{hmc\_qc}: what QC removes}
+\code{sample\_type} is \emph{project-level free text}, so a plain ``stool''
+substring keeps 41 mixed-site projects (\emph{``blood and stool''}, \emph{``stool,
+milk, vaginal swab''}) whole --- and with no per-sample body site, the project has
+to go. Then \code{min\_depth}$=5$k (raw depth spans \textbf{1 read to 9.75M}, and
+we \emph{resample every row to $10^5$}, so a 12-read sample would become a
+maximally confident observation), \code{min\_richness}$=10$, and
+\code{min\_study\_samples}$=100$ applied \emph{twice}.
+\vskip2pt
+\textbf{Effect:} 5th-pct richness $3\!\to\!10$; the worst batch's mean richness
+$1.8\!\to\!7.8$ and mean Shannon $0.02\!\to\!0.58$.
+\end{column}
+\begin{column}{0.49\textwidth}
+\kicker{why we prefer \emph{healthy} over \emph{diseased}}
+\code{healthy\_nonnewborn} has \textbf{one phenotype by construction}, so whatever
+separates its studies is technical or population variation --- ``did the model
+remove the batch?'' has an answer, and the target is \textbf{identifiable}.
+\vskip2pt
+On \code{disease\_nonnewborn} it is not. Its batch-presence filter looks like a
+mitigation but keeps a batch if \emph{any} row matches, so a pure-CRC study passes
+trivially --- and no fix exists: \textbf{no cMD study carries $\geq\!50$ samples in
+all four disease strata}, only 10 reach it in two.
+\vskip2pt
+\textbf{Healthy for identifiability, diseased for the confounding story.}
+\end{column}
+\end{columns}
+\end{frame}
+
+% ===========================================================================
+% MrVI architecture -- source: Boyeau et al., Nat Methods 22:2264-2274 (2025);
+% scvi-tools MrVI user guide; src/treevae/model.py, src/components.py
+% ===========================================================================
+\begin{frame}[shrink]{The approach: MrVI, with one covariate}{Boyeau et al., \emph{Deep generative modeling of sample-level heterogeneity in single-cell genomics}, Nat.\ Methods 2025}
+\small
+\begin{columns}[T]
+\begin{column}{0.55\textwidth}
+\vskip-0.3em
+\begin{center}
+\begin{tikzpicture}[
+  font=\scriptsize, node distance=6mm,
+  box/.style={draw=rule,fill=white,rounded corners=2pt,inner sep=3.5pt,minimum height=6mm,align=center},
+  lat/.style={box,draw=accent,thick,fill=wash},
+  arr/.style={-{Latex[length=2mm]},draw=muted},
+  hot/.style={-{Latex[length=2mm]},draw=warm,thick}]
+\node[box] (x) {$x_n$ counts \;/\; $\hat\psi_n$ (node log-odds)};
+\node[box,below=of x] (enc) {encoder $q_\phi$ \;--\; \textbf{FiLM-conditioned on $s_n$}};
+\node[lat,below=of enc] (u) {$u_n \sim \Nrm(\mu_\phi, \sigma^2_\phi)$};
+\node[box,right=14mm of u,text width=22mm] (uz) {$\epsilon = f_\phi(u_n, s_n)$\\ \scriptsize cross-attention};
+\node[lat,below=of u] (z) {$z_n = u_n + \epsilon$};
+\node[box,below=of z] (dec) {decoder $p_\theta(x \mid z)$ \;--\; \alert{never sees $s_n$}};
+\node[box,below=of dec] (out) {$\psi \to$ proportions $\to$ counts};
+\draw[arr] (x) -- (enc); \draw[arr] (enc) -- (u);
+\draw[hot] (u) -- (uz); \draw[hot] (uz) |- (z);
+\draw[arr] (u) -- (z); \draw[arr] (z) -- (dec); \draw[arr] (dec) -- (out);
+\node[right=1mm of u,xshift=-1mm,yshift=5mm,font=\tiny,color=accent] {};
+\node[left=1mm of u,font=\tiny,text width=17mm,align=right,color=accent]
+  {\textbf{batch-free} by construction};
+\node[left=1mm of z,font=\tiny,text width=17mm,align=right,color=warm]
+  {\textbf{batch-specific}};
+\end{tikzpicture}
+\end{center}
+\end{column}
+
+\begin{column}{0.43\textwidth}
+\kicker{the asymmetry is the whole point}
+Only $\epsilon$ can carry batch information. Since the decoder is covariate-free,
+setting $\epsilon = 0$ and decoding $u$ gives an \textbf{exact} batch-free
+composition --- a structural deletion, not a post-hoc correction.
+
+\smallskip
+\fine{Proposition: if $p_\theta(x\mid z)$ does not take $s$, then $p_\theta(x\mid
+u_n)$ contains no batch-specific contribution, for any $u_n, s_n$. Architectural,
+not empirical --- it guarantees the residual was removed, \emph{not} that the
+encoder never leaked $s$ into $u$ in the first place. That leakage is what we
+measure.}
+
+\medskip
+\kicker{our one deliberate change}
+MrVI has \emph{two} covariates: sample $s_n$ (via $u\!\to\!z$) and nuisance batch
+$b_n$ (into the \emph{decoder}). We collapse to \textbf{one}: $s_n =$
+study/BioProject, through $u\!\to\!z$ only --- a decoder-side batch term would
+destroy the exactness above.
+\end{column}
+\end{columns}
+
+\vskip0.2em
+\fine{\textbf{Cross-attention gotcha:} at \code{n\_ctx}$=1$ the softmax is over a
+single key, so every query gets the same value and $\epsilon$ collapses to an
+additive per-batch embedding \emph{independent of $u$}
+($\mathrm{std}(\epsilon\mid s)\equiv 0$) --- ``cross-attention'' silently became
+a no-op. Now rejected in the constructor and pinned by
+\code{tests/test\_uz\_modules.py}.}
+\end{frame}
+
+% ===========================================================================
+% Loss -- source: src/treevae/model.py uz_z_and_penalty / assemble_loss,
+% YosefLab/mrvi _module.py, scvi-tools MrVI user guide.
+% ===========================================================================
+\begin{frame}[shrink]{The objective, and where the MrVI penalty comes from}
+\small
+\kicker{generative model}
+\vskip-0.4em
+\[
+u_n \sim p(u), \qquad
+\underbrace{z_n \mid u_n \sim \Nrm\!\big(u_n,\ \sigma_z^2 I_L\big)}_{\text{MrVI's prior on the batch residual}}, \qquad
+x_n \mid z_n \sim p_\theta(x_n \mid z_n)
+\]
+\kicker{inference --- and the one structural detail that matters}
+\vskip-0.4em
+\[
+q_\phi(u_n \mid x_n, s_n) = \Nrm\!\big(\mu_\phi(x_n,s_n),\ \sigma^2_\phi(x_n,s_n)\big),
+\qquad
+z_n := u_n + \underbrace{f_\phi(u_n, s_n)}_{\textstyle \epsilon_n}\ \ \text{\emph{deterministically}}
+\]
+Because $z_n$ is a \emph{deterministic} function of $(u_n,s_n)$, its variational
+``posterior'' is a point mass and the $z$ term of the ELBO collapses from a KL to
+a plain negative log-prior evaluated at $\epsilon_n$:
+\vskip-0.6em
+\[
+\KL_z \;=\; -\log \Nrm\!\big(\epsilon_n;\, 0,\, \sigma_z^2 I\big)
+\;=\; \frac{\lVert \epsilon_n \rVert^2}{2\sigma_z^2} \;+\; \tfrac{L}{2}\log\!\big(2\pi\sigma_z^2\big).
+\]
+\vskip-0.2em
+\kicker{the two objectives we compare}
+\vskip-0.7em
+\begin{align*}
+\mathcal L_{\texttt{elbo}}      &= \underbrace{\mathbb E_q\big[-\log p_\theta(x_n\mid z_n)\big]}_{\text{recon}} \;+\; \beta\big(\KL_u + \KL_{\text{subj}}\big) \\[-1pt]
+\mathcal L_{\texttt{elbo\_mrvi}} &= \mathcal L_{\texttt{elbo}} \;+\; \beta\, w_z\, \KL_z
+\qquad (w_z = 1 \text{ reproduces MrVI exactly})
+\end{align*}
+\vskip-0.2em
+\takeaway{Read the second line as what it is: \textbf{a ridge penalty on the batch
+residual, at a fixed width.} $\sigma_z$ is deliberately \emph{not} learned --- a
+learned scale lets $\epsilon\to 0$ and $\sigma_z\to 0$ \emph{together}, driving
+$-\log p(\epsilon)\to-\infty$: an unbounded free reduction in loss, invisible to
+an $\epsilon/$prior \emph{ratio} check (it stays $\approx\!1$ throughout).
+Both modes always \emph{compute} $\KL_z$, so the diagnostics stay comparable;
+only the objective differs.}
+\end{frame}
+
+% ===========================================================================
+\begin{frame}[shrink]{Why single-cell $\ne$ microbiome}{The same architecture, a materially different estimation problem}
+\centering\scriptsize
+\begin{tabular}{@{}p{3.0cm}p{5.0cm}p{5.6cm}@{}}
+\toprule
+ & \textbf{MrVI, single-cell} & \textbf{here, microbiome} \\
+\midrule
+one observation is & a \emph{cell} & a \emph{stool sample} --- one composition \\[2pt]
+resolution & \textbf{two levels}: many cells \emph{per} sample, many samples per study & \alert{one level collapses}. The sample \emph{is} the observation; the study takes the role MrVI's sample plays \\[2pt]
+how well is the level-effect estimated? & the sample effect is averaged over $10^3$--$10^4$ cells & the study effect rests on $50$--$4{,}800$ single vectors; per-level context tokens from as few as 50 rows \\[2pt]
+covariates & \textbf{two}: sample $s_n$ (via $u\!\to\!z$), nuisance batch $b_n$ (into the decoder) & \textbf{one}: $s_n$ = study/BioProject, $u\!\to\!z$ only, so \code{decode}$(u)$ stays exact \\[2pt]
+features & $G \approx 2$--$5$k genes, exchangeable & $K \approx 90$--$172$ taxa on a \textbf{phylogeny} --- not exchangeable \\[2pt]
+likelihood & NegBin per gene, \textbf{real} library size $\ell_n$ & compositional: only ratios are informative; depth is \emph{resampled} to $10^5$, so it carries no information \\[2pt]
+prior on $u$ & mixture of Gaussians (cell states) & plain Gaussian / VAMP --- no cell-type analogue exists \\[2pt]
+zeros & mostly technical dropout & \textbf{structural absence} of a taxon --- biologically meaningful, $50$--$67\%$ of the matrix \\[2pt]
+scale & $10^5$--$10^6$ cells & $10^3$--$10^5$ samples \\
+\bottomrule
+\end{tabular}
+
+\vskip0.6em
+\raggedright\footnotesize
+\takeaway{Two consequences drive everything downstream. \textbf{(1)} There is no
+within-sample averaging to stabilise the batch residual, so the residual is
+estimated from far less effective information than in sc --- hence
+\code{min\_study\_samples} and the $\geq\!100$-sample floor on HMC.
+\textbf{(2)} The likelihood has to supply per-sample \emph{dispersion} itself.
+MrVI's NegBin does that natively; a logistic-normal decoder does not, and the
+consequences occupy the rest of this deck.}
+\end{frame}
+
+% ===========================================================================
+% Design axes -- sources: thesis tab:arch, tab:prev; outputs/depthN/**;
+% combined10 c10reg + healthy_nonnewborn treefree sweeps (metrics.json).
+% ===========================================================================
+\begin{frame}[shrink]{Four design axes we swept, and how much each one actually moves}{All \hsq{} equal-batch, prior generation. Seed spread on \code{combined4} is $\bm{6.5\times}$ --- read every gap against that.}
+\scriptsize
+\begin{columns}[T]
+\begin{column}{0.49\textwidth}
+\kicker{1. the $u\!\to\!z$ conditioner (``decoder'' of the batch)}
+\code{film} $|$ \code{linear} $|$ \code{mlp} $|$ \code{attention} $|$ \code{xattn1} $|$ \code{mhattn}
+--- how $\epsilon = f_\phi(u,s)$ is parameterised.
+\vskip2pt
+\textbf{Spans $2.1$--$2.6\times$} on \code{combined4}, $1.3$--$1.7\times$ on the
+large cohorts. \emph{No conditioner wins consistently} (\code{film} and
+\code{attention} take four cells each). \alert{This axis is inside seed noise.}
+The one real signal: \code{mhattn} at \code{n\_ctx}$=4$ on \code{combined4} DTM,
+$h^2 = 0.000036$ vs.\ $0.00017$--$0.00039$ elsewhere.
+
+\vskip6pt
+\kicker{2. the zero-inflation gate}
+\code{none} $|$ \code{per\_sample} (learned $\pi(s)_k$) $|$ \code{batch\_wide}
+(deterministic ``ever seen in batch $b$'') $|$ \code{batch\_binom} (empirical
+detection frequency).
+\vskip2pt
+\centering
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+\code{combined10} & none & learned & \code{batch\_wide} \\
+\midrule
+DTM & \best{0.000251} & 0.075401 & 0.000240 \\
+DM  & \best{0.003540} & 0.086456 & 0.004933 \\
+LN  & 0.244059 & \best{0.074320} & 0.244428 \\
+LTN & 0.244226 & \best{0.055499} & 0.246979 \\
+\bottomrule
+\end{tabular}
+\raggedright\vskip2pt
+The gate is worth $3.3$--$4.4\times$ to LN/LTN and costs DM/DTM
+$\bm{24}$--$\bm{300\times}$. \code{batch\_wide} is a \emph{no-op} at 10 batches
+(one nonzero sample marks a taxon present).
+\end{column}
+
+\begin{column}{0.49\textwidth}
+\kicker{3. counting resolution $N$ (multinomial depth)}
+\centering
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+depth & DTM & LTN & LN & LTN$+\Sigma_{\mathrm{diag}}$ \\
+\midrule
+1{,}000   & 0.000094 & 0.2229 & 0.2405 & \best{0.1352} \\
+5{,}000   & 0.000074 & 0.2339 & 0.2102 & 0.1823 \\
+10{,}000  & 0.000307 & 0.2371 & 0.2158 & 0.1892 \\
+50{,}000  & \best{0.000020} & 0.2290 & 0.2294 & 0.2252 \\
+100{,}000 & 0.000771 & 0.2337 & 0.2172 & 0.2306 \\
+\bottomrule
+\end{tabular}
+\raggedright\vskip2pt
+\code{combined4}, gate-free. \textbf{DTM is flat in depth.} Covariance-regularised
+LTN improves \emph{monotonically as depth falls} ($0.231\!\to\!0.135$): at low
+resolution multinomial sampling noise \emph{supplies} the dispersion the decoder
+cannot generate. Diagnostic, not a recommendation --- depth is resampled.
+
+\vskip5pt
+\kicker{4. how many taxa $K$ (prevalence threshold)}
+\centering
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+prev. & $K$ & DTM & LTN & LN \\
+\midrule
+0.01 & 348 & 0.000324 & --- & \worst{0.011712} \\
+0.05 & 200 & 0.000509 & 0.001586 & 0.001991 \\
+0.15 & 116 & 0.000357 & 0.000428 & 0.000583 \\
+0.30 & 77  & \best{0.000161} & \best{0.000373} & \worst{0.010959} \\
+0.50 & 38  & 0.000181 & 0.000462 & 0.002716 \\
+\bottomrule
+\end{tabular}
+\raggedright\vskip2pt
+DTM varies $3\times$ over a $9\times$ range of $K$; LN varies $20\times$.
+\textbf{The $15\%$ default is not load-bearing.}
+\end{column}
+\end{columns}
+\end{frame}
+
+% ===========================================================================
+% Evaluation -- sources: thesis sec:metrics, tab:protocol; score_one.py
+% ===========================================================================
+\begin{frame}[shrink]{How a generated cohort is judged --- and one protocol bug that changed every ranking}
+\small
+\begin{columns}[T]
+\begin{column}{0.44\textwidth}
+\kicker{the metrics}
+\begin{itemize}\itemsep2pt
+  \item \textbf{\hsq{}} (Xu, Wei \& Ma 2025): squared Hellinger between the real
+        density $p$ and the $50/50$ real$/$generated mixture $m$, via a
+        cross-fitted density-ratio net, in CLR coordinates.
+        Bounded $[0, \mathbf{0.29289}]$; \textbf{lower is better};
+        $0.29289 =$ disjoint supports.
+  \item \textbf{MMD$^2$}, RBF kernel --- a second opinion sensitive to different
+        failure modes (location/scale vs.\ shape).
+  \item \textbf{Effective rank} --- participation ratio of the CLR PCA spectrum;
+        the dispersion diagnostic that explains the gate.
+  \item Both reported \textbf{equal-per-batch} (headline) and pooled, so one
+        large study cannot carry the score.
+\end{itemize}
+\end{column}
+
+\begin{column}{0.55\textwidth}
+\kicker{prior vs.\ VAMP generation --- not the same task}
+\begin{itemize}\itemsep2pt
+  \item \textbf{prior}: $u\sim \Nrm(0,I)$, decode at target batch $b$. Nothing
+        about a real sample enters except through fitted parameters.
+        \alert{This is the honest generative test, and every number in this deck uses it.}
+  \item \textbf{VAMP}: \emph{encode a real reference sample}, re-decode it at
+        batch $b$. Useful for counterfactual transfer; it is not a test of
+        generative validity.
+\end{itemize}
+\vskip3pt
+The original scorer hard-coded VAMP \emph{against the entire cohort} --- so the
+reference pool contained the very rows being scored --- and only encoder models
+honoured it (MB-GAN and the Gibbs samplers silently drew from the prior anyway).
+\vskip3pt
+\centering
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+\code{combined4} & leaky VAMP & prior & inflation \\
+\midrule
+DM       & 0.000226 & 0.000322 & $1.4\times$ \\
+DTM      & 0.000087 & 0.000422 & $4.8\times$ \\
+MB-GAN   & 0.001411 & 0.003572 & $2.5\times$ \\
+LN       & 0.000515 & 0.019515 & \worst{$37.9\times$} \\
+LTN      & 0.000498 & 0.022698 & \worst{$45.6\times$} \\
+PaperLTN & 0.044451 & 0.032275 & $0.7\times$ \\
+\bottomrule
+\end{tabular}
+\end{column}
+\end{columns}
+\vskip3pt
+\takeaway{The inflation was \textbf{not uniform}, so no correction factor could
+patch it after the fact --- every number was re-derived. And the direction is
+mechanistic: the leaky VAMP pool supplied, \emph{from real data}, exactly the
+per-sample variability the logistic-normal decoder cannot generate itself. It
+inflated the models that needed it most, which \emph{understated} the DTM--LTN
+gap ($5.7\times \to 54\times$ on this cohort) and reversed MB-GAN's ranking
+against LN/LTN.}
+\end{frame}
+
+% ===========================================================================
+% Main results -- source: thesis.tex tab:main + tab:phylo (uniform prior protocol)
+% ===========================================================================
+\begin{frame}[shrink]{Main comparison --- every cohort, one protocol}{\hsq{} equal-batch, prior generation, lower is better, ceiling $0.29289$}
+\centering\scriptsize
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+Cohort & DM & DTM & LN & LTN & PaperLTN & MB-GAN & CFM \\
+\midrule
+\code{vatanen}             & 0.000499 & \best{0.000773} & 0.055562 & 0.095477 & 0.002283 & 0.000854 & 0.000404 \\
+\code{hmp\_ibdmdb}         & 0.000716 & \best{0.000576} & 0.069398 & 0.089858 & 0.002596 & 0.001043 & 0.001196 \\
+\code{jiez}                & 0.000132 & \best{0.000000} & 0.185436 & 0.167299 & 0.028144 & 0.008590 & 0.001777 \\
+\code{yachida}             & 0.000133 & \best{0.000047} & 0.147556 & 0.176806 & 0.025511 & 0.008969 & 0.001599 \\
+\code{combined4}           & 0.000410 & \best{0.000284} & 0.009614 & 0.013915 & 0.021356 & 0.003516 & 0.001437 \\
+\code{healthy\_nonnewborn} & 0.017329 & \best{0.002596} & 0.248484 & 0.248944 & 0.157469 & --- & 0.016722 \\
+\code{disease\_nonnewborn} & 0.008070 & \best{0.005182} & 0.248621 & 0.252367 & 0.161772 & --- & 0.017326 \\
+\code{hmc\_qc}             & \best{0.001572} & 0.001718 & 0.136860 & 0.147075 & 0.220676 & --- & --- \\
+\bottomrule
+\end{tabular}
+
+\vskip0.5em
+\raggedright\scriptsize
+\begin{columns}[T]
+\begin{column}{0.5\textwidth}
+\kicker{what is solid}
+\begin{itemize}\itemsep1.5pt
+  \item \textbf{The conjugate Dirichlet family dominates logistic-normal by
+        $30$--$120\times$}, more where DTM rounds to zero. The one result that
+        survives every protocol change.
+  \item \textbf{CFM} (flow matching --- no bottleneck, no gate) matches DM/DTM on
+        the small cohorts and beats \emph{every} logistic-normal configuration
+        everywhere: the same mechanism, told differently.
+  \item \textbf{Read down columns, not across} --- $K$ and batches differ.
+\end{itemize}
+\end{column}
+\begin{column}{0.48\textwidth}
+\kicker{what is \emph{not} solid --- the phylogeny}
+DM is exactly DTM on a caterpillar tree, so DM$/$DTM is a \textbf{clean phylogeny
+ablation}: same family, same code path, only the topology differs.
+\vskip2pt
+\centering\scriptsize
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Cohort & DM$/$DTM & LN$/$LTN \\
+\midrule
+\code{vatanen}             & $0.42\times$ & $1.79\times$ \\
+\code{combined4}           & $1.28\times$ & $0.82\times$ \\
+\code{healthy\_nonnewborn} & $5.91\times$ & $1.00\times$ \\
+\code{disease\_nonnewborn} & $1.99\times$ & $0.99\times$ \\
+\code{hmc\_qc}             & $1.37\times$ & $1.01\times$ \\
+\bottomrule
+\end{tabular}
+\raggedright\vskip2pt
+\alert{$6$ of $8$ sit inside the $6.5\times$ seed spread, either direction};
+DM beats DTM on \code{vatanen}. Inside the LN family the tree is \emph{absent}
+--- on HMC, LN is significantly \emph{better} ($p{=}1.3{\times}10^{-10}$).
+\end{column}
+\end{columns}
+\end{frame}
+
+% ===========================================================================
+% DM / phylogeny / DTM exposition -- Wang, Mao & Ma arXiv 2106.15051;
+% Dennis 1991; Wang & Zhao 2017; src/treevae/dm.py, tree.py
+% ===========================================================================
+\begin{frame}[shrink]{DM, the tree, and DTM --- a parameter-counting argument}
+\scriptsize
+\begin{columns}[T]
+\begin{column}{0.325\textwidth}
+\kicker{DM --- Dirichlet-multinomial}
+\[ p_n \sim \mathrm{Dir}(\alpha),\quad x_n \sim \mathrm{Mult}(N, p_n) \]
+\textbf{What it buys:} overdispersion is \emph{native}. Two samples with the same
+latent still differ, because $p_n$ is drawn afresh. No gate needed --- zeros and
+dispersion come out of the same draw.
+
+\vskip4pt
+\textbf{What it costs:} the covariance is essentially determined by the mean,
+\[ \mathrm{Cov}(p) = \frac{\mathrm{diag}(\bar\alpha) - \bar\alpha\bar\alpha^{\!\top}}{\alpha_0 + 1} \]
+\centerline{$\bar\alpha = \alpha/\alpha_0$, \ \ $\alpha_0 = \sum_k \alpha_k$}
+so a $K\times K$ covariance is described by \textbf{$K$ numbers}, with
+\emph{one} scalar $\alpha_0$ setting all of the dispersion. Every pair of taxa is
+forced negatively correlated in the same fixed way.
+\end{column}
+
+\begin{column}{0.325\textwidth}
+\kicker{why a phylogeny (Wang, Mao \& Ma 2021)}
+On a binary tree the composition reparameterises \emph{exactly} into $K-1$ node
+log-odds and the multinomial factorises into one Binomial per interior node:
+\begin{align*}
+\psi(A) &= \mathrm{logit}\,\frac{y(A_\ell)}{y(A)}\\
+p(x) &= \prod\nolimits_{A} \mathrm{Bin}\big(x_{A_\ell};\, x_A,\, \sigma(\psi_A)\big)
+\end{align*}
+\fine{Exact, not an approximation --- verified node-by-node against
+\code{scipy.stats.binom}.}
+
+\vskip4pt
+That buys two things. \textbf{(a)} A coordinate system where related taxa share
+ancestors, so structure can be \emph{local}. \textbf{(b)} The Logistic-Tree
+Normal puts a Gaussian on $\psi$ with a \textbf{full $(K{-}1)\times(K{-}1)$
+covariance} --- $\sim\! K^2/2$ parameters, exactly the cross-taxa correlation a
+Dirichlet cannot express. \emph{That} is the paper's argument, and it is a good one.
+\end{column}
+
+\begin{column}{0.325\textwidth}
+\kicker{DTM --- and why it is only a partial fix}
+Put a Beta at every node; the split is Beta-Binomial; the product down the tree
+is a Dirichlet-tree on the leaves:
+\begin{align*}
+\theta_A &\sim \mathrm{Beta}(a_A, b_A)\\
+x_{A_\ell} \mid x_A &\sim \mathrm{BetaBin}(x_A, a_A, b_A)
+\end{align*}
+\textbf{Helps:} dispersion goes from \emph{one} scalar to \textbf{$K-1$
+node-level concentrations}, and because the draws compound down the tree the
+induced leaf covariance is no longer mean-determined --- correlated blocks appear
+where the tree says they should.
+
+\vskip4pt
+\alert{\textbf{Problems persist:}} the node Betas are still \emph{independent}.
+$K-1$ free parameters are being asked to characterise a covariance structure with
+$\sim\!K^2/2$ degrees of freedom, and all cross-node correlation has to be
+carried by the topology plus the shared mean function. If the true correlation is
+not aligned with the tree, DTM cannot represent it either.
+\end{column}
+\end{columns}
+\vskip2pt
+\takeaway{So the a priori story is clean: \textbf{Dirichlet gives dispersion but
+not correlation; the tree gives a coordinate system; LTN gives correlation but
+not dispersion.} What the experiments say is that on this data
+\emph{dispersion is worth far more than correlation} --- and that the tree's own
+contribution is much smaller than any of the three papers would predict.}
+\end{frame}
+
+% ===========================================================================
+% DM/DTM experiments -- thesis tab:freebits, tab:freebits-probe, tab:seed,
+% tab:objective; sec:latent-results.
+% ===========================================================================
+\begin{frame}[shrink]{DM / DTM in the experiments --- the regulariser that mattered was not about fidelity}
+\scriptsize
+\begin{columns}[T]
+\begin{column}{0.48\textwidth}
+\kicker{the failure the fidelity score could not see}
+Both conjugate likelihoods can explain the data with almost no per-sample latent,
+so \textbf{part of $u$ collapses}: DTM leaves $4/16$ dimensions dead on HMC, DM
+$2$--$3$ on every cMD cohort. The $u\!\to\!z$ residual then writes into
+\emph{exactly} those dead dimensions ($z$ std $6.1$--$9.8$ there vs.\
+$\approx\!1.7$ on live ones).
+\vskip3pt
+Consequence: \alert{$u$ stops being batch-corrected.} A per-dimension KL floor
+(\code{free\_bits}) fixes it.
+\vskip4pt
+\centering
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+\multicolumn{4}{@{}l}{\itshape batch predictability from $u$ ($\times$ chance; $1.00\times$ = corrected)}\\
+Cohort & batches & \code{fb}$=0$ & \code{fb}$=0.25$ \\
+\midrule
+\code{combined4}           & 4   & $1.82\times$ & \best{$1.00\times$} \\
+\code{healthy\_nonnewborn} & 42  & $4.13\times$ & \best{$1.08\times$} \\
+\code{disease\_nonnewborn} & 64  & $4.75\times$ & \best{$1.13\times$} \\
+\code{hmc\_denovo}         & 390 & $19.5\times$ & \worst{$5.5\times$} \\
+\bottomrule
+\end{tabular}
+\raggedright\vskip3pt
+Meanwhile $z$ stays highly batch-predictive ($0.778$ on
+\code{healthy\_nonnewborn}), which is the design working: batch information
+\emph{moves} from $u$ into $z$. At $390$ levels the fix is only partial
+($3.6\times$ reduction, not to chance) --- too many levels to absorb into one residual.
+\end{column}
+
+\begin{column}{0.50\textwidth}
+\kicker{and it costs nothing in fidelity}
+\centering
+\begin{tabular}{@{}lllll@{}}
+\toprule
+\multicolumn{5}{@{}l}{\itshape DTM \code{free\_bits} sweep: \hsq{} (live latent dims)}\\
+Cohort & $0$ & $0.1$ & $0.25$ & $0.5$ \\
+\midrule
+\code{combined4}   & .000087 (8/12) & .000251 (9/12) & .000136 (\best{12/12}) & .000113 (\best{12/12}) \\
+\code{healthy}     & .002409 (12/16) & .000251 (15/16) & .000955 (\best{16/16}) & .000910 (\best{16/16}) \\
+\code{disease}     & .001607 (13/16) & .004146 (14/16) & .007642 (\best{16/16}) & .005258 (\best{16/16}) \\
+\code{hmc\_denovo} & .001257 (12/16) & --- & \best{.001238 (16/16)} & .002891 (\best{16/16}) \\
+\bottomrule
+\end{tabular}
+\raggedright\vskip3pt
+The apparent $4.8\times$ cost on \code{disease} is \emph{not real}: across four
+seeds the arms overlap completely ($0.00391\pm0.00162$ vs.\
+$0.00446\pm0.00231$). Phenotype still reads at chance from $u$ in both settings.
+\vskip5pt
+
+\kicker{two more measured facts}
+\begin{itemize}\itemsep1.5pt
+  \item \textbf{Seed noise is the main confounder.} Re-seeding DTM on
+        \code{combined4} spans $6.5\times$ ($0.000050$--$0.000326$). Every cell
+        in this deck is a single seed.
+  \item \textbf{The MrVI penalty costs $3$--$12\times$} on many-batch cohorts and
+        imposes a \emph{floor}: under \code{elbo} the four HMC conjugate cells
+        span $4\times$; under \code{elbo\_mrvi} they collapse to a $1.3\times$
+        range pinned near $h^2 = 0.013$, erasing the distinction between model
+        family \emph{and} cohort quality. \alert{\code{elbo} is the right default.}
+\end{itemize}
+\end{column}
+\end{columns}
+\vskip2pt
+\takeaway{\textbf{Recommendation: DTM $+$ \code{mhattn}/\code{n\_ctx}$=4$ $+$
+plain \code{elbo} $+$ \code{free\_bits}$=0.25$.} And the methodological point:
+the best-\hsq{} configuration (\code{fb}$=0$) is \emph{exactly} the one whose $u$
+leaks the batch at $4.8\times$ chance. Optimising fidelity alone would never
+have found this.}
+\end{frame}
+
+% ===========================================================================
+% LN / LTN written out -- src/treevae/model.py (TreeRatioVAE, FlatVAE)
+% ===========================================================================
+\begin{frame}[shrink]{LN and LTN, written out --- and where the generative quality goes}
+\scriptsize
+\begin{columns}[T]
+\begin{column}{0.46\textwidth}
+\kicker{LTN (tree)}\vskip-6pt\hfill\fine{\code{TreeRatioVAE}}\vskip-2pt
+\begin{align*}
+u_n &\sim \Nrm(0, I_L), \qquad z_n = u_n + f_\phi(u_n, s_n) \\
+\psi_n &= \mathrm{MLP}_\theta(z_n) \in \mathbb R^{K-1} \\
+\theta_A &= \sigma(\psi_{n,A}) \\
+x_n &\sim \textstyle\prod_{A} \mathrm{Bin}\big(x_{A_\ell};\, x_A,\, \theta_A\big)
+\end{align*}
+\vskip-4pt
+\kicker{LN (tree-free control)}\vskip-6pt\hfill\fine{\code{FlatVAE}}\vskip-2pt
+\begin{align*}
+\eta_n &= \mathrm{MLP}_\theta(z_n) \in \mathbb R^{K}, \quad p_n = \mathrm{softmax}(\eta_n) \\
+x_n &\sim \mathrm{Mult}(N, p_n)
+\end{align*}
+\fine{LN is LTN on a caterpillar tree --- same family, same code path, different
+topology. That is what makes the pair an exact phylogeny ablation.}
+\end{column}
+
+\begin{column}{0.52\textwidth}
+\kicker{the structural problem, in one line}
+$\psi_n$ (or $\eta_n$) is a \textbf{deterministic function of $z_n$}. Once $z$ is
+drawn there is no further randomness before the count draw. So all per-sample
+compositional variability must pass through an $8$--$16$ dimensional bottleneck.
+\vskip4pt
+\centering
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+\code{combined4} arm & eff.\ rank & CLR sd & richness & $\lVert\Delta\overline{\mathrm{CLR}}\rVert$ \\
+\midrule
+REAL              & 25.2 & 3.87 & 41.7  & --- \\
+LTN, gate OFF     & \worst{9.1}  & 2.79 & \worst{105.7} & 11.18 \\
+LTN, gate ON      & \worst{76.6} & 4.00 & 46.4  & 8.04 \\
+\bottomrule
+\end{tabular}
+\raggedright\vskip3pt
+\textbf{Generated effective rank tracks \code{latent\_dim} almost exactly}
+($5.14$ at $L{=}8$, $9.09$ at $L{=}12$; real is $25$--$32$). The cloud collapses
+onto a low-dimensional manifold, and with too little dispersion the model
+compensates by turning \emph{everything} on --- richness $2.5\times$ real.
+\vskip4pt
+\kicker{what we tried, and what each did}
+\begin{itemize}\itemsep1pt
+  \item \textbf{Restrict $K$} (prevalence $1\%\!\to\!50\%$): LN swings
+        $20\times$ non-monotonically. Not a fix.
+  \item \textbf{Zero-inflation gate}: fixes richness ($105.7\!\to\!46.4$), wins
+        $3$--$4.4\times$ --- but \emph{overshoots} rank to $76.6$ vs.\ real $25.2$.
+  \item \textbf{$\psi$-space covariance} (diag / low-rank / gLasso): helps, next slide.
+  \item \textbf{Lower counting resolution}: helps --- because it adds sampling
+        noise the model should have generated itself.
+\end{itemize}
+\end{column}
+\end{columns}
+\end{frame}
+
+% ===========================================================================
+% LN vs LTN, regularized and unregularized.
+% Source: outputs/gold/healthy_nonnewborn/healthy_nonnewborn_treefree_* and
+% outputs/gold/combined10/combined10_c10reg_* (metrics.json, prior generation,
+% mhattn conditioner throughout so the conditioner is not confounded).
+% ===========================================================================
+\begin{frame}[shrink]{LN vs.\ LTN, regularised and unregularised}{One conditioner (\code{mhattn}), one generation mode (prior), one cohort per panel. Only the $\psi$-prior and the gate vary.}
+\scriptsize
+\begin{columns}[T]
+\begin{column}{0.5\textwidth}
+\centering
+\textbf{\code{healthy\_nonnewborn}} --- 7{,}620 samples, 36 batches, $K=136$
+\vskip3pt
+\begin{tabular}{@{}llrr@{}}
+\toprule
+prior on the residual & params & \textbf{LN} (flat) & \textbf{LTN} (tree) \\
+\midrule
+\multicolumn{4}{@{}l}{\itshape gate OFF}\\
+none (plain VAE)          & --- & 0.248341 & 0.249445 \\
+$\Sigma = \mathrm{diag}(d)$ & $K$ & 0.226401 & 0.238278 \\
+gLasso $\lambda=1$        & $\sim\!K^2\!/2$ & \best{0.157002} & 0.177788 \\
+gLasso $\lambda=10$       & & \best{0.160817} & 0.176670 \\
+gLasso $\lambda=100$      & & \best{0.156306} & 0.173246 \\
+\midrule
+\multicolumn{4}{@{}l}{\itshape gate ON (learned \code{per\_sample})}\\
+none (plain VAE)          & --- & 0.098299 & \best{0.091415} \\
+$\Sigma = \mathrm{diag}(d)$ & $K$ & --- & 0.235887 \\
+gLasso $\lambda=100$      & $\sim\!K^2\!/2$ & --- & 0.174872 \\
+\midrule
+\multicolumn{4}{@{}l}{\itshape reference}\\
+DTM, gate OFF             & & \multicolumn{2}{c}{\best{0.002728}} \\
+DTM, gate ON              & & \multicolumn{2}{c}{0.076096} \\
+\bottomrule
+\end{tabular}
+\end{column}
+
+\begin{column}{0.47\textwidth}
+\centering
+\textbf{\code{combined10}} --- 4{,}994 samples, 10 batches, $K=138$
+\vskip3pt
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+model & gate off & gate on & \code{batch\_wide} \\
+\midrule
+LN                    & 0.244059 & \best{0.074320} & 0.244428 \\
+LTN                   & 0.244226 & \best{0.055499} & 0.246979 \\
+LTN $+\Sigma_{\mathrm{diag}}$ & 0.237460 & 0.232020 & 0.237750 \\
+LTN $+$ gLasso $\lambda{=}10$ & 0.176670 & 0.167396 & 0.177679 \\
+LTN-MN (explicit $\Sigma$)    & 0.195038 & 0.151340 & 0.200790 \\
+\midrule
+DM  & \best{0.003540} & 0.086456 & 0.004933 \\
+DTM & \best{0.000251} & 0.075401 & 0.000240 \\
+\bottomrule
+\end{tabular}
+\vskip6pt
+\raggedright
+\kicker{four readings}
+\begin{enumerate}\itemsep1.5pt
+  \item \textbf{Unregularised, the tree buys nothing.} $0.2483$ vs.\ $0.2494$ and
+        $0.2441$ vs.\ $0.2442$ --- both sitting at $85\%$ of the $0.29289$ ceiling.
+  \item \textbf{Cross-taxa correlation is worth a real $1.4$--$1.5\times$}
+        (diag $\to$ gLasso), and the $\lambda$ ladder brackets correctly.
+  \item \alert{\textbf{Regularised, the tree is a liability:}} LN$+$gLasso
+        $0.156$ \emph{beats} LTN$+$gLasso $0.173$ on every $\lambda$. A full
+        precision matrix in flat CLR space does the job better than the same
+        matrix in node space.
+  \item \textbf{The gate beats every covariance.} $0.2494 \to 0.0914$ is a
+        $2.7\times$ gain that no $\psi$-prior comes close to --- and it is
+        \emph{isotropic Bernoulli noise}, not a covariance model at all.
+\end{enumerate}
+\end{column}
+\end{columns}
+\vskip2pt
+\takeaway{The paper's sec-2.4 claim --- that cross-sample variation in $\psi$
+supplies the zeros on its own --- does not hold here: gate-free, no covariance
+arm gets near real sparsity, and \emph{all} of them remain $34$--$90\times$
+behind gate-free DTM. Correlation is not the missing ingredient. Dispersion is.}
+\end{frame}
+
+% ===========================================================================
+% Gate mechanism -- thesis tab:gate, tab:gate-mech, tab:alpha-gate,
+% tab:single-resolved.
+% ===========================================================================
+\begin{frame}[shrink]{Why LTN still does not work: the gate is a variance prosthetic}
+\scriptsize
+\begin{columns}[T]
+\begin{column}{0.47\textwidth}
+\kicker{it is not under-dispersion of the marginals}
+Gated LTN matches real alpha diversity on HMC closely --- richness $33.8$ vs.\
+real $31.1$, mean CLR-sd ratio $1.05$, per-taxon prevalence correlation
+$\mathbf{0.990}$ --- and \emph{still} scores $h^2 = 0.087$, $70\times$ worse than
+DTM. \alert{Matching every marginal is not sufficient; whatever LTN gets wrong is
+invisible in per-taxon summaries.}
+\vskip5pt
+\centering
+\begin{tabular}{@{}lrr@{}}
+\toprule
+\code{hmc\_denovo} arm & richness & eff.\ rank \\
+\midrule
+REAL                          & 31.1 & 18.1 \\
+DTM (no gate)                 & ---  & \best{20.2} \\
+LTN, gate OFF                 & \worst{81.7} & \worst{8.9} \\
+LTN, gate ON \code{per\_sample} & 33.8 & \worst{49.6} \\
+LTN, gate ON \code{batch\_binom} & 25.3 & \worst{40.7} \\
+\bottomrule
+\end{tabular}
+\raggedright\vskip3pt
+LTN is trapped between two failure modes with nothing in between: the gate fixes
+richness by drawing an \textbf{independent Bernoulli per taxon} --- isotropic
+noise --- so effective rank overshoots $18.1\!\to\!49.6$. Not the \emph{learned}
+gate's fault: the parameter-free \code{batch\_binom} does the same. DTM escapes
+because the Beta-Binomial draw produces zeros and dispersion \emph{jointly},
+correlated down the tree.
+\end{column}
+
+\begin{column}{0.49\textwidth}
+\kicker{the gate's sign flips on whether a covariate exists}
+\centering
+\begin{tabular}{@{}llrrl@{}}
+\toprule
+Cohort & batches & gate ON & gate OFF & verdict \\
+\midrule
+\code{vatanen}   & 1   & 0.250667 & \best{0.082854} & harmful, $3.0\times$ \\
+\code{combined4} & 4   & \best{0.000730} & 0.201890 & essential, $277\times$ \\
+\code{hmc\_qc}   & 213 & \best{0.117123} & 0.239030 & essential, $2.0\times$ \\
+\bottomrule
+\end{tabular}
+\raggedright\vskip3pt
+With one batch the gate's covariate embedding has nothing to condition on and
+degenerates to an \textbf{unconditional random mask}. That resolved a standing
+puzzle: LTN scored $\approx\!0.2555$ on all four single-study cohorts but
+$0.00052$ pooled into \code{combined4} --- every single-study config had
+\code{zero\_inflated: true} \emph{with} \code{unconditional\_sn: true}. Re-scored
+with the gate off:
+\vskip3pt
+\centering
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Cohort & batches & \hsq{} (gate matched) \\
+\midrule
+\code{hmp\_ibdmdb}         & 1  & 0.0899 \\
+\code{vatanen}             & 1  & 0.0955 \\
+\code{jiez} / \code{yachida} & 1 & 0.167 / 0.177 \\
+\code{combined4}           & 4  & \best{0.0007} \\
+\code{healthy\_nonnewborn} & 42 & 0.0896 \\
+\code{disease\_nonnewborn} & 64 & 0.0820 \\
+\bottomrule
+\end{tabular}
+\raggedright\vskip3pt
+Most of the ``pathology'' was a config bug. What remains is simpler:
+\textbf{LTN degrades monotonically with batch count past a handful.}
+\end{column}
+\end{columns}
+\end{frame}
+
+% ===========================================================================
+\begin{frame}[shrink]{Where this goes next}
+\small
+\begin{columns}[T]
+\begin{column}{0.5\textwidth}
+\kicker{1. identifiability --- the thing we cannot yet claim}
+\begin{itemize}\itemsep2pt
+  \item \textbf{Leave-one-study-out generation.} The real test of \emph{modelling}
+        the batch effect vs.\ memorising it: hold out a study, generate at its
+        batch level, score. Nothing in the current design distinguishes these.
+  \item \textbf{Adversarial / penalised objectives on $\epsilon$.} We already have
+        \code{sn\_head\_weight}: a head predicting $s$ from $\epsilon$ whose CE
+        \emph{resists} collapse. The untried complement is a gradient-reversal
+        term on $u$ --- push batch-predictability from $u$ to chance
+        \emph{directly} rather than hoping \code{free\_bits} does it. At 390
+        batches it demonstrably does not ($5.5\times$ chance).
+  \item \textbf{A formal statement} of when $z = u + \epsilon(u,s)$ is identified
+        under varying $p(y \mid s)$ --- currently we have a proposition about
+        \emph{exactness} (decoding $u$ removes the residual) and no result about
+        \emph{correctness} (that what was removed was only technical).
+\end{itemize}
+\end{column}
+
+\begin{column}{0.48\textwidth}
+\kicker{2. does the biology survive in $u$?}
+\begin{itemize}\itemsep2pt
+  \item Disease and age read at \emph{chance} from $u$ --- which is currently
+        ambiguous between ``preserved but not linearly decodable'' and ``lost.''
+        Needs the positive control: \textbf{non-westernisation}, which reads at
+        $0.905$ from raw CLR and is nested in study. If it survives in $u$, the
+        correction is doing the right thing; if it dies, we are removing biology.
+  \item \textbf{Downstream validation}: train a disease classifier on $u$,
+        test on a held-out study, against ComBat / MMUPHin on the same split.
+\end{itemize}
+\vskip5pt
+\kicker{3. cheaper things that unblock the above}
+\begin{itemize}\itemsep2pt
+  \item \textbf{Multi-seed intervals} ($\geq\!3$/cell). Most single-cohort claims
+        in this deck sit inside a $6.5\times$ seed spread.
+  \item \textbf{Per-batch hardness analysis} --- the data is already on disk
+        (\code{metrics\_per\_batch.csv} for every scored run) and would say
+        \emph{which} studies break which model.
+  \item \textbf{The open lead}: PaperLTN's $\psi$-covariance is \emph{essential}
+        inside PaperLTN and \emph{catastrophic} grafted onto the neural decoder
+        ($0.087 \to 0.24$ on HMC). Same class, opposite sign. The natural
+        hypothesis --- a full-rank stochastic $\psi$ residual on top of an already
+        stochastic $z$ double-counts noise --- is testable and untested.
+\end{itemize}
+\end{column}
+\end{columns}
+\vskip3pt
+\takeaway{\textbf{The honest summary.} We can generate convincingly per batch
+(DTM, $h^2 \approx 0.003$ on the clean cohort) and we can show the batch was
+structurally removed from $u$. What we cannot yet show is that \emph{only} the
+batch was removed --- and on cMD, no filtering of the existing studies can show
+it. That is a design problem, not a modelling one.}
+\end{frame}
+
+\end{document}

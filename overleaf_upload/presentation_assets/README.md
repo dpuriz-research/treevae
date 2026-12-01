@@ -1,0 +1,1 @@
+Build presentation.tex with pdfLaTeX. The original Beamer Madrid template is retained. The main talk has 17 slides; backups follow. Plots and source data are included. Pending results are dashes and require complete five-seed, all-suite coverage. Rebuild from the repository with experiments/refresh_research_artifacts.sh.

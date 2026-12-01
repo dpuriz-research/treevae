@@ -25,7 +25,8 @@ from torch.utils.data import DataLoader, Subset
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
-from treevae import load_bundle, MBGAN   # noqa: E402
+from treevae import load_bundle, MBGAN
+from treevae.loader import is_unconditional   # noqa: E402
 from treevae.logging_utils import setup_logging, log_context, stamp_fig, stamp_df   # noqa: E402
 
 
@@ -58,21 +59,36 @@ def main():
     log_context(log, config=cfg, args=vars(args))
     log.info(f"config file: {args.config}  device: {device}  out_dir: {out_dir}")
 
+    if cfg.get("holdout"):
+        # MB-GAN has no encoder, so no scorer can evaluate it on held-out rows;
+        # refuse rather than silently train on the test rows.
+        raise SystemExit("train_mbgan.py does not implement cfg['holdout']")
     bundle = load_bundle(cfg, ROOT)
     ds = bundle["dataset"]
-    if args.subsample:
+    # Same contract as train_treevae.py: cfg['subsample'] caps the TRAINING set
+    # only, seeded off cfg['seed'] so a fixed-N sweep hands every model the
+    # identical rows. The CLI flag overrides the config key.
+    if args.subsample is not None:
+        cfg["subsample"] = args.subsample
+    subsample = cfg.get("subsample")
+    if subsample:
         g   = torch.Generator().manual_seed(cfg["seed"])
-        idx = torch.randperm(len(ds), generator=g)[: args.subsample]
+        idx = torch.randperm(len(ds), generator=g)[: int(subsample)]
         ds  = Subset(ds, idx.tolist())
-        print(f"[mbgan] subsampled to {len(ds)} samples")
+        print(f"[mbgan] subsampled to {len(ds)} of {len(bundle['dataset'])} samples")
     dl = DataLoader(ds, batch_size=cfg["batch_size"], shuffle=True, drop_last=True)
 
+    uncond = is_unconditional(cfg) or bundle["n_batches"] <= 1
     model = MBGAN(
-        K=bundle["K"], n_batches=bundle["n_batches"],
+        K=bundle["K"], n_batches=bundle["n_batches"], unconditional=uncond,
         noise_dim=cfg["noise_dim"], emb_dim=cfg["emb_dim"],
         hidden=cfg["hidden"], n_layers=cfg["n_layers"],
         count_depth=cfg["count_depth"], gp_lambda=cfg["gp_lambda"],
-        n_critic=cfg["n_critic"]).to(device)
+        n_critic=cfg["n_critic"],
+        batch_depth_pool=bundle.get("batch_depth_pool"),
+        batch_depth_pool_n=bundle.get("batch_depth_pool_n")).to(device)
+    print(f"[mbgan] s_n = {cfg.get('batch_col', 'study_name')} "
+          f"({model.n_levels} levels{', unconditional' if uncond else ''})")
     print(f"[mbgan] params: {sum(p.numel() for p in model.parameters()):,}")
 
     optD = torch.optim.Adam(model.D.parameters(), lr=cfg["lr"], betas=(0.5, 0.9))
@@ -85,17 +101,18 @@ def main():
         agg = {"d_loss": 0.0, "g_loss": 0.0, "w_est": 0.0, "gp": 0.0}
         nb = 0
         step = 0
-        for _counts, props, b, _s in dl:
-            props, b = props.to(device), b.to(device)
+        # b IS the modelled covariate s_n (the study/batch).
+        for _counts, props, b, _pheno, _subj in dl:
+            props, s = props.to(device), b.to(device)
             # critic step(s)
-            d_loss, diag = model.critic_loss(props, b)
+            d_loss, diag = model.critic_loss(props, s)
             optD.zero_grad(); d_loss.backward(); optD.step()
             step += 1
             agg["d_loss"] += float(d_loss.detach()); agg["w_est"] += float(diag["w_est"])
             agg["gp"] += float(diag["gp"]); nb += 1
             # generator step every n_critic critic steps
             if step % model.n_critic == 0:
-                g_loss = model.generator_loss(b)
+                g_loss = model.generator_loss(s)
                 optG.zero_grad(); g_loss.backward(); optG.step()
                 agg["g_loss"] += float(g_loss.detach())
         rec = dict(epoch=ep, dt=time.time() - t0,
@@ -108,7 +125,9 @@ def main():
 
     ckpt_meta = dict(config=cfg, model_type="mbgan", taxa=bundle["taxa"],
                      node_order=bundle["node_order"], n_nodes=bundle["n_nodes"],
-                     K=bundle["K"], n_batches=bundle["n_batches"])
+                     K=bundle["K"], n_batches=bundle["n_batches"],
+                     n_levels=model.n_levels,
+                     batch_col=cfg.get("batch_col", "study_name"))
     torch.save({"state_dict": model.state_dict(), **ckpt_meta}, out_dir / "model.pt")
     torch.save({"state_dict": model.state_dict(), **ckpt_meta}, out_dir / "best_model.pt")
     stamp_df(pd.DataFrame(hist)).to_csv(out_dir / "training_history.csv", index=False)

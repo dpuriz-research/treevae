@@ -1,0 +1,1405 @@
+panel,family,decoder,study,value
+Prior Bray–Curtis ↓,dm,mlpdec,AsnicarF_2021,0.03228336572647095
+Prior Bray–Curtis ↓,dm,mlpdec,BackhedF_2015,0.04486969709396362
+Prior Bray–Curtis ↓,dm,mlpdec,BritoIL_2016,0.046616369485855104
+Prior Bray–Curtis ↓,dm,mlpdec,CosteaPI_2017,0.0704881191253662
+Prior Bray–Curtis ↓,dm,mlpdec,DeFilippisF_2019,0.07465183734893799
+Prior Bray–Curtis ↓,dm,mlpdec,DhakanDB_2019,0.04165925979614258
+Prior Bray–Curtis ↓,dm,mlpdec,HMP_2012,0.05425050258636475
+Prior Bray–Curtis ↓,dm,mlpdec,HansenLBS_2018,0.019208991527557374
+Prior Bray–Curtis ↓,dm,mlpdec,JieZ_2017,0.05546555519104004
+Prior Bray–Curtis ↓,dm,mlpdec,KeohaneDM_2020,0.08067159652709961
+Prior Bray–Curtis ↓,dm,mlpdec,LeChatelierE_2013,0.07165796756744384
+Prior Bray–Curtis ↓,dm,mlpdec,LifeLinesDeep_2016,0.023935210704803467
+Prior Bray–Curtis ↓,dm,mlpdec,LiuW_2016,0.05603318214416504
+Prior Bray–Curtis ↓,dm,mlpdec,LokmerA_2019,0.05311307907104492
+Prior Bray–Curtis ↓,dm,mlpdec,MehtaRS_2018,0.05167497396469116
+Prior Bray–Curtis ↓,dm,mlpdec,MetaCardis_2020_a,0.05804954767227173
+Prior Bray–Curtis ↓,dm,mlpdec,NagySzakalD_2017,0.07938992977142334
+Prior Bray–Curtis ↓,dm,mlpdec,NielsenHB_2014,0.05496915578842163
+Prior Bray–Curtis ↓,dm,mlpdec,Obregon-TitoAJ_2015,0.04425115585327148
+Prior Bray–Curtis ↓,dm,mlpdec,PasolliE_2019,0.05780436992645264
+Prior Bray–Curtis ↓,dm,mlpdec,PehrssonE_2016,0.04630247354507446
+Prior Bray–Curtis ↓,dm,mlpdec,QinJ_2012,0.07408305406570434
+Prior Bray–Curtis ↓,dm,mlpdec,QinN_2014,0.06309127807617188
+Prior Bray–Curtis ↓,dm,mlpdec,RubelMA_2020,0.07077678442001342
+Prior Bray–Curtis ↓,dm,mlpdec,SchirmerM_2016,0.03484854698181152
+Prior Bray–Curtis ↓,dm,mlpdec,ShaoY_2019,0.038137304782867434
+Prior Bray–Curtis ↓,dm,mlpdec,TettAJ_2019_a,0.07025489807128907
+Prior Bray–Curtis ↓,dm,mlpdec,VatanenT_2016,0.05481020212173462
+Prior Bray–Curtis ↓,dm,mlpdec,VincentC_2016,0.023459255695343018
+Prior Bray–Curtis ↓,dm,mlpdec,VogtmannE_2016,0.06609514951705933
+Prior Bray–Curtis ↓,dm,mlpdec,WirbelJ_2018,0.05453732013702393
+Prior Bray–Curtis ↓,dm,mlpdec,XieH_2016,0.05515742301940918
+Prior Bray–Curtis ↓,dm,mlpdec,YachidaS_2019,0.06365392208099366
+Prior Bray–Curtis ↓,dm,mlpdec,ZeeviD_2015,0.028737735748291016
+Prior Bray–Curtis ↓,dm,mlpdec,ZellerG_2014,0.07038325071334839
+Prior Bray–Curtis ↓,dm,mlpdec,ZhuF_2020,0.11874971389770508
+Prior Bray–Curtis ↓,dm,nodec,AsnicarF_2021,0.08002828359603882
+Prior Bray–Curtis ↓,dm,nodec,BackhedF_2015,0.3219460487365723
+Prior Bray–Curtis ↓,dm,nodec,BritoIL_2016,0.5359133005142211
+Prior Bray–Curtis ↓,dm,nodec,CosteaPI_2017,0.3439922332763672
+Prior Bray–Curtis ↓,dm,nodec,DeFilippisF_2019,0.3560341477394104
+Prior Bray–Curtis ↓,dm,nodec,DhakanDB_2019,0.45044527053833006
+Prior Bray–Curtis ↓,dm,nodec,HMP_2012,0.3556851983070374
+Prior Bray–Curtis ↓,dm,nodec,HansenLBS_2018,0.44298381805419923
+Prior Bray–Curtis ↓,dm,nodec,JieZ_2017,0.26443144083023074
+Prior Bray–Curtis ↓,dm,nodec,KeohaneDM_2020,0.3823472261428833
+Prior Bray–Curtis ↓,dm,nodec,LeChatelierE_2013,0.29835177659988404
+Prior Bray–Curtis ↓,dm,nodec,LifeLinesDeep_2016,0.06428508758544922
+Prior Bray–Curtis ↓,dm,nodec,LiuW_2016,0.4855220794677734
+Prior Bray–Curtis ↓,dm,nodec,LokmerA_2019,0.4429336905479431
+Prior Bray–Curtis ↓,dm,nodec,MehtaRS_2018,0.2575467348098755
+Prior Bray–Curtis ↓,dm,nodec,MetaCardis_2020_a,0.31329935789108276
+Prior Bray–Curtis ↓,dm,nodec,NagySzakalD_2017,0.3956208825111389
+Prior Bray–Curtis ↓,dm,nodec,NielsenHB_2014,0.24649323225021363
+Prior Bray–Curtis ↓,dm,nodec,Obregon-TitoAJ_2015,0.35318180322647097
+Prior Bray–Curtis ↓,dm,nodec,PasolliE_2019,0.4185831189155579
+Prior Bray–Curtis ↓,dm,nodec,PehrssonE_2016,0.3647856593132019
+Prior Bray–Curtis ↓,dm,nodec,QinJ_2012,0.3134166240692139
+Prior Bray–Curtis ↓,dm,nodec,QinN_2014,0.3627759337425232
+Prior Bray–Curtis ↓,dm,nodec,RubelMA_2020,0.4953949451446533
+Prior Bray–Curtis ↓,dm,nodec,SchirmerM_2016,0.14199880361557007
+Prior Bray–Curtis ↓,dm,nodec,ShaoY_2019,0.33995981216430665
+Prior Bray–Curtis ↓,dm,nodec,TettAJ_2019_a,0.44716469049453733
+Prior Bray–Curtis ↓,dm,nodec,VatanenT_2016,0.3089814066886902
+Prior Bray–Curtis ↓,dm,nodec,VincentC_2016,0.27435994148254395
+Prior Bray–Curtis ↓,dm,nodec,VogtmannE_2016,0.28490629196166994
+Prior Bray–Curtis ↓,dm,nodec,WirbelJ_2018,0.3168740749359131
+Prior Bray–Curtis ↓,dm,nodec,XieH_2016,0.2864415645599365
+Prior Bray–Curtis ↓,dm,nodec,YachidaS_2019,0.2576814889907837
+Prior Bray–Curtis ↓,dm,nodec,ZeeviD_2015,0.0607548713684082
+Prior Bray–Curtis ↓,dm,nodec,ZellerG_2014,0.31123718023300173
+Prior Bray–Curtis ↓,dm,nodec,ZhuF_2020,0.3815179944038391
+Prior Bray–Curtis ↓,dtm,mlpdec,AsnicarF_2021,0.022503650188446044
+Prior Bray–Curtis ↓,dtm,mlpdec,BackhedF_2015,0.028734898567199706
+Prior Bray–Curtis ↓,dtm,mlpdec,BritoIL_2016,0.0174893856048584
+Prior Bray–Curtis ↓,dtm,mlpdec,CosteaPI_2017,0.03403207063674927
+Prior Bray–Curtis ↓,dtm,mlpdec,DeFilippisF_2019,0.033513784408569336
+Prior Bray–Curtis ↓,dtm,mlpdec,DhakanDB_2019,0.057802891731262206
+Prior Bray–Curtis ↓,dtm,mlpdec,HMP_2012,0.04353325366973877
+Prior Bray–Curtis ↓,dtm,mlpdec,HansenLBS_2018,0.028179681301116942
+Prior Bray–Curtis ↓,dtm,mlpdec,JieZ_2017,0.019368350505828857
+Prior Bray–Curtis ↓,dtm,mlpdec,KeohaneDM_2020,0.05093562602996826
+Prior Bray–Curtis ↓,dtm,mlpdec,LeChatelierE_2013,0.04224493503570557
+Prior Bray–Curtis ↓,dtm,mlpdec,LifeLinesDeep_2016,0.012469756603240966
+Prior Bray–Curtis ↓,dtm,mlpdec,LiuW_2016,0.026667916774749757
+Prior Bray–Curtis ↓,dtm,mlpdec,LokmerA_2019,0.02820519208908081
+Prior Bray–Curtis ↓,dtm,mlpdec,MehtaRS_2018,0.02619020938873291
+Prior Bray–Curtis ↓,dtm,mlpdec,MetaCardis_2020_a,0.030037355422973634
+Prior Bray–Curtis ↓,dtm,mlpdec,NagySzakalD_2017,0.05668540000915527
+Prior Bray–Curtis ↓,dtm,mlpdec,NielsenHB_2014,0.022752547264099122
+Prior Bray–Curtis ↓,dtm,mlpdec,Obregon-TitoAJ_2015,0.028518199920654297
+Prior Bray–Curtis ↓,dtm,mlpdec,PasolliE_2019,0.02450430393218994
+Prior Bray–Curtis ↓,dtm,mlpdec,PehrssonE_2016,0.029068577289581298
+Prior Bray–Curtis ↓,dtm,mlpdec,QinJ_2012,0.026402175426483154
+Prior Bray–Curtis ↓,dtm,mlpdec,QinN_2014,0.015918326377868653
+Prior Bray–Curtis ↓,dtm,mlpdec,RubelMA_2020,0.05826338529586792
+Prior Bray–Curtis ↓,dtm,mlpdec,SchirmerM_2016,0.026757419109344482
+Prior Bray–Curtis ↓,dtm,mlpdec,ShaoY_2019,0.03796858787536621
+Prior Bray–Curtis ↓,dtm,mlpdec,TettAJ_2019_a,0.02560497522354126
+Prior Bray–Curtis ↓,dtm,mlpdec,VatanenT_2016,0.03714213371276855
+Prior Bray–Curtis ↓,dtm,mlpdec,VincentC_2016,0.018484973907470705
+Prior Bray–Curtis ↓,dtm,mlpdec,VogtmannE_2016,0.033460724353790286
+Prior Bray–Curtis ↓,dtm,mlpdec,WirbelJ_2018,0.043070971965789795
+Prior Bray–Curtis ↓,dtm,mlpdec,XieH_2016,0.021996212005615235
+Prior Bray–Curtis ↓,dtm,mlpdec,YachidaS_2019,0.026201927661895753
+Prior Bray–Curtis ↓,dtm,mlpdec,ZeeviD_2015,0.018362987041473388
+Prior Bray–Curtis ↓,dtm,mlpdec,ZellerG_2014,0.06361414194107055
+Prior Bray–Curtis ↓,dtm,mlpdec,ZhuF_2020,0.047773003578186035
+Prior Bray–Curtis ↓,dtm,nodec,AsnicarF_2021,0.31981534957885743
+Prior Bray–Curtis ↓,dtm,nodec,BackhedF_2015,0.4098252892494202
+Prior Bray–Curtis ↓,dtm,nodec,BritoIL_2016,0.7277252078056335
+Prior Bray–Curtis ↓,dtm,nodec,CosteaPI_2017,0.5603929400444031
+Prior Bray–Curtis ↓,dtm,nodec,DeFilippisF_2019,0.5377130031585693
+Prior Bray–Curtis ↓,dtm,nodec,DhakanDB_2019,0.5937535643577576
+Prior Bray–Curtis ↓,dtm,nodec,HMP_2012,0.5125317811965943
+Prior Bray–Curtis ↓,dtm,nodec,HansenLBS_2018,0.45944465398788453
+Prior Bray–Curtis ↓,dtm,nodec,JieZ_2017,0.4857603430747986
+Prior Bray–Curtis ↓,dtm,nodec,KeohaneDM_2020,0.6066520094871521
+Prior Bray–Curtis ↓,dtm,nodec,LeChatelierE_2013,0.5617162108421325
+Prior Bray–Curtis ↓,dtm,nodec,LifeLinesDeep_2016,0.23671157360076905
+Prior Bray–Curtis ↓,dtm,nodec,LiuW_2016,0.640075945854187
+Prior Bray–Curtis ↓,dtm,nodec,LokmerA_2019,0.6023847103118897
+Prior Bray–Curtis ↓,dtm,nodec,MehtaRS_2018,0.579614269733429
+Prior Bray–Curtis ↓,dtm,nodec,MetaCardis_2020_a,0.5795485734939575
+Prior Bray–Curtis ↓,dtm,nodec,NagySzakalD_2017,0.573506772518158
+Prior Bray–Curtis ↓,dtm,nodec,NielsenHB_2014,0.5304712772369384
+Prior Bray–Curtis ↓,dtm,nodec,Obregon-TitoAJ_2015,0.49615265130996705
+Prior Bray–Curtis ↓,dtm,nodec,PasolliE_2019,0.5323289513587952
+Prior Bray–Curtis ↓,dtm,nodec,PehrssonE_2016,0.5174565076828003
+Prior Bray–Curtis ↓,dtm,nodec,QinJ_2012,0.5202283501625061
+Prior Bray–Curtis ↓,dtm,nodec,QinN_2014,0.5856204390525818
+Prior Bray–Curtis ↓,dtm,nodec,RubelMA_2020,0.6505776286125183
+Prior Bray–Curtis ↓,dtm,nodec,SchirmerM_2016,0.4604651689529419
+Prior Bray–Curtis ↓,dtm,nodec,ShaoY_2019,0.37840636968612673
+Prior Bray–Curtis ↓,dtm,nodec,TettAJ_2019_a,0.5808616995811462
+Prior Bray–Curtis ↓,dtm,nodec,VatanenT_2016,0.43133429288864134
+Prior Bray–Curtis ↓,dtm,nodec,VincentC_2016,0.3762362003326416
+Prior Bray–Curtis ↓,dtm,nodec,VogtmannE_2016,0.5175506472587585
+Prior Bray–Curtis ↓,dtm,nodec,WirbelJ_2018,0.5531610250473022
+Prior Bray–Curtis ↓,dtm,nodec,XieH_2016,0.4961119294166565
+Prior Bray–Curtis ↓,dtm,nodec,YachidaS_2019,0.48935991525650024
+Prior Bray–Curtis ↓,dtm,nodec,ZeeviD_2015,0.26267189979553224
+Prior Bray–Curtis ↓,dtm,nodec,ZellerG_2014,0.5393269419670105
+Prior Bray–Curtis ↓,dtm,nodec,ZhuF_2020,0.5442221641540528
+Prior Bray–Curtis ↓,ln,mlpdec,AsnicarF_2021,0.12975428104400635
+Prior Bray–Curtis ↓,ln,mlpdec,BackhedF_2015,0.18393532037734986
+Prior Bray–Curtis ↓,ln,mlpdec,BritoIL_2016,0.17681268453598023
+Prior Bray–Curtis ↓,ln,mlpdec,CosteaPI_2017,0.18609777688980103
+Prior Bray–Curtis ↓,ln,mlpdec,DeFilippisF_2019,0.15753068923950195
+Prior Bray–Curtis ↓,ln,mlpdec,DhakanDB_2019,0.2904632449150085
+Prior Bray–Curtis ↓,ln,mlpdec,HMP_2012,0.21719105243682862
+Prior Bray–Curtis ↓,ln,mlpdec,HansenLBS_2018,0.19153693914413453
+Prior Bray–Curtis ↓,ln,mlpdec,JieZ_2017,0.16412564516067504
+Prior Bray–Curtis ↓,ln,mlpdec,KeohaneDM_2020,0.19729347229003907
+Prior Bray–Curtis ↓,ln,mlpdec,LeChatelierE_2013,0.15036264657974244
+Prior Bray–Curtis ↓,ln,mlpdec,LifeLinesDeep_2016,0.12618799209594728
+Prior Bray–Curtis ↓,ln,mlpdec,LiuW_2016,0.17586877346038818
+Prior Bray–Curtis ↓,ln,mlpdec,LokmerA_2019,0.1467599868774414
+Prior Bray–Curtis ↓,ln,mlpdec,MehtaRS_2018,0.1625014901161194
+Prior Bray–Curtis ↓,ln,mlpdec,MetaCardis_2020_a,0.17107475996017457
+Prior Bray–Curtis ↓,ln,mlpdec,NagySzakalD_2017,0.2201683521270752
+Prior Bray–Curtis ↓,ln,mlpdec,NielsenHB_2014,0.15003130435943604
+Prior Bray–Curtis ↓,ln,mlpdec,Obregon-TitoAJ_2015,0.16799854040145873
+Prior Bray–Curtis ↓,ln,mlpdec,PasolliE_2019,0.1590722918510437
+Prior Bray–Curtis ↓,ln,mlpdec,PehrssonE_2016,0.1427553653717041
+Prior Bray–Curtis ↓,ln,mlpdec,QinJ_2012,0.1899518847465515
+Prior Bray–Curtis ↓,ln,mlpdec,QinN_2014,0.16158400774002074
+Prior Bray–Curtis ↓,ln,mlpdec,RubelMA_2020,0.2528363585472107
+Prior Bray–Curtis ↓,ln,mlpdec,SchirmerM_2016,0.1514698624610901
+Prior Bray–Curtis ↓,ln,mlpdec,ShaoY_2019,0.1975131869316101
+Prior Bray–Curtis ↓,ln,mlpdec,TettAJ_2019_a,0.22582014799118041
+Prior Bray–Curtis ↓,ln,mlpdec,VatanenT_2016,0.2073787808418274
+Prior Bray–Curtis ↓,ln,mlpdec,VincentC_2016,0.1704059362411499
+Prior Bray–Curtis ↓,ln,mlpdec,VogtmannE_2016,0.1543738603591919
+Prior Bray–Curtis ↓,ln,mlpdec,WirbelJ_2018,0.15940423011779786
+Prior Bray–Curtis ↓,ln,mlpdec,XieH_2016,0.1364959955215454
+Prior Bray–Curtis ↓,ln,mlpdec,YachidaS_2019,0.18313369750976563
+Prior Bray–Curtis ↓,ln,mlpdec,ZeeviD_2015,0.10818325281143189
+Prior Bray–Curtis ↓,ln,mlpdec,ZellerG_2014,0.17125619649887086
+Prior Bray–Curtis ↓,ln,mlpdec,ZhuF_2020,0.19299474954605103
+Prior Bray–Curtis ↓,ln,nodec,AsnicarF_2021,0.2854036450386047
+Prior Bray–Curtis ↓,ln,nodec,BackhedF_2015,0.31698988676071166
+Prior Bray–Curtis ↓,ln,nodec,BritoIL_2016,0.5460329174995422
+Prior Bray–Curtis ↓,ln,nodec,CosteaPI_2017,0.3416171073913574
+Prior Bray–Curtis ↓,ln,nodec,DeFilippisF_2019,0.3410878419876099
+Prior Bray–Curtis ↓,ln,nodec,DhakanDB_2019,0.47013368606567385
+Prior Bray–Curtis ↓,ln,nodec,HMP_2012,0.3554310083389282
+Prior Bray–Curtis ↓,ln,nodec,HansenLBS_2018,0.4287619233131409
+Prior Bray–Curtis ↓,ln,nodec,JieZ_2017,0.2640340685844421
+Prior Bray–Curtis ↓,ln,nodec,KeohaneDM_2020,0.40382755994796754
+Prior Bray–Curtis ↓,ln,nodec,LeChatelierE_2013,0.30879621505737304
+Prior Bray–Curtis ↓,ln,nodec,LifeLinesDeep_2016,0.20994799137115477
+Prior Bray–Curtis ↓,ln,nodec,LiuW_2016,0.4741418480873108
+Prior Bray–Curtis ↓,ln,nodec,LokmerA_2019,0.4534464716911316
+Prior Bray–Curtis ↓,ln,nodec,MehtaRS_2018,0.32942948341369627
+Prior Bray–Curtis ↓,ln,nodec,MetaCardis_2020_a,0.34141106605529786
+Prior Bray–Curtis ↓,ln,nodec,NagySzakalD_2017,0.376040518283844
+Prior Bray–Curtis ↓,ln,nodec,NielsenHB_2014,0.29573855400085447
+Prior Bray–Curtis ↓,ln,nodec,Obregon-TitoAJ_2015,0.357157826423645
+Prior Bray–Curtis ↓,ln,nodec,PasolliE_2019,0.4078593373298645
+Prior Bray–Curtis ↓,ln,nodec,PehrssonE_2016,0.3779579520225525
+Prior Bray–Curtis ↓,ln,nodec,QinJ_2012,0.309863007068634
+Prior Bray–Curtis ↓,ln,nodec,QinN_2014,0.3561383128166199
+Prior Bray–Curtis ↓,ln,nodec,RubelMA_2020,0.4895464062690735
+Prior Bray–Curtis ↓,ln,nodec,SchirmerM_2016,0.27163827419281006
+Prior Bray–Curtis ↓,ln,nodec,ShaoY_2019,0.32405015230178835
+Prior Bray–Curtis ↓,ln,nodec,TettAJ_2019_a,0.43669642210006715
+Prior Bray–Curtis ↓,ln,nodec,VatanenT_2016,0.30162763595581055
+Prior Bray–Curtis ↓,ln,nodec,VincentC_2016,0.25684869289398193
+Prior Bray–Curtis ↓,ln,nodec,VogtmannE_2016,0.27837862968444826
+Prior Bray–Curtis ↓,ln,nodec,WirbelJ_2018,0.3089240074157715
+Prior Bray–Curtis ↓,ln,nodec,XieH_2016,0.2929667830467224
+Prior Bray–Curtis ↓,ln,nodec,YachidaS_2019,0.2751415610313416
+Prior Bray–Curtis ↓,ln,nodec,ZeeviD_2015,0.15792717933654785
+Prior Bray–Curtis ↓,ln,nodec,ZellerG_2014,0.30479151010513306
+Prior Bray–Curtis ↓,ln,nodec,ZhuF_2020,0.3640580415725708
+Prior Bray–Curtis ↓,ltn,mlpdec,AsnicarF_2021,0.05551530122756958
+Prior Bray–Curtis ↓,ltn,mlpdec,BackhedF_2015,0.1672011137008667
+Prior Bray–Curtis ↓,ltn,mlpdec,BritoIL_2016,0.03116786479949951
+Prior Bray–Curtis ↓,ltn,mlpdec,CosteaPI_2017,0.09346331357955932
+Prior Bray–Curtis ↓,ltn,mlpdec,DeFilippisF_2019,0.09401330947875977
+Prior Bray–Curtis ↓,ltn,mlpdec,DhakanDB_2019,0.16365070939064025
+Prior Bray–Curtis ↓,ltn,mlpdec,HMP_2012,0.1371381998062134
+Prior Bray–Curtis ↓,ltn,mlpdec,HansenLBS_2018,0.14526320695877076
+Prior Bray–Curtis ↓,ltn,mlpdec,JieZ_2017,0.10177158117294312
+Prior Bray–Curtis ↓,ltn,mlpdec,KeohaneDM_2020,0.08976914882659912
+Prior Bray–Curtis ↓,ltn,mlpdec,LeChatelierE_2013,0.08309634923934936
+Prior Bray–Curtis ↓,ltn,mlpdec,LifeLinesDeep_2016,0.06216323375701904
+Prior Bray–Curtis ↓,ltn,mlpdec,LiuW_2016,0.04999656081199646
+Prior Bray–Curtis ↓,ltn,mlpdec,LokmerA_2019,0.04793656468391418
+Prior Bray–Curtis ↓,ltn,mlpdec,MehtaRS_2018,0.07402555346488952
+Prior Bray–Curtis ↓,ltn,mlpdec,MetaCardis_2020_a,0.07535959482192993
+Prior Bray–Curtis ↓,ltn,mlpdec,NagySzakalD_2017,0.07078359127044678
+Prior Bray–Curtis ↓,ltn,mlpdec,NielsenHB_2014,0.07653523683547973
+Prior Bray–Curtis ↓,ltn,mlpdec,Obregon-TitoAJ_2015,0.09577120542526245
+Prior Bray–Curtis ↓,ltn,mlpdec,PasolliE_2019,0.07000560760498047
+Prior Bray–Curtis ↓,ltn,mlpdec,PehrssonE_2016,0.08140388131141663
+Prior Bray–Curtis ↓,ltn,mlpdec,QinJ_2012,0.13029828071594238
+Prior Bray–Curtis ↓,ltn,mlpdec,QinN_2014,0.08045170903205871
+Prior Bray–Curtis ↓,ltn,mlpdec,RubelMA_2020,0.09059696793556213
+Prior Bray–Curtis ↓,ltn,mlpdec,SchirmerM_2016,0.05794522762298584
+Prior Bray–Curtis ↓,ltn,mlpdec,ShaoY_2019,0.2134387969970703
+Prior Bray–Curtis ↓,ltn,mlpdec,TettAJ_2019_a,0.09190589189529419
+Prior Bray–Curtis ↓,ltn,mlpdec,VatanenT_2016,0.1375766634941101
+Prior Bray–Curtis ↓,ltn,mlpdec,VincentC_2016,0.15378044843673705
+Prior Bray–Curtis ↓,ltn,mlpdec,VogtmannE_2016,0.08791781663894653
+Prior Bray–Curtis ↓,ltn,mlpdec,WirbelJ_2018,0.07397431135177612
+Prior Bray–Curtis ↓,ltn,mlpdec,XieH_2016,0.06343857049942017
+Prior Bray–Curtis ↓,ltn,mlpdec,YachidaS_2019,0.11948851346969605
+Prior Bray–Curtis ↓,ltn,mlpdec,ZeeviD_2015,0.05156246423721313
+Prior Bray–Curtis ↓,ltn,mlpdec,ZellerG_2014,0.06633813381195068
+Prior Bray–Curtis ↓,ltn,mlpdec,ZhuF_2020,0.18563556671142578
+Prior Bray–Curtis ↓,ltn,nodec,AsnicarF_2021,0.06549743413925171
+Prior Bray–Curtis ↓,ltn,nodec,BackhedF_2015,0.13990108966827391
+Prior Bray–Curtis ↓,ltn,nodec,BritoIL_2016,0.024259358644485474
+Prior Bray–Curtis ↓,ltn,nodec,CosteaPI_2017,0.09524267911911011
+Prior Bray–Curtis ↓,ltn,nodec,DeFilippisF_2019,0.07789831161499024
+Prior Bray–Curtis ↓,ltn,nodec,DhakanDB_2019,0.10437216758728027
+Prior Bray–Curtis ↓,ltn,nodec,HMP_2012,0.09259830713272095
+Prior Bray–Curtis ↓,ltn,nodec,HansenLBS_2018,0.13426587581634522
+Prior Bray–Curtis ↓,ltn,nodec,JieZ_2017,0.08012847900390625
+Prior Bray–Curtis ↓,ltn,nodec,KeohaneDM_2020,0.0778389811515808
+Prior Bray–Curtis ↓,ltn,nodec,LeChatelierE_2013,0.09224361181259155
+Prior Bray–Curtis ↓,ltn,nodec,LifeLinesDeep_2016,0.05482138395309448
+Prior Bray–Curtis ↓,ltn,nodec,LiuW_2016,0.0284670352935791
+Prior Bray–Curtis ↓,ltn,nodec,LokmerA_2019,0.027215850353240967
+Prior Bray–Curtis ↓,ltn,nodec,MehtaRS_2018,0.07858432531356811
+Prior Bray–Curtis ↓,ltn,nodec,MetaCardis_2020_a,0.07933521270751953
+Prior Bray–Curtis ↓,ltn,nodec,NagySzakalD_2017,0.04911121129989624
+Prior Bray–Curtis ↓,ltn,nodec,NielsenHB_2014,0.07077423334121705
+Prior Bray–Curtis ↓,ltn,nodec,Obregon-TitoAJ_2015,0.06194552183151245
+Prior Bray–Curtis ↓,ltn,nodec,PasolliE_2019,0.050532305240631105
+Prior Bray–Curtis ↓,ltn,nodec,PehrssonE_2016,0.06108708381652832
+Prior Bray–Curtis ↓,ltn,nodec,QinJ_2012,0.12401173114776612
+Prior Bray–Curtis ↓,ltn,nodec,QinN_2014,0.06394203901290893
+Prior Bray–Curtis ↓,ltn,nodec,RubelMA_2020,0.05126479864120483
+Prior Bray–Curtis ↓,ltn,nodec,SchirmerM_2016,0.06361372470855713
+Prior Bray–Curtis ↓,ltn,nodec,ShaoY_2019,0.2495473861694336
+Prior Bray–Curtis ↓,ltn,nodec,TettAJ_2019_a,0.07972905039787292
+Prior Bray–Curtis ↓,ltn,nodec,VatanenT_2016,0.11009777784347534
+Prior Bray–Curtis ↓,ltn,nodec,VincentC_2016,0.1386870861053467
+Prior Bray–Curtis ↓,ltn,nodec,VogtmannE_2016,0.08238728046417236
+Prior Bray–Curtis ↓,ltn,nodec,WirbelJ_2018,0.05553051233291626
+Prior Bray–Curtis ↓,ltn,nodec,XieH_2016,0.05326923131942749
+Prior Bray–Curtis ↓,ltn,nodec,YachidaS_2019,0.1020769476890564
+Prior Bray–Curtis ↓,ltn,nodec,ZeeviD_2015,0.05584906339645386
+Prior Bray–Curtis ↓,ltn,nodec,ZellerG_2014,0.060895895957946776
+Prior Bray–Curtis ↓,ltn,nodec,ZhuF_2020,0.16408839225769042
+Prior Bray–Curtis ↓,pln,mlpdec,AsnicarF_2021,0.15039101839065552
+Prior Bray–Curtis ↓,pln,mlpdec,BackhedF_2015,0.24784092903137206
+Prior Bray–Curtis ↓,pln,mlpdec,BritoIL_2016,0.21986033916473388
+Prior Bray–Curtis ↓,pln,mlpdec,CosteaPI_2017,0.21720175743103026
+Prior Bray–Curtis ↓,pln,mlpdec,DeFilippisF_2019,0.19692047834396362
+Prior Bray–Curtis ↓,pln,mlpdec,DhakanDB_2019,0.32089093923568723
+Prior Bray–Curtis ↓,pln,mlpdec,HMP_2012,0.2825541257858276
+Prior Bray–Curtis ↓,pln,mlpdec,HansenLBS_2018,0.33366323709487916
+Prior Bray–Curtis ↓,pln,mlpdec,JieZ_2017,0.1898207426071167
+Prior Bray–Curtis ↓,pln,mlpdec,KeohaneDM_2020,0.2162163257598877
+Prior Bray–Curtis ↓,pln,mlpdec,LeChatelierE_2013,0.17407031059265138
+Prior Bray–Curtis ↓,pln,mlpdec,LifeLinesDeep_2016,0.14168410301208495
+Prior Bray–Curtis ↓,pln,mlpdec,LiuW_2016,0.2402922749519348
+Prior Bray–Curtis ↓,pln,mlpdec,LokmerA_2019,0.1931023955345154
+Prior Bray–Curtis ↓,pln,mlpdec,MehtaRS_2018,0.17533466815948487
+Prior Bray–Curtis ↓,pln,mlpdec,MetaCardis_2020_a,0.18034943342208862
+Prior Bray–Curtis ↓,pln,mlpdec,NagySzakalD_2017,0.2420065999031067
+Prior Bray–Curtis ↓,pln,mlpdec,NielsenHB_2014,0.15705868005752563
+Prior Bray–Curtis ↓,pln,mlpdec,Obregon-TitoAJ_2015,0.213805890083313
+Prior Bray–Curtis ↓,pln,mlpdec,PasolliE_2019,0.2024863839149475
+Prior Bray–Curtis ↓,pln,mlpdec,PehrssonE_2016,0.1728076696395874
+Prior Bray–Curtis ↓,pln,mlpdec,QinJ_2012,0.21085131168365479
+Prior Bray–Curtis ↓,pln,mlpdec,QinN_2014,0.20028282403945924
+Prior Bray–Curtis ↓,pln,mlpdec,RubelMA_2020,0.3063329577445984
+Prior Bray–Curtis ↓,pln,mlpdec,SchirmerM_2016,0.17326161861419678
+Prior Bray–Curtis ↓,pln,mlpdec,ShaoY_2019,0.288867723941803
+Prior Bray–Curtis ↓,pln,mlpdec,TettAJ_2019_a,0.27755711078643797
+Prior Bray–Curtis ↓,pln,mlpdec,VatanenT_2016,0.2523320078849792
+Prior Bray–Curtis ↓,pln,mlpdec,VincentC_2016,0.22735027074813843
+Prior Bray–Curtis ↓,pln,mlpdec,VogtmannE_2016,0.17047586441040039
+Prior Bray–Curtis ↓,pln,mlpdec,WirbelJ_2018,0.18418235778808595
+Prior Bray–Curtis ↓,pln,mlpdec,XieH_2016,0.1611006259918213
+Prior Bray–Curtis ↓,pln,mlpdec,YachidaS_2019,0.2055456519126892
+Prior Bray–Curtis ↓,pln,mlpdec,ZeeviD_2015,0.13725391626358033
+Prior Bray–Curtis ↓,pln,mlpdec,ZellerG_2014,0.18154317140579224
+Prior Bray–Curtis ↓,pln,mlpdec,ZhuF_2020,0.2590064167976379
+Prior Bray–Curtis ↓,pln,nodec,AsnicarF_2021,0.2865770697593689
+Prior Bray–Curtis ↓,pln,nodec,BackhedF_2015,0.318679940700531
+Prior Bray–Curtis ↓,pln,nodec,BritoIL_2016,0.5478042483329773
+Prior Bray–Curtis ↓,pln,nodec,CosteaPI_2017,0.34468942880630493
+Prior Bray–Curtis ↓,pln,nodec,DeFilippisF_2019,0.34299556016921995
+Prior Bray–Curtis ↓,pln,nodec,DhakanDB_2019,0.4755005955696106
+Prior Bray–Curtis ↓,pln,nodec,HMP_2012,0.36095142364501953
+Prior Bray–Curtis ↓,pln,nodec,HansenLBS_2018,0.4282358169555664
+Prior Bray–Curtis ↓,pln,nodec,JieZ_2017,0.2640909910202026
+Prior Bray–Curtis ↓,pln,nodec,KeohaneDM_2020,0.4041723370552063
+Prior Bray–Curtis ↓,pln,nodec,LeChatelierE_2013,0.31233054399490356
+Prior Bray–Curtis ↓,pln,nodec,LifeLinesDeep_2016,0.1899263381958008
+Prior Bray–Curtis ↓,pln,nodec,LiuW_2016,0.4763578653335571
+Prior Bray–Curtis ↓,pln,nodec,LokmerA_2019,0.45235183238983157
+Prior Bray–Curtis ↓,pln,nodec,MehtaRS_2018,0.33107882738113403
+Prior Bray–Curtis ↓,pln,nodec,MetaCardis_2020_a,0.34146865606307986
+Prior Bray–Curtis ↓,pln,nodec,NagySzakalD_2017,0.37581413984298706
+Prior Bray–Curtis ↓,pln,nodec,NielsenHB_2014,0.2943143606185913
+Prior Bray–Curtis ↓,pln,nodec,Obregon-TitoAJ_2015,0.35883705615997313
+Prior Bray–Curtis ↓,pln,nodec,PasolliE_2019,0.4113162159919739
+Prior Bray–Curtis ↓,pln,nodec,PehrssonE_2016,0.3877125382423401
+Prior Bray–Curtis ↓,pln,nodec,QinJ_2012,0.31447046995162964
+Prior Bray–Curtis ↓,pln,nodec,QinN_2014,0.3573719263076782
+Prior Bray–Curtis ↓,pln,nodec,RubelMA_2020,0.49009534120559695
+Prior Bray–Curtis ↓,pln,nodec,SchirmerM_2016,0.3122930407524109
+Prior Bray–Curtis ↓,pln,nodec,ShaoY_2019,0.338132905960083
+Prior Bray–Curtis ↓,pln,nodec,TettAJ_2019_a,0.43764219284057615
+Prior Bray–Curtis ↓,pln,nodec,VatanenT_2016,0.30285940170288084
+Prior Bray–Curtis ↓,pln,nodec,VincentC_2016,0.26585973501205445
+Prior Bray–Curtis ↓,pln,nodec,VogtmannE_2016,0.27893091440200807
+Prior Bray–Curtis ↓,pln,nodec,WirbelJ_2018,0.30964475870132446
+Prior Bray–Curtis ↓,pln,nodec,XieH_2016,0.2951861619949341
+Prior Bray–Curtis ↓,pln,nodec,YachidaS_2019,0.27625914812088015
+Prior Bray–Curtis ↓,pln,nodec,ZeeviD_2015,0.17445653676986694
+Prior Bray–Curtis ↓,pln,nodec,ZellerG_2014,0.30449665784835817
+Prior Bray–Curtis ↓,pln,nodec,ZhuF_2020,0.36383700370788574
+Prior Bray–Curtis ↓,plntree,mlpdec,AsnicarF_2021,0.012451815605163574
+Prior Bray–Curtis ↓,plntree,mlpdec,BackhedF_2015,0.05880964994430542
+Prior Bray–Curtis ↓,plntree,mlpdec,BritoIL_2016,0.01878579258918762
+Prior Bray–Curtis ↓,plntree,mlpdec,CosteaPI_2017,0.03116304874420166
+Prior Bray–Curtis ↓,plntree,mlpdec,DeFilippisF_2019,0.038250732421875
+Prior Bray–Curtis ↓,plntree,mlpdec,DhakanDB_2019,0.04785536527633667
+Prior Bray–Curtis ↓,plntree,mlpdec,HMP_2012,0.0629563570022583
+Prior Bray–Curtis ↓,plntree,mlpdec,HansenLBS_2018,0.048689496517181394
+Prior Bray–Curtis ↓,plntree,mlpdec,JieZ_2017,0.029563426971435547
+Prior Bray–Curtis ↓,plntree,mlpdec,KeohaneDM_2020,0.04340164661407471
+Prior Bray–Curtis ↓,plntree,mlpdec,LeChatelierE_2013,0.0423714280128479
+Prior Bray–Curtis ↓,plntree,mlpdec,LifeLinesDeep_2016,0.010387289524078368
+Prior Bray–Curtis ↓,plntree,mlpdec,LiuW_2016,0.025460875034332274
+Prior Bray–Curtis ↓,plntree,mlpdec,LokmerA_2019,0.04227045774459839
+Prior Bray–Curtis ↓,plntree,mlpdec,MehtaRS_2018,0.02312966585159302
+Prior Bray–Curtis ↓,plntree,mlpdec,MetaCardis_2020_a,0.025368499755859374
+Prior Bray–Curtis ↓,plntree,mlpdec,NagySzakalD_2017,0.04408044219017029
+Prior Bray–Curtis ↓,plntree,mlpdec,NielsenHB_2014,0.024159562587738038
+Prior Bray–Curtis ↓,plntree,mlpdec,Obregon-TitoAJ_2015,0.04233282804489136
+Prior Bray–Curtis ↓,plntree,mlpdec,PasolliE_2019,0.029616308212280274
+Prior Bray–Curtis ↓,plntree,mlpdec,PehrssonE_2016,0.04931343793869018
+Prior Bray–Curtis ↓,plntree,mlpdec,QinJ_2012,0.04340680837631226
+Prior Bray–Curtis ↓,plntree,mlpdec,QinN_2014,0.029019367694854737
+Prior Bray–Curtis ↓,plntree,mlpdec,RubelMA_2020,0.029135483503341674
+Prior Bray–Curtis ↓,plntree,mlpdec,SchirmerM_2016,0.015300750732421875
+Prior Bray–Curtis ↓,plntree,mlpdec,ShaoY_2019,0.0423722505569458
+Prior Bray–Curtis ↓,plntree,mlpdec,TettAJ_2019_a,0.04651318788528443
+Prior Bray–Curtis ↓,plntree,mlpdec,VatanenT_2016,0.052605271339416504
+Prior Bray–Curtis ↓,plntree,mlpdec,VincentC_2016,0.045819318294525145
+Prior Bray–Curtis ↓,plntree,mlpdec,VogtmannE_2016,0.06559594869613647
+Prior Bray–Curtis ↓,plntree,mlpdec,WirbelJ_2018,0.03980189561843872
+Prior Bray–Curtis ↓,plntree,mlpdec,XieH_2016,0.028878617286682128
+Prior Bray–Curtis ↓,plntree,mlpdec,YachidaS_2019,0.03185122013092041
+Prior Bray–Curtis ↓,plntree,mlpdec,ZeeviD_2015,0.011532366275787354
+Prior Bray–Curtis ↓,plntree,mlpdec,ZellerG_2014,0.0425876259803772
+Prior Bray–Curtis ↓,plntree,mlpdec,ZhuF_2020,0.09114282131195069
+Prior Bray–Curtis ↓,ltn_mog10,mlpdec,AsnicarF_2021,0.05713174939155578
+Prior Bray–Curtis ↓,ltn_mog10,mlpdec,BackhedF_2015,0.17877471446990967
+Prior Bray–Curtis ↓,ltn_mog10,mlpdec,BritoIL_2016,0.028633809089660643
+Prior Bray–Curtis ↓,ltn_mog10,mlpdec,CosteaPI_2017,0.09657847881317139
+Prior Bray–Curtis ↓,ltn_mog10,mlpdec,DeFilippisF_2019,0.08593870997428894
+Prior Bray–Curtis ↓,ltn_mog10,mlpdec,DhakanDB_2019,0.14893344640731812
+Prior Bray–Curtis ↓,ltn_mog10,mlpdec,HMP_2012,0.1457821846008301
+Prior Bray–Curtis ↓,ltn_mog10,mlpdec,HansenLBS_2018,0.14282760620117188
+Prior Bray–Curtis ↓,ltn_mog10,mlpdec,JieZ_2017,0.09585778713226319
+Prior Bray–Curtis ↓,ltn_mog10,mlpdec,KeohaneDM_2020,0.08849149942398071
+Prior Bray–Curtis ↓,ltn_mog10,mlpdec,LeChatelierE_2013,0.1026843786239624
+Prior Bray–Curtis ↓,ltn_mog10,mlpdec,LifeLinesDeep_2016,0.0650131344795227
+Prior Bray–Curtis ↓,ltn_mog10,mlpdec,LiuW_2016,0.0550081193447113
+Prior Bray–Curtis ↓,ltn_mog10,mlpdec,LokmerA_2019,0.05551592707633972
+Prior Bray–Curtis ↓,ltn_mog10,mlpdec,MehtaRS_2018,0.08222568631172181
+Prior Bray–Curtis ↓,ltn_mog10,mlpdec,MetaCardis_2020_a,0.07917801737785339
+Prior Bray–Curtis ↓,ltn_mog10,mlpdec,NagySzakalD_2017,0.06621938347816467
+Prior Bray–Curtis ↓,ltn_mog10,mlpdec,NielsenHB_2014,0.07807390093803405
+Prior Bray–Curtis ↓,ltn_mog10,mlpdec,Obregon-TitoAJ_2015,0.08529730439186096
+Prior Bray–Curtis ↓,ltn_mog10,mlpdec,PasolliE_2019,0.07314833402633666
+Prior Bray–Curtis ↓,ltn_mog10,mlpdec,PehrssonE_2016,0.07782989740371704
+Prior Bray–Curtis ↓,ltn_mog10,mlpdec,QinJ_2012,0.12724051475524903
+Prior Bray–Curtis ↓,ltn_mog10,mlpdec,QinN_2014,0.08642779588699341
+Prior Bray–Curtis ↓,ltn_mog10,mlpdec,RubelMA_2020,0.06740283966064453
+Prior Bray–Curtis ↓,ltn_mog10,mlpdec,SchirmerM_2016,0.05917768478393555
+Prior Bray–Curtis ↓,ltn_mog10,mlpdec,ShaoY_2019,0.23180022239685058
+Prior Bray–Curtis ↓,ltn_mog10,mlpdec,TettAJ_2019_a,0.09358886480331421
+Prior Bray–Curtis ↓,ltn_mog10,mlpdec,VatanenT_2016,0.15432618856430053
+Prior Bray–Curtis ↓,ltn_mog10,mlpdec,VincentC_2016,0.16040358543395997
+Prior Bray–Curtis ↓,ltn_mog10,mlpdec,VogtmannE_2016,0.09038238525390625
+Prior Bray–Curtis ↓,ltn_mog10,mlpdec,WirbelJ_2018,0.06680821180343628
+Prior Bray–Curtis ↓,ltn_mog10,mlpdec,XieH_2016,0.06583234071731567
+Prior Bray–Curtis ↓,ltn_mog10,mlpdec,YachidaS_2019,0.12268670797348022
+Prior Bray–Curtis ↓,ltn_mog10,mlpdec,ZeeviD_2015,0.06166870594024658
+Prior Bray–Curtis ↓,ltn_mog10,mlpdec,ZellerG_2014,0.05781182050704956
+Prior Bray–Curtis ↓,ltn_mog10,mlpdec,ZhuF_2020,0.17948091626167298
+Prior Bray–Curtis ↓,ltn_vamp,mlpdec,AsnicarF_2021,0.053295016288757324
+Prior Bray–Curtis ↓,ltn_vamp,mlpdec,BackhedF_2015,0.12425414323806763
+Prior Bray–Curtis ↓,ltn_vamp,mlpdec,BritoIL_2016,0.02550208568572998
+Prior Bray–Curtis ↓,ltn_vamp,mlpdec,CosteaPI_2017,0.06127777099609375
+Prior Bray–Curtis ↓,ltn_vamp,mlpdec,DeFilippisF_2019,0.0709675669670105
+Prior Bray–Curtis ↓,ltn_vamp,mlpdec,DhakanDB_2019,0.10136990547180176
+Prior Bray–Curtis ↓,ltn_vamp,mlpdec,HMP_2012,0.09153188467025757
+Prior Bray–Curtis ↓,ltn_vamp,mlpdec,HansenLBS_2018,0.12511491179466247
+Prior Bray–Curtis ↓,ltn_vamp,mlpdec,JieZ_2017,0.08448083400726318
+Prior Bray–Curtis ↓,ltn_vamp,mlpdec,KeohaneDM_2020,0.060827326774597165
+Prior Bray–Curtis ↓,ltn_vamp,mlpdec,LeChatelierE_2013,0.05884196758270264
+Prior Bray–Curtis ↓,ltn_vamp,mlpdec,LifeLinesDeep_2016,0.05150580406188965
+Prior Bray–Curtis ↓,ltn_vamp,mlpdec,LiuW_2016,0.045338171720504764
+Prior Bray–Curtis ↓,ltn_vamp,mlpdec,LokmerA_2019,0.04311691522598267
+Prior Bray–Curtis ↓,ltn_vamp,mlpdec,MehtaRS_2018,0.06399137377738953
+Prior Bray–Curtis ↓,ltn_vamp,mlpdec,MetaCardis_2020_a,0.06227762699127197
+Prior Bray–Curtis ↓,ltn_vamp,mlpdec,NagySzakalD_2017,0.06813295483589173
+Prior Bray–Curtis ↓,ltn_vamp,mlpdec,NielsenHB_2014,0.06092907190322876
+Prior Bray–Curtis ↓,ltn_vamp,mlpdec,Obregon-TitoAJ_2015,0.06082613468170166
+Prior Bray–Curtis ↓,ltn_vamp,mlpdec,PasolliE_2019,0.06527516841888428
+Prior Bray–Curtis ↓,ltn_vamp,mlpdec,PehrssonE_2016,0.06323436498641968
+Prior Bray–Curtis ↓,ltn_vamp,mlpdec,QinJ_2012,0.10441873669624328
+Prior Bray–Curtis ↓,ltn_vamp,mlpdec,QinN_2014,0.05330008864402771
+Prior Bray–Curtis ↓,ltn_vamp,mlpdec,RubelMA_2020,0.05326263308525085
+Prior Bray–Curtis ↓,ltn_vamp,mlpdec,SchirmerM_2016,0.057830792665481565
+Prior Bray–Curtis ↓,ltn_vamp,mlpdec,ShaoY_2019,0.1524943709373474
+Prior Bray–Curtis ↓,ltn_vamp,mlpdec,TettAJ_2019_a,0.06547610759735108
+Prior Bray–Curtis ↓,ltn_vamp,mlpdec,VatanenT_2016,0.11420434713363647
+Prior Bray–Curtis ↓,ltn_vamp,mlpdec,VincentC_2016,0.1323896050453186
+Prior Bray–Curtis ↓,ltn_vamp,mlpdec,VogtmannE_2016,0.07798292636871337
+Prior Bray–Curtis ↓,ltn_vamp,mlpdec,WirbelJ_2018,0.055344998836517334
+Prior Bray–Curtis ↓,ltn_vamp,mlpdec,XieH_2016,0.057494866847991946
+Prior Bray–Curtis ↓,ltn_vamp,mlpdec,YachidaS_2019,0.09388101100921631
+Prior Bray–Curtis ↓,ltn_vamp,mlpdec,ZeeviD_2015,0.04905513525009155
+Prior Bray–Curtis ↓,ltn_vamp,mlpdec,ZellerG_2014,0.05879266262054443
+Prior Bray–Curtis ↓,ltn_vamp,mlpdec,ZhuF_2020,0.13231462240219116
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dm,mlpdec,AsnicarF_2021,0.3317968743400856
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dm,mlpdec,BackhedF_2015,0.7345513307040478
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dm,mlpdec,BritoIL_2016,0.40367953183122757
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dm,mlpdec,CosteaPI_2017,0.5113436641258016
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dm,mlpdec,DeFilippisF_2019,0.567873712820943
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dm,mlpdec,DhakanDB_2019,0.5431941468298337
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dm,mlpdec,HMP_2012,0.6427439249564004
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dm,mlpdec,HansenLBS_2018,0.35589778563223823
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dm,mlpdec,JieZ_2017,0.43373663136667917
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dm,mlpdec,KeohaneDM_2020,0.5143828152717987
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dm,mlpdec,LeChatelierE_2013,0.6040812058243227
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dm,mlpdec,LifeLinesDeep_2016,0.157283772230847
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dm,mlpdec,LiuW_2016,0.561469872842819
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dm,mlpdec,LokmerA_2019,0.7432812005796552
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dm,mlpdec,MehtaRS_2018,0.4715514488591488
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dm,mlpdec,MetaCardis_2020_a,0.515413736276713
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dm,mlpdec,NagySzakalD_2017,0.9893367688800364
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dm,mlpdec,NielsenHB_2014,0.5602270742776215
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dm,mlpdec,Obregon-TitoAJ_2015,0.2947728705894937
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dm,mlpdec,PasolliE_2019,0.6283248457114479
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dm,mlpdec,PehrssonE_2016,0.3772202478069263
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dm,mlpdec,QinJ_2012,0.40267987746768263
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dm,mlpdec,QinN_2014,0.5338629595925382
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dm,mlpdec,RubelMA_2020,0.5444772957220751
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dm,mlpdec,SchirmerM_2016,0.43399109776814015
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dm,mlpdec,ShaoY_2019,0.6066178542709355
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dm,mlpdec,TettAJ_2019_a,0.41675799355636806
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dm,mlpdec,VatanenT_2016,0.5938795622640642
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dm,mlpdec,VincentC_2016,0.8091019985176182
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dm,mlpdec,VogtmannE_2016,0.7241401403080105
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dm,mlpdec,WirbelJ_2018,0.8704870558195618
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dm,mlpdec,XieH_2016,0.6313637550237734
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dm,mlpdec,YachidaS_2019,0.4427686677516488
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dm,mlpdec,ZeeviD_2015,0.26528223838981796
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dm,mlpdec,ZellerG_2014,0.7946327065652212
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dm,mlpdec,ZhuF_2020,0.6036505538312869
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dm,nodec,AsnicarF_2021,0.9828988687978324
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dm,nodec,BackhedF_2015,0.9924796709708952
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dm,nodec,BritoIL_2016,0.9824993325501834
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dm,nodec,CosteaPI_2017,0.9949508855329828
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dm,nodec,DeFilippisF_2019,0.9935009813993748
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dm,nodec,DhakanDB_2019,0.9958008488801559
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dm,nodec,HMP_2012,0.9963903565346681
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dm,nodec,HansenLBS_2018,1.001112633409588
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dm,nodec,JieZ_2017,0.9922496617379378
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dm,nodec,KeohaneDM_2020,0.9854279022594428
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dm,nodec,LeChatelierE_2013,1.0005735692555842
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dm,nodec,LifeLinesDeep_2016,0.9954098883041176
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dm,nodec,LiuW_2016,0.9957649375050688
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dm,nodec,LokmerA_2019,0.9987277588277792
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dm,nodec,MehtaRS_2018,0.9837186867409912
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dm,nodec,MetaCardis_2020_a,0.976387216534726
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dm,nodec,NagySzakalD_2017,0.9768875814844991
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dm,nodec,NielsenHB_2014,0.9740997503292663
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dm,nodec,Obregon-TitoAJ_2015,0.9958686466348488
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dm,nodec,PasolliE_2019,0.9970329610471289
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dm,nodec,PehrssonE_2016,0.9964652405773731
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dm,nodec,QinJ_2012,0.9856004196087274
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dm,nodec,QinN_2014,0.9932730477453235
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dm,nodec,RubelMA_2020,0.9997627441826324
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dm,nodec,SchirmerM_2016,0.9816756177394801
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dm,nodec,ShaoY_2019,0.9964672125430495
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dm,nodec,TettAJ_2019_a,0.9906272718029296
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dm,nodec,VatanenT_2016,0.998881598466275
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dm,nodec,VincentC_2016,0.9938110243566843
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dm,nodec,VogtmannE_2016,0.9956144088663613
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dm,nodec,WirbelJ_2018,0.9978134389248311
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dm,nodec,XieH_2016,0.976814019945585
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dm,nodec,YachidaS_2019,0.9897517432127314
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dm,nodec,ZeeviD_2015,0.9852009433867994
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dm,nodec,ZellerG_2014,0.9903246162135627
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dm,nodec,ZhuF_2020,0.994223265288913
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dtm,mlpdec,AsnicarF_2021,0.2718601355464696
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dtm,mlpdec,BackhedF_2015,0.6058295557568363
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dtm,mlpdec,BritoIL_2016,0.48336429323032987
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dtm,mlpdec,CosteaPI_2017,0.5717682788188003
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dtm,mlpdec,DeFilippisF_2019,0.5360255688395652
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dtm,mlpdec,DhakanDB_2019,0.58406886741775
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dtm,mlpdec,HMP_2012,0.7693171460580349
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dtm,mlpdec,HansenLBS_2018,0.5378223290255194
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dtm,mlpdec,JieZ_2017,0.5080700566196964
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dtm,mlpdec,KeohaneDM_2020,0.5676719094345197
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dtm,mlpdec,LeChatelierE_2013,0.6254825530117697
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dtm,mlpdec,LifeLinesDeep_2016,0.13451565788742292
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dtm,mlpdec,LiuW_2016,0.649521700447495
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dtm,mlpdec,LokmerA_2019,0.7744808860546014
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dtm,mlpdec,MehtaRS_2018,0.44978071868762576
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dtm,mlpdec,MetaCardis_2020_a,0.4725621719355245
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dtm,mlpdec,NagySzakalD_2017,0.9823625605032561
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dtm,mlpdec,NielsenHB_2014,0.5557143553426387
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dtm,mlpdec,Obregon-TitoAJ_2015,0.4647669779896536
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dtm,mlpdec,PasolliE_2019,0.5997691119228422
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dtm,mlpdec,PehrssonE_2016,0.3869856493059074
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dtm,mlpdec,QinJ_2012,0.5181159747133307
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dtm,mlpdec,QinN_2014,0.5658188670442936
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dtm,mlpdec,RubelMA_2020,0.6877989983638718
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dtm,mlpdec,SchirmerM_2016,0.4206388723060486
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dtm,mlpdec,ShaoY_2019,0.6613720055812315
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dtm,mlpdec,TettAJ_2019_a,0.5874077747673601
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dtm,mlpdec,VatanenT_2016,0.6629863570798603
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dtm,mlpdec,VincentC_2016,0.6397047698956709
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dtm,mlpdec,VogtmannE_2016,0.7435460174147854
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dtm,mlpdec,WirbelJ_2018,0.871901377506761
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dtm,mlpdec,XieH_2016,0.6525895366794566
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dtm,mlpdec,YachidaS_2019,0.4468581307367244
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dtm,mlpdec,ZeeviD_2015,0.32197533395025224
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dtm,mlpdec,ZellerG_2014,0.8216342029952036
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dtm,mlpdec,ZhuF_2020,0.6787138062687095
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dtm,nodec,AsnicarF_2021,1.7070300182576816
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dtm,nodec,BackhedF_2015,1.3861982588463264
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dtm,nodec,BritoIL_2016,2.493446806733357
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dtm,nodec,CosteaPI_2017,1.361368474409062
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dtm,nodec,DeFilippisF_2019,1.2386698877688822
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dtm,nodec,DhakanDB_2019,1.5086120762834612
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dtm,nodec,HMP_2012,1.5234074109733615
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dtm,nodec,HansenLBS_2018,1.4013398723574149
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dtm,nodec,JieZ_2017,1.2368502197218505
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dtm,nodec,KeohaneDM_2020,1.8506648895875206
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dtm,nodec,LeChatelierE_2013,2.0173374224047746
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dtm,nodec,LifeLinesDeep_2016,0.91805318746753
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dtm,nodec,LiuW_2016,1.8849820465246243
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dtm,nodec,LokmerA_2019,1.935546880721672
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dtm,nodec,MehtaRS_2018,2.0374457696736124
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dtm,nodec,MetaCardis_2020_a,2.4318462079029723
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dtm,nodec,NagySzakalD_2017,2.068631272654388
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dtm,nodec,NielsenHB_2014,1.9742464242907438
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dtm,nodec,Obregon-TitoAJ_2015,1.1049319745566983
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dtm,nodec,PasolliE_2019,1.7877852532681124
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dtm,nodec,PehrssonE_2016,1.1525606034714448
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dtm,nodec,QinJ_2012,1.469353900913433
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dtm,nodec,QinN_2014,1.9946045282537959
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dtm,nodec,RubelMA_2020,1.2140842343214622
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dtm,nodec,SchirmerM_2016,2.1473719699643734
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dtm,nodec,ShaoY_2019,2.553782871591863
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dtm,nodec,TettAJ_2019_a,1.116778458942162
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dtm,nodec,VatanenT_2016,1.3455542593459138
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dtm,nodec,VincentC_2016,1.6854643227227128
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dtm,nodec,VogtmannE_2016,1.1647513411348807
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dtm,nodec,WirbelJ_2018,1.811724638828132
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dtm,nodec,XieH_2016,2.248164732707844
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dtm,nodec,YachidaS_2019,1.3757067194033223
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dtm,nodec,ZeeviD_2015,1.536742874096582
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dtm,nodec,ZellerG_2014,1.8344188762204765
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dtm,nodec,ZhuF_2020,2.455775083013385
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ln,mlpdec,AsnicarF_2021,0.8622073450353488
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ln,mlpdec,BackhedF_2015,0.9843568019078166
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ln,mlpdec,BritoIL_2016,0.9825433228358165
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ln,mlpdec,CosteaPI_2017,0.9928579301517433
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ln,mlpdec,DeFilippisF_2019,0.9855181532718017
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ln,mlpdec,DhakanDB_2019,0.9826338579765339
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ln,mlpdec,HMP_2012,0.9039843109575235
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ln,mlpdec,HansenLBS_2018,0.942599025279317
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ln,mlpdec,JieZ_2017,0.9863670941032721
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ln,mlpdec,KeohaneDM_2020,0.9855525904868158
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ln,mlpdec,LeChatelierE_2013,0.9656243572288951
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ln,mlpdec,LifeLinesDeep_2016,0.7948987369340138
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ln,mlpdec,LiuW_2016,0.9816167715642659
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ln,mlpdec,LokmerA_2019,0.9837487298306801
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ln,mlpdec,MehtaRS_2018,0.9738987778801522
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ln,mlpdec,MetaCardis_2020_a,0.9731849886658617
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ln,mlpdec,NagySzakalD_2017,0.9975576088420752
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ln,mlpdec,NielsenHB_2014,0.9656875824455522
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ln,mlpdec,Obregon-TitoAJ_2015,0.9901537288025075
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ln,mlpdec,PasolliE_2019,0.9827758286568521
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ln,mlpdec,PehrssonE_2016,0.9535023089819097
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ln,mlpdec,QinJ_2012,0.9772405418387539
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ln,mlpdec,QinN_2014,0.9877622792662063
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ln,mlpdec,RubelMA_2020,0.9888334409611718
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ln,mlpdec,SchirmerM_2016,0.888773929693088
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ln,mlpdec,ShaoY_2019,0.9190167689448907
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ln,mlpdec,TettAJ_2019_a,0.9875944184552516
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ln,mlpdec,VatanenT_2016,0.9860843249215181
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ln,mlpdec,VincentC_2016,0.9734309558914147
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ln,mlpdec,VogtmannE_2016,0.9928539018601711
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ln,mlpdec,WirbelJ_2018,0.9879962521707885
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ln,mlpdec,XieH_2016,0.9606989932630438
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ln,mlpdec,YachidaS_2019,0.9781929933136393
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ln,mlpdec,ZeeviD_2015,0.7052049506964195
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ln,mlpdec,ZellerG_2014,0.9843550212553147
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ln,mlpdec,ZhuF_2020,0.9917032997058712
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ln,nodec,AsnicarF_2021,0.953009244340253
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ln,nodec,BackhedF_2015,0.9962374505610336
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ln,nodec,BritoIL_2016,0.9937335061627894
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ln,nodec,CosteaPI_2017,0.9940550570726252
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ln,nodec,DeFilippisF_2019,0.9948205790894484
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ln,nodec,DhakanDB_2019,0.9882869170054169
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ln,nodec,HMP_2012,0.9891414496533887
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ln,nodec,HansenLBS_2018,0.9980074966318838
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ln,nodec,JieZ_2017,0.9958340796341275
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ln,nodec,KeohaneDM_2020,0.9906153098017765
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ln,nodec,LeChatelierE_2013,0.9892858516738482
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ln,nodec,LifeLinesDeep_2016,0.9231625508125291
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ln,nodec,LiuW_2016,0.988601401149784
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ln,nodec,LokmerA_2019,0.9897130964202745
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ln,nodec,MehtaRS_2018,0.9858005320612209
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ln,nodec,MetaCardis_2020_a,0.9881073354506864
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ln,nodec,NagySzakalD_2017,0.9921107455354111
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ln,nodec,NielsenHB_2014,0.9839900085059915
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ln,nodec,Obregon-TitoAJ_2015,0.9968492843293021
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ln,nodec,PasolliE_2019,0.9860167953283071
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ln,nodec,PehrssonE_2016,0.9850457451510725
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ln,nodec,QinJ_2012,0.9931860097949251
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ln,nodec,QinN_2014,0.9926036002205942
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ln,nodec,RubelMA_2020,0.9958474725887971
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ln,nodec,SchirmerM_2016,0.9182191292872839
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ln,nodec,ShaoY_2019,0.9907595994834791
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ln,nodec,TettAJ_2019_a,0.9960516092548947
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ln,nodec,VatanenT_2016,0.9925697102325808
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ln,nodec,VincentC_2016,0.9824696048127557
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ln,nodec,VogtmannE_2016,0.9905562000219948
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ln,nodec,WirbelJ_2018,0.9937038533689119
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ln,nodec,XieH_2016,0.9810640137515809
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ln,nodec,YachidaS_2019,0.9913095628377195
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ln,nodec,ZeeviD_2015,0.8812611886989389
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ln,nodec,ZellerG_2014,0.9888583714265735
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ln,nodec,ZhuF_2020,0.9952954347518366
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn,mlpdec,AsnicarF_2021,0.7860485548250977
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn,mlpdec,BackhedF_2015,0.9445387107611072
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn,mlpdec,BritoIL_2016,0.8555236700820441
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn,mlpdec,CosteaPI_2017,0.8887188965949064
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn,mlpdec,DeFilippisF_2019,0.8034011799300718
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn,mlpdec,DhakanDB_2019,0.9156162617900787
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn,mlpdec,HMP_2012,0.9152911396653852
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn,mlpdec,HansenLBS_2018,0.7288734977838456
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn,mlpdec,JieZ_2017,0.9173033536029722
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn,mlpdec,KeohaneDM_2020,0.9740144785941955
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn,mlpdec,LeChatelierE_2013,0.9639610146942301
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn,mlpdec,LifeLinesDeep_2016,0.6471787452535043
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn,mlpdec,LiuW_2016,0.9512536791534913
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn,mlpdec,LokmerA_2019,0.9243837575577757
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn,mlpdec,MehtaRS_2018,0.9648636892105609
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn,mlpdec,MetaCardis_2020_a,0.9715235207760967
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn,mlpdec,NagySzakalD_2017,0.9086758266479285
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn,mlpdec,NielsenHB_2014,0.9256043547937889
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn,mlpdec,Obregon-TitoAJ_2015,0.9139870629662337
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn,mlpdec,PasolliE_2019,0.8570066702193733
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn,mlpdec,PehrssonE_2016,0.9312199045047063
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn,mlpdec,QinJ_2012,0.9244529377318097
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn,mlpdec,QinN_2014,0.9297767506875978
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn,mlpdec,RubelMA_2020,0.8830189461624146
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn,mlpdec,SchirmerM_2016,0.8126696362185987
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn,mlpdec,ShaoY_2019,1.4843448493360778
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn,mlpdec,TettAJ_2019_a,0.9232159202044169
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn,mlpdec,VatanenT_2016,0.9262301968756654
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn,mlpdec,VincentC_2016,0.9780586430720938
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn,mlpdec,VogtmannE_2016,0.8947240777661725
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn,mlpdec,WirbelJ_2018,0.8901844479537253
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn,mlpdec,XieH_2016,0.9182909993047156
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn,mlpdec,YachidaS_2019,0.9169651475837112
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn,mlpdec,ZeeviD_2015,0.6198377682503189
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn,mlpdec,ZellerG_2014,0.9830204025546732
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn,mlpdec,ZhuF_2020,0.9171560162509852
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn,nodec,AsnicarF_2021,1.0398490128875975
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn,nodec,BackhedF_2015,1.064841663995534
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn,nodec,BritoIL_2016,1.2020858113414286
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn,nodec,CosteaPI_2017,0.9952600913958249
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn,nodec,DeFilippisF_2019,0.8259198897704024
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn,nodec,DhakanDB_2019,0.9973921582860532
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn,nodec,HMP_2012,1.0014255185052399
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn,nodec,HansenLBS_2018,1.0744440774745447
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn,nodec,JieZ_2017,0.9693820365163963
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn,nodec,KeohaneDM_2020,1.1250191412517296
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn,nodec,LeChatelierE_2013,1.228186250573994
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn,nodec,LifeLinesDeep_2016,0.7303444537547847
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn,nodec,LiuW_2016,1.2520954794360601
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn,nodec,LokmerA_2019,0.9826389861523953
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn,nodec,MehtaRS_2018,1.1711011140968874
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn,nodec,MetaCardis_2020_a,1.277467262552847
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn,nodec,NagySzakalD_2017,1.07575752205458
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn,nodec,NielsenHB_2014,1.130481803926227
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn,nodec,Obregon-TitoAJ_2015,0.9931935059422609
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn,nodec,PasolliE_2019,1.0416789069242665
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn,nodec,PehrssonE_2016,0.9651116413004039
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn,nodec,QinJ_2012,1.0380409310998646
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn,nodec,QinN_2014,1.1314553304971184
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn,nodec,RubelMA_2020,0.913113520431288
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn,nodec,SchirmerM_2016,0.9360858754452561
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn,nodec,ShaoY_2019,1.9240098703133994
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn,nodec,TettAJ_2019_a,0.96598248980203
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn,nodec,VatanenT_2016,0.9792639316888005
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn,nodec,VincentC_2016,1.1201699358295991
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn,nodec,VogtmannE_2016,0.929775112366394
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn,nodec,WirbelJ_2018,1.1383909383358835
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn,nodec,XieH_2016,1.2403491463258618
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn,nodec,YachidaS_2019,1.0500764541767647
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn,nodec,ZeeviD_2015,0.7414613259765478
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn,nodec,ZellerG_2014,1.184823898744243
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn,nodec,ZhuF_2020,1.17154723731431
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",pln,mlpdec,AsnicarF_2021,0.8822194024348162
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",pln,mlpdec,BackhedF_2015,0.9892380344425883
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",pln,mlpdec,BritoIL_2016,0.9740359685538869
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",pln,mlpdec,CosteaPI_2017,0.9953636123999748
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",pln,mlpdec,DeFilippisF_2019,0.9902623294951021
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",pln,mlpdec,DhakanDB_2019,0.982316439247767
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",pln,mlpdec,HMP_2012,0.9493942665561935
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",pln,mlpdec,HansenLBS_2018,0.9794535885690733
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",pln,mlpdec,JieZ_2017,0.9895659408137198
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",pln,mlpdec,KeohaneDM_2020,0.9856656451918298
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",pln,mlpdec,LeChatelierE_2013,0.973891864908292
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",pln,mlpdec,LifeLinesDeep_2016,0.8266443743213754
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",pln,mlpdec,LiuW_2016,0.9890021998533353
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",pln,mlpdec,LokmerA_2019,0.9749002305485049
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",pln,mlpdec,MehtaRS_2018,0.9748528173671268
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",pln,mlpdec,MetaCardis_2020_a,0.9747187415438573
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",pln,mlpdec,NagySzakalD_2017,0.9950011731901622
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",pln,mlpdec,NielsenHB_2014,0.9622935038173968
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",pln,mlpdec,Obregon-TitoAJ_2015,0.9952439608329054
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",pln,mlpdec,PasolliE_2019,0.9845532621619979
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",pln,mlpdec,PehrssonE_2016,0.9559851033257152
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",pln,mlpdec,QinJ_2012,0.9799522581783299
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",pln,mlpdec,QinN_2014,0.9884720114776124
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",pln,mlpdec,RubelMA_2020,0.9940114853641173
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",pln,mlpdec,SchirmerM_2016,0.8960251270962456
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",pln,mlpdec,ShaoY_2019,0.9602084868062922
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",pln,mlpdec,TettAJ_2019_a,0.9917047154591867
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",pln,mlpdec,VatanenT_2016,0.98859910992256
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",pln,mlpdec,VincentC_2016,0.9845081714416658
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",pln,mlpdec,VogtmannE_2016,0.9897930274037018
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",pln,mlpdec,WirbelJ_2018,0.989935739699208
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",pln,mlpdec,XieH_2016,0.977189097760031
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",pln,mlpdec,YachidaS_2019,0.982608774044928
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",pln,mlpdec,ZeeviD_2015,0.7490666010284522
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",pln,mlpdec,ZellerG_2014,0.994044252420206
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",pln,mlpdec,ZhuF_2020,0.9924388219620912
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",pln,nodec,AsnicarF_2021,0.9535616261826183
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",pln,nodec,BackhedF_2015,0.9968350438350594
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",pln,nodec,BritoIL_2016,0.9946167654632122
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",pln,nodec,CosteaPI_2017,0.9958448181897012
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",pln,nodec,DeFilippisF_2019,0.9958811721621486
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",pln,nodec,DhakanDB_2019,0.9935364797207555
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",pln,nodec,HMP_2012,0.9983153323241135
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",pln,nodec,HansenLBS_2018,0.9993156947794759
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",pln,nodec,JieZ_2017,0.996040511291271
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",pln,nodec,KeohaneDM_2020,0.9910366688707359
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",pln,nodec,LeChatelierE_2013,0.9932433620966696
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",pln,nodec,LifeLinesDeep_2016,0.8846994222650748
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",pln,nodec,LiuW_2016,0.9908890304656094
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",pln,nodec,LokmerA_2019,0.9913470637397633
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",pln,nodec,MehtaRS_2018,0.9882920848920348
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",pln,nodec,MetaCardis_2020_a,0.9902296605198236
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",pln,nodec,NagySzakalD_2017,0.9922526171227608
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",pln,nodec,NielsenHB_2014,0.9845729741913332
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",pln,nodec,Obregon-TitoAJ_2015,0.9971441096557214
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",pln,nodec,PasolliE_2019,0.9897253844322961
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",pln,nodec,PehrssonE_2016,0.9953859593981352
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",pln,nodec,QinJ_2012,0.9953079582309428
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",pln,nodec,QinN_2014,0.9934400851186626
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",pln,nodec,RubelMA_2020,0.9961983490792727
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",pln,nodec,SchirmerM_2016,0.9457771863880587
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",pln,nodec,ShaoY_2019,0.9962958429824227
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",pln,nodec,TettAJ_2019_a,0.9967593667501576
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",pln,nodec,VatanenT_2016,0.9938309867277804
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",pln,nodec,VincentC_2016,0.9938109562745728
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",pln,nodec,VogtmannE_2016,0.990825452431722
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",pln,nodec,WirbelJ_2018,0.9945960751540239
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",pln,nodec,XieH_2016,0.9837893351701121
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",pln,nodec,YachidaS_2019,0.9928229242357981
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",pln,nodec,ZeeviD_2015,0.8662754076201937
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",pln,nodec,ZellerG_2014,0.9886999160094522
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",pln,nodec,ZhuF_2020,0.9955285750759607
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",plntree,mlpdec,AsnicarF_2021,0.44302507849943557
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",plntree,mlpdec,BackhedF_2015,0.826433452745419
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",plntree,mlpdec,BritoIL_2016,0.6338382150137354
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",plntree,mlpdec,CosteaPI_2017,0.6778116881807387
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",plntree,mlpdec,DeFilippisF_2019,0.5287812040574055
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",plntree,mlpdec,DhakanDB_2019,0.7652078487849548
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",plntree,mlpdec,HMP_2012,0.7619762294880893
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",plntree,mlpdec,HansenLBS_2018,1.250564086457857
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",plntree,mlpdec,JieZ_2017,0.5901095948083759
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",plntree,mlpdec,KeohaneDM_2020,0.7357934834431135
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",plntree,mlpdec,LeChatelierE_2013,0.7966016847472255
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",plntree,mlpdec,LifeLinesDeep_2016,0.2742635449737203
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",plntree,mlpdec,LiuW_2016,0.6291995959141229
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",plntree,mlpdec,LokmerA_2019,0.812479318899036
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",plntree,mlpdec,MehtaRS_2018,0.6229463733383136
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",plntree,mlpdec,MetaCardis_2020_a,0.7419722607471977
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",plntree,mlpdec,NagySzakalD_2017,0.9016685123374684
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",plntree,mlpdec,NielsenHB_2014,0.6945328591361472
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",plntree,mlpdec,Obregon-TitoAJ_2015,0.6340321370992636
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",plntree,mlpdec,PasolliE_2019,0.6063324305382819
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",plntree,mlpdec,PehrssonE_2016,0.7066452681020191
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",plntree,mlpdec,QinJ_2012,0.5555304179747145
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",plntree,mlpdec,QinN_2014,0.7677388245153948
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",plntree,mlpdec,RubelMA_2020,0.6588266032796583
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",plntree,mlpdec,SchirmerM_2016,0.5482097604961719
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",plntree,mlpdec,ShaoY_2019,1.3565502320528473
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",plntree,mlpdec,TettAJ_2019_a,0.6524535918081074
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",plntree,mlpdec,VatanenT_2016,0.8859144100205704
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",plntree,mlpdec,VincentC_2016,1.0934147861523413
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",plntree,mlpdec,VogtmannE_2016,0.9126697190916124
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",plntree,mlpdec,WirbelJ_2018,0.8850092561525894
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",plntree,mlpdec,XieH_2016,0.6812693478320989
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",plntree,mlpdec,YachidaS_2019,0.5826913726146139
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",plntree,mlpdec,ZeeviD_2015,0.36238356120030857
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",plntree,mlpdec,ZellerG_2014,0.8929609825446431
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",plntree,mlpdec,ZhuF_2020,0.8835441958910536
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn_mog10,mlpdec,AsnicarF_2021,0.7871978379366096
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn_mog10,mlpdec,BackhedF_2015,0.9417735539845653
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn_mog10,mlpdec,BritoIL_2016,0.8973963872928035
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn_mog10,mlpdec,CosteaPI_2017,0.8933877810012134
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn_mog10,mlpdec,DeFilippisF_2019,0.803445371389671
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn_mog10,mlpdec,DhakanDB_2019,0.9343632601693835
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn_mog10,mlpdec,HMP_2012,0.893993752823096
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn_mog10,mlpdec,HansenLBS_2018,0.743567206490783
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn_mog10,mlpdec,JieZ_2017,0.919998462809542
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn_mog10,mlpdec,KeohaneDM_2020,0.9625356917390538
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn_mog10,mlpdec,LeChatelierE_2013,0.9706732595207965
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn_mog10,mlpdec,LifeLinesDeep_2016,0.6341326378302904
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn_mog10,mlpdec,LiuW_2016,0.9714654544337501
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn_mog10,mlpdec,LokmerA_2019,0.8852781726799119
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn_mog10,mlpdec,MehtaRS_2018,0.9734819954501314
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn_mog10,mlpdec,MetaCardis_2020_a,0.9577452276471362
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn_mog10,mlpdec,NagySzakalD_2017,0.9047826743495347
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn_mog10,mlpdec,NielsenHB_2014,0.9498160191681698
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn_mog10,mlpdec,Obregon-TitoAJ_2015,0.8843418147964991
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn_mog10,mlpdec,PasolliE_2019,0.9154010728714356
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn_mog10,mlpdec,PehrssonE_2016,0.918018649733534
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn_mog10,mlpdec,QinJ_2012,0.9143203189273997
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn_mog10,mlpdec,QinN_2014,0.9222543735794781
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn_mog10,mlpdec,RubelMA_2020,0.8716129724136623
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn_mog10,mlpdec,SchirmerM_2016,0.7870473900535152
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn_mog10,mlpdec,ShaoY_2019,1.3715687001698178
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn_mog10,mlpdec,TettAJ_2019_a,0.9236162333068186
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn_mog10,mlpdec,VatanenT_2016,0.9322449735772022
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn_mog10,mlpdec,VincentC_2016,0.9899742514592184
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn_mog10,mlpdec,VogtmannE_2016,0.9039908359139999
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn_mog10,mlpdec,WirbelJ_2018,0.9746213024398308
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn_mog10,mlpdec,XieH_2016,0.9178349579553965
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn_mog10,mlpdec,YachidaS_2019,0.9258412801096092
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn_mog10,mlpdec,ZeeviD_2015,0.6482459541231972
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn_mog10,mlpdec,ZellerG_2014,0.9871626388290361
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn_mog10,mlpdec,ZhuF_2020,0.9281622771719935
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn_vamp,mlpdec,AsnicarF_2021,0.8350194081117014
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn_vamp,mlpdec,BackhedF_2015,0.938544488394818
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn_vamp,mlpdec,BritoIL_2016,0.8706039453214423
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn_vamp,mlpdec,CosteaPI_2017,0.8658009756934992
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn_vamp,mlpdec,DeFilippisF_2019,0.740393405158499
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn_vamp,mlpdec,DhakanDB_2019,0.9048300183786667
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn_vamp,mlpdec,HMP_2012,1.5210833778070165
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn_vamp,mlpdec,HansenLBS_2018,0.8079326474158567
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn_vamp,mlpdec,JieZ_2017,0.8833382762916079
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn_vamp,mlpdec,KeohaneDM_2020,0.975548463647392
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn_vamp,mlpdec,LeChatelierE_2013,0.9850933737908332
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn_vamp,mlpdec,LifeLinesDeep_2016,0.6231986930783927
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn_vamp,mlpdec,LiuW_2016,0.9441635031876638
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn_vamp,mlpdec,LokmerA_2019,0.8975055400535721
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn_vamp,mlpdec,MehtaRS_2018,0.9783373790877583
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn_vamp,mlpdec,MetaCardis_2020_a,0.9628627433570832
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn_vamp,mlpdec,NagySzakalD_2017,0.9217590937381214
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn_vamp,mlpdec,NielsenHB_2014,0.9384210552136099
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn_vamp,mlpdec,Obregon-TitoAJ_2015,0.8511286821350407
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn_vamp,mlpdec,PasolliE_2019,0.8783935844812648
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn_vamp,mlpdec,PehrssonE_2016,0.8767711260731688
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn_vamp,mlpdec,QinJ_2012,0.9121479628219152
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn_vamp,mlpdec,QinN_2014,0.9375179916323247
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn_vamp,mlpdec,RubelMA_2020,0.8533018930573478
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn_vamp,mlpdec,SchirmerM_2016,0.8334428616555865
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn_vamp,mlpdec,ShaoY_2019,1.6435853435918133
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn_vamp,mlpdec,TettAJ_2019_a,0.8620688030707063
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn_vamp,mlpdec,VatanenT_2016,0.9366399315394249
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn_vamp,mlpdec,VincentC_2016,0.9966075058111183
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn_vamp,mlpdec,VogtmannE_2016,0.9002055411647074
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn_vamp,mlpdec,WirbelJ_2018,0.9719360131670005
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn_vamp,mlpdec,XieH_2016,0.9245161958840675
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn_vamp,mlpdec,YachidaS_2019,0.937229555346893
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn_vamp,mlpdec,ZeeviD_2015,0.6303343706124973
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn_vamp,mlpdec,ZellerG_2014,1.0134719244907981
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn_vamp,mlpdec,ZhuF_2020,0.9913650722080319

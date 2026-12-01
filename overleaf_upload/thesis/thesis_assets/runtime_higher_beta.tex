@@ -1,0 +1,20 @@
+\begin{table}[!ht]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\caption{Runtime for the higher-$\beta$ controls, seed 0. Fit time is the sum of recorded training/validation epoch durations, excluding loading/scoring. Prediction is the median of three warmed calls generating 500 samples with four CPU threads. Different stopping epochs are part of the measured fitting cost.}
+\label{tab:runtime-beta}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lrrr}
+\toprule
+KL schedule & Epochs & Fit (s) & Generate 500 (ms) \\
+\midrule
+$\beta=1$ & 1637 & 722.4 & 31.0 \\
+$\beta=10$ & 1144 & 561.3 & 31.1 \\
+$\beta=100$ & 497 & 237.1 & 31.2 \\
+$\beta=1000$ & 497 & 227.2 & 31.0 \\
+$1000\to1$ & 1526 & 761.6 & 29.7 \\
+\bottomrule
+\end{tabular}
+}
+\end{table}

@@ -1,0 +1,100 @@
+{
+  "sources": [
+    {
+      "path": "outputs/covariance_nodec/s0/lld_nodec_dm/metrics_covariance_nodec.json",
+      "sha256": "88281709cbd4fa8037ed56010210df9617edef86e158434fbe0994ae131c6b94"
+    },
+    {
+      "path": "configs/treevae/covariance_nodec/s0__lld_nodec_dm.json",
+      "sha256": "c56c297b918ab9eab7d6050c8e0f34e7c2b1cc1e6339cae5d1cc9ad29c044976"
+    },
+    {
+      "path": "outputs/covariance_nodec/s0/lld_nodec_dtm/metrics_covariance_nodec.json",
+      "sha256": "642710de88475b3e5647ceeaab597b02725a5642534f835030eca734ee1c1962"
+    },
+    {
+      "path": "configs/treevae/covariance_nodec/s0__lld_nodec_dtm.json",
+      "sha256": "c96a1832f25a93773c1156de49785583e092b7a9ed5bfa26209c5f22884d978d"
+    },
+    {
+      "path": "outputs/covariance_nodec/s0/lld_nodec_ln_glasso1/metrics_covariance_nodec.json",
+      "sha256": "cfb67cd6d80610347024791156d4de53e64bc812f591243f8fd1aaf4b0cfb897"
+    },
+    {
+      "path": "configs/treevae/covariance_nodec/s0__lld_nodec_ln_glasso1.json",
+      "sha256": "f82bbdfb1181a80222b21ffe9b2f70b65219f6a37942e3c0f0e3472365aef88d"
+    },
+    {
+      "path": "outputs/covariance_nodec/s0/lld_nodec_ltn_glasso1/metrics_covariance_nodec.json",
+      "sha256": "59082a00b4e2c91bb4dfc38579f23816ed59f2653598891d7bbd29c5ea92ca88"
+    },
+    {
+      "path": "configs/treevae/covariance_nodec/s0__lld_nodec_ltn_glasso1.json",
+      "sha256": "534848e13c53edc948946df92a34f88146384c0db93d3a4e4a1a5a2c952efedf"
+    },
+    {
+      "path": "outputs/covariance_nodec/s1/lld_nodec_dm/metrics_covariance_nodec.json",
+      "sha256": "cc23a698ce9ebf0698e2061a282b231a96f7be107a76d36d7e41b0b498f7d74f"
+    },
+    {
+      "path": "configs/treevae/covariance_nodec/s1__lld_nodec_dm.json",
+      "sha256": "6e3d39babe74fc2ca23d4505530fcbf431383322dc9ef8c9d48b708c0cf267ee"
+    },
+    {
+      "path": "outputs/covariance_nodec/s1/lld_nodec_dtm/metrics_covariance_nodec.json",
+      "sha256": "71b3a31182418f2e67a88d64d6b88ba47a2e2adf615ffc43d5ff12e05cc02620"
+    },
+    {
+      "path": "configs/treevae/covariance_nodec/s1__lld_nodec_dtm.json",
+      "sha256": "ef687cb593b5b5722a5c6783ba9c6986ca45d68ed23b375bca394c3a3f98998f"
+    },
+    {
+      "path": "outputs/covariance_nodec/s1/lld_nodec_ln_glasso1/metrics_covariance_nodec.json",
+      "sha256": "6738647735cd46fb2bf8f5f0128b3e145a52599c4164acfd9229964b7aabece2"
+    },
+    {
+      "path": "configs/treevae/covariance_nodec/s1__lld_nodec_ln_glasso1.json",
+      "sha256": "ed0d1c4e38ec384e5cdbdfc286de7f0efa4ca473960d234ccad85cdaa05aa09c"
+    },
+    {
+      "path": "outputs/covariance_nodec/s1/lld_nodec_ltn_glasso1/metrics_covariance_nodec.json",
+      "sha256": "ca3337acca9acdecbadd619f93ac1b49e403799e52a1ef6c5d8c9223761fe738"
+    },
+    {
+      "path": "configs/treevae/covariance_nodec/s1__lld_nodec_ltn_glasso1.json",
+      "sha256": "4563c694bd0620535b348dd9bfc3c150d444ea0697ec73ba20f72dbdbaf61b98"
+    },
+    {
+      "path": "outputs/covariance_nodec/s2/lld_nodec_dm/metrics_covariance_nodec.json",
+      "sha256": "2d6a17a277801ff0dbf887541c8799e9ea7fd5be4e1c235b43a35c02a54e6d8d"
+    },
+    {
+      "path": "configs/treevae/covariance_nodec/s2__lld_nodec_dm.json",
+      "sha256": "462d50b61bdd305adf6e4c11c6f5b03e3d83333f0721ba40c542b2d7ed994631"
+    },
+    {
+      "path": "outputs/covariance_nodec/s2/lld_nodec_dtm/metrics_covariance_nodec.json",
+      "sha256": "5f54f191ba8d97d2e9b1a8ecc93ebc14af8096f7429975398cec315830117098"
+    },
+    {
+      "path": "configs/treevae/covariance_nodec/s2__lld_nodec_dtm.json",
+      "sha256": "09052daa822d46fd15e8189659b8075630cdc3ad357feeab3ad7695432827d7f"
+    },
+    {
+      "path": "outputs/covariance_nodec/s2/lld_nodec_ln_glasso1/metrics_covariance_nodec.json",
+      "sha256": "6da0baaa19ef4b8b63d6b8b76b2039484008c7bdeb6a3aa0c6e7f9b68ed18238"
+    },
+    {
+      "path": "configs/treevae/covariance_nodec/s2__lld_nodec_ln_glasso1.json",
+      "sha256": "b2af32922be73a10bf8f26782f48b765a04c2a2a2ea6c3b84eabc73f67e2e1bb"
+    },
+    {
+      "path": "outputs/covariance_nodec/s2/lld_nodec_ltn_glasso1/metrics_covariance_nodec.json",
+      "sha256": "68b7b1a1b5a73086ec83f1dedbb1ff4aa4abf68dfa5f11ce035ae86a8303cfac"
+    },
+    {
+      "path": "configs/treevae/covariance_nodec/s2__lld_nodec_ltn_glasso1.json",
+      "sha256": "0620e3f6181e027abcb6dcd78fc44d597980061646db5dbbb4482786b17769bb"
+    }
+  ]
+}

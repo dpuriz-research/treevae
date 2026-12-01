@@ -86,13 +86,15 @@ def main():
     ckpt = torch.load(run / "best_model.pt", map_location="cpu", weights_only=False)
     bundle = load_bundle(ckpt["config"], ROOT)
     model = build_model(ckpt, bundle, device="cpu")
-    log.info(f"run: {run}  batch_mode: {ckpt['config'].get('batch_mode','fixed')}")
+    log.info(f"run: {run}  loss_mode: {ckpt['config'].get('loss_mode','elbo')}")
     torch.manual_seed(args.seed)
     rng = np.random.default_rng(args.seed)
 
     md = bundle["metadata"].reset_index(drop=True).copy()
     counts_t = bundle["dataset"].counts
-    s_n = bundle["dataset"].s_n
+    # the modelled covariate IS the batch (see src/treevae/model.py); the
+    # phenotype codes in bundle["dataset"].s_n are metadata and must NOT be fed
+    # to the u->z module (its embedding is sized to the batch levels).
     b_n = bundle["b_n"]
     study = md["study_name"].values
     study_to_b = md.groupby("study_name")["batch_idx"].first().to_dict()
@@ -110,16 +112,15 @@ def main():
         if len(idx) > args.cap_per_batch:
             idx = rng.choice(idx, args.cap_per_batch, replace=False)
         idx = np.sort(idx)
-        c = counts_t[idx]; b = b_n[idx]; sl = s_n[idx]
+        c = counts_t[idx]; b = b_n[idx]
 
         with torch.no_grad():
-            # real: posterior-mean u, z = uz(u, disease)
-            mu, _ = model.encode(c, b)
-            zr = model._apply_uz(mu, sl)
-            # generated (VAMP): sample u from real seeds of this batch, z = uz(u, s_seed)
-            mug, logvarg = model.encode(c, b)
-            ug = model.reparam(mug, logvarg)
-            zg = model._apply_uz(ug, sl)
+            # real: posterior-mean u (batch-corrected), z = u + uz(u, batch)
+            mu, logvar = model.encode(c, b)
+            zr = model._apply_uz(mu, b)
+            # generated (VAMP): sample u from the same real seeds, same batch
+            ug = model.reparam(mu, logvar)
+            zg = model._apply_uz(ug, b)
 
         u_real.append(mu.numpy()); z_real.append(zr.numpy()); lab_real += [s] * len(idx)
         u_gen.append(ug.numpy());  z_gen.append(zg.numpy());  lab_gen += [s] * len(idx)

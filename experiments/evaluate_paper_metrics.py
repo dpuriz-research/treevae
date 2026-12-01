@@ -45,6 +45,17 @@ produced, so a table must not mix vintages -- rescore every run it draws on.
    (encode_u) and z (posterior _apply_uz). Acc_u < Acc_z is the "successful
    batch correction" signature the writeup names explicitly.
 
+HELD-OUT RUNS (cfg["holdout"], treevae.holdout). A checkpoint trained with a
+holdout split is scored on its TEST rows only, always -- there is no flag that
+scores it in-sample. Every real row any measure reads (measure 1's
+reconstruction targets, measure 2's reference sample, measure 3's probe rows)
+is a test row, and a batch is scored when it has >= --min-batch-n TEST rows.
+The model is rebuilt from the training bundle, so its generation depth pool is
+the one it trained with. The split is re-derived and checked against the
+checkpoint before anything is scored. Files gain a ``_test`` suffix
+(metrics_paper_test[_T<t>_c<c>].json), and --require-holdout refuses any run
+without a split. Checkpoints without one score on the full cohort, as before.
+
 Excluded: mbgan (no encoder, no u/z posterior at all -- measures 1 and 3 do
 not apply to it; scoring it on measure 2 alone under this same script would
 silently mix an incomplete row into the same table, so it is skipped outright,
@@ -58,6 +69,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -69,6 +81,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
 from treevae import build_model, bundle_signature, load_bundle  # noqa: E402
+from treevae.holdout import eval_mask, eval_view  # noqa: E402
 from treevae.logging_utils import log_context, setup_logging  # noqa: E402
 
 #: model types with a real u/z posterior. mbgan has neither -- see docstring.
@@ -141,6 +154,19 @@ RDR_CAP_PER_BATCH = 150
 #: broke comparability between the two h^2 columns.
 RDR_EPOCHS = 300
 
+#: Set by --no-h2. h^2 is the only part of this scorer that FITS a model (an RDR
+#: ratio net, RDR_EPOCHS, twice per run -- once per draw type), but skipping it
+#: is a MODEST saving, not a large one: measured on a combined4 LTN run,
+#: 10.2s -> 9.2s end to end, ~10%. The RDR input is capped at
+#: RDR_CAP_PER_BATCH per batch per side, so the fit grows with batch count and
+#: the share is larger on hmc_qc (322 batches) -- but measure 3's
+#: cross-validated classifier scales the same way and still dominates. Use this
+#: flag because a table does not want the column, not to go faster.
+#: The keys are still WRITTEN, as NaN, because a table must not have to cope
+#: with two different JSON schemas -- see the 2026-09-08 metric-set change;
+#: h2_fitted in the JSON separates "skipped" from "the fit returned NaN".
+SKIP_H2 = False
+
 
 def _hellinger2_equal_batch(real_X, gen_X, real_b, gen_b, seed: int) -> float:
     """Equal-per-batch RDR squared Hellinger, H^2(P, (P+Q)/2).
@@ -155,6 +181,8 @@ def _hellinger2_equal_batch(real_X, gen_X, real_b, gen_b, seed: int) -> float:
     Bray-Curtis separately but shared a single, prior-only H^2, so the two
     regimes could not be compared on the metric the thesis leads with.
     """
+    if SKIP_H2:
+        return float("nan")
     from treevae.eval_metrics import (EQUAL_BATCH, adaptive_rdr_arch, clr,
                                       run_rdr, weighted_aggregate)
     # CLR, not raw proportions. score_zoo/score_one feed the ratio model
@@ -182,12 +210,15 @@ def _hellinger2_equal_batch(real_X, gen_X, real_b, gen_b, seed: int) -> float:
 # ── measure 1: ground truth evaluation (posterior reconstruction) ──────────
 
 @torch.no_grad()
-def ground_truth_eval(model, bundle, batches, m_draws: int, cap_per_batch: int, rng) -> dict:
+def ground_truth_eval(model, bundle, batches, m_draws: int, cap_per_batch: int, rng,
+                      rows=None) -> dict:
+    """``rows``: boolean mask of the real rows to score (None = all of them)."""
     counts_all, s_all = bundle["dataset"].counts, bundle["dataset"].b_n
+    keep = eval_mask(len(s_all), None) if rows is None else rows
     per_batch = {k: [] for k in ("bray_curtis", "richness_sq")}
     rX, gX, rb, gb = [], [], [], []      # pooled clouds for the H^2 estimator
     for b in batches:
-        idx = np.flatnonzero(s_all.numpy() == b)
+        idx = np.flatnonzero((s_all.numpy() == b) & keep)
         if len(idx) > cap_per_batch:
             idx = rng.choice(idx, cap_per_batch, replace=False)
         counts_b, s_b = counts_all[idx], s_all[idx]
@@ -230,13 +261,14 @@ def ground_truth_eval(model, bundle, batches, m_draws: int, cap_per_batch: int, 
 
 @torch.no_grad()
 def generative_fidelity(model, bundle, batches, m_draws: int, cap_per_batch: int,
-                        rng, gen_floor: int = 200) -> dict:
+                        rng, gen_floor: int = 200, rows=None) -> dict:
     counts_all, s_all = bundle["dataset"].counts, bundle["dataset"].b_n
+    keep = eval_mask(len(s_all), None) if rows is None else rows
     D = {"bray_curtis": []}
     rich_sq = []
     rX, gX, rb, gb = [], [], [], []
     for b in batches:
-        idx = np.flatnonzero(s_all.numpy() == b)
+        idx = np.flatnonzero((s_all.numpy() == b) & keep)
         counts_b = counts_all[idx]
         real_props = (counts_b / counts_b.sum(-1, keepdim=True)).numpy()
 
@@ -294,7 +326,8 @@ def generative_fidelity(model, bundle, batches, m_draws: int, cap_per_batch: int
 
 # ── measure 3: batch predictability (u vs z) ────────────────────────────────
 
-def batch_predictability(model, bundle, max_probe_n: int = 0, rng=None) -> dict:
+def batch_predictability(model, bundle, max_probe_n: int = 0, rng=None,
+                         rows=None) -> dict:
     """Measure 3, on a STRATIFIED subsample when the cohort is large.
 
     ``max_probe_n`` caps the rows fed to the cross-validated classifier. The
@@ -302,6 +335,8 @@ def batch_predictability(model, bundle, max_probe_n: int = 0, rng=None) -> dict:
     least ``k`` rows so the StratifiedKFold below is still well-defined), so the
     balanced accuracy stays comparable with an uncapped run while a 100k-row,
     213-level cohort stops costing more than the model it is probing. 0 = no cap.
+
+    ``rows`` (boolean mask) restricts the probe to those rows before any cap.
     """
     from sklearn.linear_model import LogisticRegression
     from sklearn.model_selection import StratifiedKFold, cross_val_predict
@@ -309,18 +344,21 @@ def batch_predictability(model, bundle, max_probe_n: int = 0, rng=None) -> dict:
     from sklearn.preprocessing import StandardScaler
 
     counts, s = bundle["dataset"].counts, bundle["dataset"].b_n
-    s_np = s.numpy()
-    sel = np.arange(len(s_np))          # always defined: measure 4 indexes
-                                        # metadata with it, subsampled or not
-    if max_probe_n and len(s_np) > max_probe_n:
+    s_full = s.numpy()
+    # sel indexes the FULL cohort: measure 4 indexes metadata with it. With
+    # rows=None it is every row, exactly as before.
+    sel = np.flatnonzero(eval_mask(len(s_full), None) if rows is None else rows)
+    if max_probe_n and len(sel) > max_probe_n:
         rng = rng or np.random.default_rng(RNG_SEED)
-        keep, frac = [], max_probe_n / len(s_np)
-        for b in np.unique(s_np):
-            idx = np.flatnonzero(s_np == b)
+        keep, frac = [], max_probe_n / len(sel)
+        for b in np.unique(s_full[sel]):
+            idx = sel[s_full[sel] == b]
             take = min(len(idx), max(5, int(round(len(idx) * frac))))
             keep.append(rng.choice(idx, take, replace=False))
         sel = np.sort(np.concatenate(keep))
-        counts, s, s_np = counts[sel], s[sel], s_np[sel]
+    if len(sel) != len(s_full):
+        counts, s = counts[sel], s[sel]
+    s_np = s_full[sel]
     with torch.no_grad():
         u = model.encode_u(counts, s).numpy()
         h = model._enc_hidden(counts, s)
@@ -344,7 +382,15 @@ def batch_predictability(model, bundle, max_probe_n: int = 0, rng=None) -> dict:
         kk = max(2, min(5, int(cnt.min())))
         cv = StratifiedKFold(n_splits=kk, shuffle=True, random_state=RNG_SEED)
         pipe = make_pipeline(StandardScaler(), LogisticRegression(max_iter=2000))
-        pred = cross_val_predict(pipe, X, y, cv=cv)
+        try:
+            pred = cross_val_predict(pipe, X, y, cv=cv)
+        except ValueError as e:
+            # A level with a single row (e.g. one 'senior' among adults in a
+            # single-study test set) leaves a training fold with one class.
+            # That used to abort the whole score file; skip the probe instead.
+            if "at least 2 classes" not in str(e):
+                raise
+            return None
         return float(balanced_accuracy_score(y, pred)), 1.0 / len(cls), len(cls)
 
     out = {}
@@ -443,7 +489,19 @@ def score_run(run_dir: Path, bundle_cache: dict, args, log) -> dict | None:
         log.info(f"building bundle for {run_dir.name} (cache miss)")
         bundle_cache[sig] = load_bundle(cfg, ROOT)
     bundle = bundle_cache[sig]
-    model = build_model(ckpt, bundle, device="cpu")
+    # A holdout checkpoint is rebuilt from its training bundle and scored on
+    # its verified test rows only; anything else on the full cohort.
+    model_bundle, test_idx = eval_view(ckpt, bundle)
+    if test_idx is None and args.require_holdout:
+        raise ValueError(f"{run_dir}: no holdout split in the checkpoint, and "
+                         "--require-holdout scores test rows only")
+    if (test_idx is not None) != _is_holdout_run(run_dir):
+        # main() chose the output name from holdout_split.json; a checkpoint
+        # that disagrees would write test scores under the full-cohort name.
+        raise ValueError(f"{run_dir}: holdout_split.json and the checkpoint disagree "
+                         "about whether this run has a test split")
+    rows = None if test_idx is None else eval_mask(len(bundle["dataset"].b_n), test_idx)
+    model = build_model(ckpt, model_bundle, device="cpu")
     model.set_tail_temperature(args.tail_temp, args.tail_cutoff)
     model.eval()
     # Reset BOTH RNGs per run. The 2026-09-08 audit found the scorer did not do
@@ -452,7 +510,7 @@ def score_run(run_dir: Path, bundle_cache: dict, args, log) -> dict | None:
     torch.manual_seed(RNG_SEED)
 
     s_np = bundle["dataset"].b_n.numpy()
-    counts = np.bincount(s_np)
+    counts = np.bincount(s_np if rows is None else s_np[rows])
     batches = [b for b in range(len(counts)) if counts[b] >= args.min_batch_n]
     if not batches:
         log.info(f"skip {run_dir.name}: no batch has >= {args.min_batch_n} samples")
@@ -468,15 +526,37 @@ def score_run(run_dir: Path, bundle_cache: dict, args, log) -> dict | None:
              "gen_floor": args.gen_floor,
              "cap_per_batch": args.cap_per_batch,
              "tail_temp": float(args.tail_temp),
+             "h2_fitted": not SKIP_H2,
              "tail_cutoff": float(args.tail_cutoff)}
+    if rows is not None:
+        hold = ckpt["holdout"]
+        result.update({"eval_split": "test", "holdout_test_frac": hold["test_frac"],
+                       "holdout_seed": hold["seed"],
+                       "train_seed": cfg.get("train_seed", cfg.get("seed")),
+                       "n_eval_rows": int(rows.sum()), "min_batch_n": args.min_batch_n,
+                       "n_batches_total": int(bundle["n_batches"])})
     result.update(ground_truth_eval(model, bundle, batches, args.m_draws,
-                                    args.cap_per_batch, rng))
+                                    args.cap_per_batch, rng, rows=rows))
     result.update(generative_fidelity(model, bundle, batches, args.m_draws,
                                       args.cap_per_batch, rng,
-                                      gen_floor=args.gen_floor))
-    result.update(batch_predictability(model, bundle,
-                                       args.max_probe_n, rng))
+                                      gen_floor=args.gen_floor, rows=rows))
+    if not getattr(args,'skip_probes',False):
+        result.update(batch_predictability(model,bundle,args.max_probe_n,rng,rows=rows))
+    else:result['classifier_probes_skipped']=True
     return result
+
+
+def score_name(stem: str, holdout: bool, temp: float, cutoff: float) -> str:
+    """<stem>[_test][_T<t>_c<c>].json. T=1 full-cohort scores keep the
+    historical name, so nothing already on disk moves."""
+    tail = "" if temp == 1.0 else f"_T{temp:g}_c{cutoff:g}"
+    return f"{stem}{'_test' if holdout else ''}{tail}.json"
+
+
+def _is_holdout_run(run_dir: Path) -> bool:
+    """Cheap, checkpoint-free: train_treevae writes holdout_split.json exactly
+    when the checkpoint carries a split."""
+    return (run_dir / "holdout_split.json").exists()
 
 
 def parse_args():
@@ -484,6 +564,9 @@ def parse_args():
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     src = p.add_mutually_exclusive_group(required=True)
     src.add_argument("--run-dir", help="single trained run directory")
+    src.add_argument("--manifest",
+                     help="TSV of run_dir/bundle/config/tags (thesis_runs.tsv, "
+                          "holdout_runs.tsv); --shard is then cost-balanced")
     src.add_argument("--cohorts",
                      help="comma-separated <runs-root>/<cohort>/ names, or 'all' "
                           "for every cohort directory under --runs-root")
@@ -492,6 +575,14 @@ def parse_args():
                         "outputs/sec331; the other sweeps are outputs/sec331_pln "
                         "and outputs/sec331_rootdepth. outputs/gold is NOT a "
                         "default -- pass it explicitly if you ever want it.")
+    p.add_argument("--tags", default="",
+                   help="--manifest only: score runs carrying any of these tags "
+                        "(default: every non-temperature tag)")
+    p.add_argument("--out-dir", default="outputs/_paper_metrics",
+                   help="--manifest only: where the scoreboard CSVs go")
+    p.add_argument("--require-holdout", action="store_true",
+                   help="refuse (FAILED) any run whose checkpoint has no holdout "
+                        "split, so a sweep is scored on test rows only")
     p.add_argument("--out-csv", default=None,
                    help="scoreboard path (default <runs-root>/"
                         "_paper_metrics_scoreboard.csv)")
@@ -503,6 +594,9 @@ def parse_args():
                    help="cap on the rows fed to measure 3's classifier "
                         "(stratified by batch; 0 = no cap)")
     p.add_argument("--name-filter", default="", help="substring filter on run name")
+    p.add_argument("--name-regex", default="",
+                   help="full-match regular expression for run-directory names; "
+                        "applied after --name-filter")
     p.add_argument("--m-draws", type=int, default=30,
                   help="M: posterior reconstructions per real sample, and prior "
                        "draws per batch")
@@ -516,7 +610,15 @@ def parse_args():
                        "from 200 on 2026-09-13: capping at 200 would discard "
                        "most of the larger generated cloud --gen-floor now "
                        "produces, leaving the energy statistic no better off.")
-    p.add_argument("--min-batch-n", type=int, default=20)
+    p.add_argument("--min-batch-n", type=int, default=20,
+                   help="score a batch with at least this many EVALUATED rows "
+                        "(test rows for a holdout run). The holdout sweep passes "
+                        "15: every study has >= 50 rows, so 30%% keeps >= 15.")
+    p.add_argument("--no-h2", action="store_true",
+                   help="skip the RDR squared-Hellinger fit; Bray-Curtis and "
+                        "richness are still computed and the h2 keys are "
+                        "written as NaN (h2_fitted=false). ~10%% cheaper per "
+                        "run, so use it to drop the column, not for speed.")
     p.add_argument("--overwrite", action="store_true")
     p.add_argument("--tail-temp", type=float, default=1.0,
                    help="tail-only temperature applied to the GENERATED "
@@ -531,12 +633,20 @@ def parse_args():
 
 def main():
     args = parse_args()
+    global SKIP_H2
+    SKIP_H2 = args.no_h2
     log, _ = setup_logging("evaluate_paper_metrics")
     log_context(log, args=vars(args))
 
     runs_root = ROOT / args.runs_root
+    manifest = None
     if args.run_dir:
         run_dirs = [Path(args.run_dir)]
+    elif args.manifest:
+        import evaluate_cov_frobenius as ecf      # lazy: it imports this module
+        manifest = ecf.select(ecf.read_manifest(ROOT / args.manifest), args.tags)
+        ecf.check_tail_matches_tags(args.tags, args.tail_temp, args.tail_cutoff)
+        run_dirs = [ROOT / r for r in manifest.sort_values(["bundle", "run_dir"])["run_dir"]]
     else:
         if args.cohorts.strip() == "all":
             cohorts = sorted(d.name for d in runs_root.iterdir()
@@ -550,30 +660,43 @@ def main():
             run_dirs.extend(sorted(q.parent for q in coh_dir.glob("*/best_model.pt")))
     if args.name_filter:
         run_dirs = [r for r in run_dirs if args.name_filter in r.name]
+    if args.name_regex:
+        try:
+            name_re = re.compile(args.name_regex)
+        except re.error as exc:
+            raise SystemExit(f"invalid --name-regex: {exc}") from exc
+        run_dirs = [r for r in run_dirs if name_re.fullmatch(r.name)]
     shard_tag = ""
     if args.shard:
         i, n = (int(x) for x in args.shard.split("/"))
         if not 0 <= i < n:
             raise SystemExit(f"--shard {args.shard}: need 0 <= i < n")
-        # Contiguous slices, so runs of the same cohort land in the same shard
-        # and share its bundle instead of every shard rebuilding every bundle.
-        run_dirs = sorted(run_dirs)
-        per = -(-len(run_dirs) // n)
-        run_dirs = run_dirs[i * per:(i + 1) * per]
+        if manifest is not None:
+            # bundle-ordered and cost-balanced, as the covariance/MMD scorers
+            run_dirs = [ROOT / r for r in ecf.balanced_shard(manifest, i, n)["run_dir"]]
+        else:
+            # Contiguous slices, so runs of the same cohort land in the same
+            # shard and share its bundle instead of every shard rebuilding it.
+            run_dirs = sorted(run_dirs)
+            per = -(-len(run_dirs) // n)
+            run_dirs = run_dirs[i * per:(i + 1) * per]
         shard_tag = f"_shard{i}of{n}"
         log.info(f"shard {i}/{n}: {len(run_dirs)} of this root's runs")
     log.info(f"{len(run_dirs)} candidate run dirs under {runs_root}")
 
     bundle_cache: dict = {}
-    rows, skipped, failed = [], [], []
+    rows, skipped, failed, untrained = [], [], [], []
     for i, rd in enumerate(run_dirs):
         # A temperature arm must NOT overwrite the baseline's score file.
         # T=1 keeps the historical name so nothing already on disk moves.
-        out_path = rd / (
-            "metrics_paper.json" if args.tail_temp == 1.0
-            else f"metrics_paper_T{args.tail_temp:g}_c{args.tail_cutoff:g}.json")
+        out_path = rd / score_name("metrics_paper", _is_holdout_run(rd),
+                                   args.tail_temp, args.tail_cutoff)
         if out_path.exists() and not args.overwrite:
             rows.append(json.loads(out_path.read_text())); continue
+        # Not trained yet (e.g. still running or timed out): leave it for a later
+        # pass instead of logging a FAILED traceback and failing the shard.
+        if not (rd / "best_model.pt").exists():
+            untrained.append(rd.name); continue
         try:
             result = score_run(rd, bundle_cache, args, log)
         except Exception as e:
@@ -597,14 +720,20 @@ def main():
         # silently mixing arms. T=1 keeps the historical name.
         tail_tag = ("" if args.tail_temp == 1.0
                     else f"_T{args.tail_temp:g}_c{args.tail_cutoff:g}")
+        if args.require_holdout:
+            tail_tag = "_test" + tail_tag
+        base = ROOT / args.out_dir if manifest is not None else runs_root
         out_csv = (Path(args.out_csv) if args.out_csv
-                   else runs_root / f"_paper_metrics_scoreboard{tail_tag}{shard_tag}.csv")
+                   else base / f"_paper_metrics_scoreboard{tail_tag}{shard_tag}.csv")
         out_csv.parent.mkdir(parents=True, exist_ok=True)
         if out_csv.exists() and not args.overwrite:
             df = pd.concat([pd.read_csv(out_csv), df]).drop_duplicates("run_dir", keep="last")
         df.to_csv(out_csv, index=False)
         log.info(f"wrote {out_csv}  ({len(df)} rows)")
     log.info(f"done: {len(rows)} scored, {len(skipped)} skipped, {len(failed)} failed")
+    if untrained:
+        log.info(f"{len(untrained)} not trained yet (no best_model.pt), left for a later "
+                 f"pass: {', '.join(untrained[:10])}{' ...' if len(untrained) > 10 else ''}")
     for name, e in failed:
         log.info(f"  FAILED {name}: {e}")
 

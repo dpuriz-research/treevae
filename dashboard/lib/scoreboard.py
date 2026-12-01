@@ -52,22 +52,13 @@ _MODEL_MAP = {
     "flat":       ("ln", "neural"),
     "dm_tree":    ("dtm", "neural"),
     "dm_flat":    ("dm", "neural"),
-    "ltn_pg":     ("ltn", "exact"),
-    "ln_pg":      ("ln", "exact"),
-    "dtm_gibbs":  ("dtm", "exact"),
-    "dm_gibbs":   ("dm", "exact"),
-    "ltn_paper":  ("ltn", "direct"),
-    "ln_paper":   ("ln", "direct"),
-    "dtm_paper":  ("dtm", "direct"),
-    "dm_paper":   ("dm", "direct"),
-    "ltn_mn":     ("ltn-mn", "neural"),
+    "ltn_cov":    ("ltn-cov", "neural"),
+    "ln_cov":     ("ln-cov", "neural"),
     "mbgan":      ("mb-gan", "adversarial"),
-    "cfm":        ("cfm", "flow"),
-    "dtmm":       ("dtmm", "clustering"),
 }
 
 _KNOWN_SETS = {"uni", "zoo", "gold", "best", "arch", "niid", "ops", "depth",
-               "ltnreg", "covrank", "goldstd", "xattnvar", "cfm", "age12"}
+               "ltnreg", "covrank", "goldstd", "xattnvar", "age12"}
 
 
 def _coords(cohort: str, run: str, model_type: str | None) -> dict:

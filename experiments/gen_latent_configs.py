@@ -25,11 +25,26 @@ thesis sections that were empty stubs, not just the original five-arm control:
 
     3.3.2  Loss Function              mrvi0p1 / mrvi1 / mrvi10,
                                       betaconst / betasig / betacyc
-    3.3.3  Choice of Prior            ugauss / umog10 / vamp
+    3.3.3  Choice of Prior            ugauss / umog10 / vamp,
+                                      udir1 / udirlearn (simplex latent)
     3.3.4  Random Effect Amortization amortmlp / amortuz
 
 plus a `base` control arm. 12 arms x 6 likelihood families x 3 cohorts = 216
 configs (``--stage u``), and 18 more for the Sigma(z) arm (``--stage hetero``).
+
+THE TWO DIRICHLET ARMS WERE ADDED LATER (2026-09-23) and are emitted to their
+OWN root, because the 216 cells above are already trained and scored:
+
+    python experiments/gen_latent_configs.py --arms udir1,udirlearn \\
+        --out-root configs/treevae/sec331_udir --run-root outputs/sec331_udir
+
+They are listed in ARMS all the same, so the prior axis is described in one
+place. The consequence to know: a plain ``--stage u`` regeneration into the
+default root now writes 252 configs, which is more than
+sec331_latent_{cmd,hmc}.sbatch's baked-in arrays cover (144 / 72). Those
+wrappers warn about the shortfall rather than failing, so pass ``--arms`` when
+adding an arm to a sweep that has already run, and use the sec331_udir_*.sbatch
+wrappers for these two.
 
 Read the two stages together: `hetero` is the eps-side axis the measurement
 above points at, and `u` is the latent/objective side that the same measurement
@@ -63,7 +78,14 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 
+#: matched to gen_sec331_configs._depth_override.
+#: cMD only. HMC keeps its own observed per-sample depth: a flat 100k would
+#: UPsample it (real median 35.8k over the retained genera, low tail ~11
+#: reads), inventing counts the likelihood would then treat as observed.
+DEFAULT_COUNT_DEPTH = {"cmd": 100_000, "hmc": None}
+
 COHORTS = ("combined4", "healthy_nonnewborn", "hmc_qc")
+#: Promotion-order, simplest first. Applied identically to cMD and HMC.
 COV_ORDER = ["diag", "lowrank", "glasso1", "glasso10", "glasso100", "full"]
 UZ_ORDER = ["linear", "film", "mlp", "xattn1", "attention", "mhattn"]
 FAM = {"tree": "ltn", "flat": "ln", "dm_tree": "dtm", "dm_flat": "dm",
@@ -127,6 +149,17 @@ ARMS = [
     ("ugauss",    {"u_prior": "learned_gaussian"},                       "3.3.3"),
     ("umog10",    {"u_prior": "learned_mog", "u_prior_components": 10},  "3.3.3"),
     ("vamp",      {"u_prior": "vamp", "n_pseudo": 100},                  "3.3.3"),
+    # The Dirichlet arms answer a different question from the three above, which
+    # all keep u in R^L and only vary the DENSITY over it. These change the
+    # latent's support to the simplex, with q(u|x,s) = Dir(alpha(x,s)) and an
+    # analytic Dirichlet-Dirichlet KL, so a prior draw cannot land off the
+    # manifold the decoded composition lives on. "udir1" fixes the prior at
+    # Dir(1,...,1) -- uniform on the simplex, the analogue of N(0, I) and the
+    # isotropic reference for this axis; "udirlearn" fits the concentration, so
+    # the pair separates "the simplex helps" from "a fitted simplex prior
+    # helps", exactly as base/ugauss does on the Gaussian side.
+    ("udir1",     {"u_prior": "dirichlet"},                              "3.3.3"),
+    ("udirlearn", {"u_prior": "learned_dirichlet"},                      "3.3.3"),
 
     # --- 3.3.4 Random Effect Amortization: p(r|u,b) / q(r|x,u,b) instead of the
     # fixed per-level context. The two conditioners are the whole axis --
@@ -188,6 +221,19 @@ def build(run_root):
             # arm is pinned to 0 so the prior arms are legal and the whole sweep
             # shares one setting of it.
             cfg["free_bits"] = 0.0
+            # Match the main sweep's 2026-09-23 default: N is MODELLED, not
+            # conditioned on. The four families that would otherwise take N as
+            # given get the log-normal Poisson root; pln/plntree refuse the flag
+            # because they already model N (two competing depth models).
+            # Depth default, matched to gen_sec331_configs: a flat 100,000
+            # reads per sample. The promoted base cells were trained at real
+            # depth, so this has to be overwritten explicitly or the follow-ups
+            # would sit in a different depth regime from the main matrix they
+            # are read against.
+            _ov = DEFAULT_COUNT_DEPTH["hmc" if b.cohort.startswith("hmc") else "cmd"]
+            if _ov is not None:
+                cfg["count_depth"] = _ov
+            cfg.pop("poisson_depth", None)   # needs a real depth distribution
             cfg.update(over)
             name = f"{b.cohort}_{b.family}_{tag}"
             cfg["out_dir"] = f"{run_root}/{b.cohort}/{name}"
@@ -235,6 +281,13 @@ def build_hetero(run_root):
                 cfg = json.loads(src.read_text())
                 cfg[het_key] = True
                 cfg["free_bits"] = 0.0
+                # Same Poisson-root default as build(): N is MODELLED. ltn/ln
+                # both condition on N otherwise, and this stage is read against
+                # the main matrix, which now carries the head.
+                _ov = DEFAULT_COUNT_DEPTH["hmc" if coh.startswith("hmc") else "cmd"]
+                if _ov is not None:
+                    cfg["count_depth"] = _ov
+                cfg.pop("poisson_depth", None)
                 name = f"{coh}_{fam}_{cov}_het"
                 cfg["out_dir"] = f"{run_root}/{coh}/{name}"
                 cfg["_model_tag"] = fam
@@ -260,8 +313,21 @@ def main():
     p.add_argument("--stage", choices=("u", "hetero"), default="u",
                    help="'u' = the latent-side control arms off each promoted "
                         "cell; 'hetero' = axis A with Sigma(z) turned on")
+    p.add_argument("--arms", default="",
+                   help="comma-separated ARM tags to emit (default: all). Use "
+                        "this to add an arm to an already-trained sweep without "
+                        "rewriting the configs of the cells that are done.")
     a = p.parse_args()
     cells = build(a.run_root) if a.stage == "u" else build_hetero(a.run_root)
+    if a.arms:
+        want = [t for t in a.arms.split(",") if t]
+        unknown = set(want) - {t for t, _, _ in ARMS}
+        if unknown:
+            raise SystemExit(f"unknown arm tags: {sorted(unknown)}; "
+                             f"known: {[t for t, _, _ in ARMS]}")
+        cells = [c for c in cells if c[1].get("_arm") in want]
+        if not cells:
+            raise SystemExit(f"--arms {a.arms} selected no cells in stage {a.stage!r}")
     groups = {}
     for name, cfg, coh in cells:
         groups.setdefault("hmc" if coh.startswith("hmc") else "cmd", []).append((name, cfg))

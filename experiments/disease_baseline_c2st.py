@@ -7,7 +7,7 @@ disease_baseline_c2st.py — two diagnostics on disease-stratified generation:
       enters generation two ways:
         * VAMP   — seed z from the encoder posterior of the cell's REAL samples
                    (disease-aware through u), decode on the cell's study batch.
-        * PRIOR  — z ~ N(0, I) with NO label conditioning (label_id=None),
+        * PRIOR  — u ~ N(0, I), decoded at the target batch,
                    decode on the study batch only.  This is the "ignore disease"
                    baseline: how well does study-batch-only generation match a
                    specific disease cell?
@@ -122,7 +122,7 @@ def main():
     ckpt = torch.load(run / "best_model.pt", map_location="cpu", weights_only=False)
     bundle = load_bundle(ckpt["config"], ROOT)
     model = build_model(ckpt, bundle, device="cpu")
-    log.info(f"run: {run}  batch_mode: {ckpt['config'].get('batch_mode','fixed')}")
+    log.info(f"run: {run}  loss_mode: {ckpt['config'].get('loss_mode','elbo')}")
     torch.manual_seed(args.seed)
     rng = np.random.default_rng(args.seed)
 
@@ -130,6 +130,7 @@ def main():
     counts_t = bundle["dataset"].counts
     props = bundle["dataset"].props.numpy()
     b_n = bundle["b_n"]
+    s_n = bundle["dataset"].s_n
     study = md["study_name"].values
     disease_raw = md["disease"].fillna("").values
     study_to_b = md.groupby("study_name")["batch_idx"].first().to_dict()
@@ -166,17 +167,16 @@ def main():
             real_counts = counts_t[idx]
             real_props = props[idx]
             n_gen = len(idx)
+            real_s = s_n[idx]
 
             # disease-aware generation (VAMP): seed u from this cell's real samples
             v_props, v_counts = model.generate(
                 batch_id=bidx, n=n_gen, mode="vamp",
-                vamp_counts=real_counts, vamp_b=b_n[idx],
-                return_counts=True, re_mode="mean")
+                vamp_counts=real_counts, vamp_s=b_n[idx], return_counts=True)
             v_props = v_props.numpy(); v_counts = v_counts.numpy()
             # baseline: unconditional prior, study batch only (ignore disease)
             p_props, p_counts = model.generate(
-                batch_id=bidx, n=n_gen, mode="prior", label_id=None,
-                return_counts=True, re_mode="mean")
+                batch_id=bidx, n=n_gen, mode="prior", return_counts=True)
             p_props = p_props.numpy(); p_counts = p_counts.numpy()
 
             r_rich, r_sh = alpha_diversity(real_counts.numpy())

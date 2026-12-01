@@ -1,0 +1,218 @@
+taxon,match_rank,feature_id
+Bacteria.Actinomycetota.Coriobacteriia.Coriobacteriales.Coriobacteriaceae.Collinsella,g,GB-GCA-900756005.1-CAAEIO010000117.1
+Bacteria.Actinomycetota.Coriobacteriia.Coriobacteriales.Eggerthellaceae.Adlercreutzia,g,AB306661
+Bacteria.Actinomycetota.Coriobacteriia.Coriobacteriales.Eggerthellaceae.Senegalimassilia,g,RS-GCF-004135645.1-NZ-SDPW01000001.1--3
+Bacteria.Bacillota.Bacilli.Erysipelotrichales.Erysipelotrichaceae.Holdemanella,g,MJ006-2-barcode59-umi147383bins-ubs-3
+Bacteria.Bacillota.Bacilli.Lactobacillales.Lactobacillaceae.Limosilactobacillus,g,RS-GCF-009676625.1-NZ-CP045034.1--2
+Bacteria.Bacillota.Bacilli.Lactobacillales.Lactobacillaceae.Weissella,g,RS-GCF-016466195.1-NZ-JAAOCZ010000044.1
+Bacteria.Bacillota.Bacilli.Lactobacillales.Streptococcaceae.Streptococcus,g,MJ005-barcode57-umi49592bins-ubs-5
+Bacteria.Bacillota.Bacilli.RF39.Incertae Sedis.Incertae Sedis,o,MJ006-1-barcode48-umi70336bins-ubs-6
+Bacteria.Bacillota.Clostridia.Christensenellales.Christensenellaceae.Christensenellaceae R-7 group,f,MJ006-2-barcode58-umi81273bins-ubs-5
+Bacteria.Bacillota.Clostridia.Clostridia UCG-014.Incertae Sedis.Incertae Sedis,c,MJ006-1-barcode40-umi136814bins-ubs-3
+Bacteria.Bacillota.Clostridia.Clostridiales.Clostridiaceae.Clostridium,g,RS-GCF-016697325.1-NZ-CP065320.1--3
+Bacteria.Bacillota.Clostridia.Lachnospirales.Lachnospiraceae.Agathobacter,g,MJ006-1-barcode38-umi117269bins-ubs-4
+Bacteria.Bacillota.Clostridia.Lachnospirales.Lachnospiraceae.Blautia,g,MJ006-1-barcode40-umi136814bins-ubs-3
+Bacteria.Bacillota.Clostridia.Lachnospirales.Lachnospiraceae.Coprococcus,g,RS-GCF-902362315.1-NZ-CABIWG010000005.1
+Bacteria.Bacillota.Clostridia.Lachnospirales.Lachnospiraceae.Dorea,g,MJ006-1-barcode25-umi26919bins-ubs-12
+Bacteria.Bacillota.Clostridia.Lachnospirales.Lachnospiraceae.Howardella,g,MJ005-barcode35-umi74538bins-ubs-4
+Bacteria.Bacillota.Clostridia.Lachnospirales.Lachnospiraceae.Lachnospiraceae NK4A136 group,f,MJ006-1-barcode40-umi136814bins-ubs-3
+Bacteria.Bacillota.Clostridia.Lachnospirales.Lachnospiraceae.Lachnospiraceae UCG-003,f,MJ006-1-barcode40-umi136814bins-ubs-3
+Bacteria.Bacillota.Clostridia.Lachnospirales.Lachnospiraceae.Mediterraneibacter,g,GB-GCA-003584665.1-AP018535.1--4
+Bacteria.Bacillota.Clostridia.Lachnospirales.Lachnospiraceae.Roseburia,g,MJ006-1-barcode28-umi133189bins-ubs-4
+Bacteria.Bacillota.Clostridia.Lachnospirales.Lachnospiraceae.[Eubacterium] eligens group,f,MJ006-1-barcode40-umi136814bins-ubs-3
+Bacteria.Bacillota.Clostridia.Lachnospirales.Lachnospiraceae.[Eubacterium] ruminantium group,f,MJ006-1-barcode40-umi136814bins-ubs-3
+Bacteria.Bacillota.Clostridia.NA.NA.NA,c,MJ006-1-barcode40-umi136814bins-ubs-3
+Bacteria.Bacillota.Clostridia.Oscillospirales.Oscillospiraceae.Colidextribacter,f,MJ005-barcode51-umi80307bins-ubs-3
+Bacteria.Bacillota.Clostridia.Oscillospirales.Oscillospiraceae.UCG-002,f,MJ005-barcode51-umi80307bins-ubs-3
+Bacteria.Bacillota.Clostridia.Oscillospirales.Ruminococcaceae.CAG-352,f,MJ006-2-barcode50-umi137319bins-ubs-5
+Bacteria.Bacillota.Clostridia.Oscillospirales.Ruminococcaceae.Faecalibacterium,g,MJ006-1-barcode46-umi34467bins-ubs-9
+Bacteria.Bacillota.Clostridia.Oscillospirales.Ruminococcaceae.Gemmiger,g,MJ005-barcode26-umi111127bins-ubs-3
+Bacteria.Bacillota.Clostridia.Oscillospirales.Ruminococcaceae.NA,f,MJ006-2-barcode50-umi137319bins-ubs-5
+Bacteria.Bacillota.Clostridia.Oscillospirales.Ruminococcaceae.Ruminococcus,g,MJ006-2-barcode62-umi160818bins-ubs-3
+Bacteria.Bacillota.Clostridia.Oscillospirales.Ruminococcaceae.Subdoligranulum,f,MJ006-2-barcode50-umi137319bins-ubs-5
+Bacteria.Bacillota.Clostridia.Oscillospirales.Ruminococcaceae.[Eubacterium] siraeum group,f,MJ006-2-barcode50-umi137319bins-ubs-5
+Bacteria.Bacillota.Clostridia.Oscillospirales.UCG-010.Incertae Sedis,o,MJ006-2-barcode62-umi160818bins-ubs-3
+Bacteria.Bacillota.Clostridia.Peptostreptococcales-Tissierellales.Peptostreptococcaceae.Romboutsia,g,MJ006-1-barcode31-umi13509bins-ubs-19
+Bacteria.Bacillota.NA.NA.NA.NA,d,MJ005-barcode57-umi49592bins-ubs-5
+Bacteria.Bacillota.Negativicutes.Acidaminococcales.Acidaminococcaceae.Phascolarctobacterium,g,GB-GCA-009739295.1-SCPJ01000001.1--3
+Bacteria.Bacteroidota.Bacteroidia.Bacteroidales.Bacteroidaceae.Bacteroides,g,MJ006-2-barcode61-umi200684bins-ubs-3
+Bacteria.Bacteroidota.Bacteroidia.Bacteroidales.Prevotellaceae.Incertae Sedis,o,MJ006-2-barcode61-umi200684bins-ubs-3
+Bacteria.Bacteroidota.Bacteroidia.Bacteroidales.Prevotellaceae.Segatella,o,MJ006-2-barcode61-umi200684bins-ubs-3
+Bacteria.Bacteroidota.Bacteroidia.Bacteroidales.Rikenellaceae.Alistipes,g,MJ006-1-barcode33-umi42484bins-ubs-8
+Bacteria.Bacteroidota.Bacteroidia.Bacteroidales.Tannerellaceae.Parabacteroides,g,RS-GCF-012851305.1-NZ-CP051672.1
+Bacteria.NA.NA.NA.NA.NA,d,MJ005-barcode57-umi49592bins-ubs-5
+Bacteria.Pseudomonadota.Gammaproteobacteria.Burkholderiales.Oxalobacteraceae.Oxalobacter,g,MJ007-1-barcode36-umi14029bins-ubs-18
+Bacteria.Pseudomonadota.Gammaproteobacteria.Enterobacterales.Enterobacteriaceae.Enterobacter,g,RS-GCF-000492435.1-NZ-KI535472.1
+Bacteria.Pseudomonadota.Gammaproteobacteria.Enterobacterales.Enterobacteriaceae.Klebsiella,g,GB-GCA-001034065.1-KQ089641.1--2
+Bacteria.Pseudomonadota.Gammaproteobacteria.Enterobacterales.Enterobacteriaceae.NA,f,RS-GCF-005389405.1-NZ-BFUV01000217.1
+Bacteria.Pseudomonadota.Gammaproteobacteria.Enterobacterales.Pasteurellaceae.Haemophilus,g,RS-GCF-004368535.1-NZ-JTLY01000009.1
+Archaea.Methanobacteriota.Methanobacteria.Methanobacteriales.Methanobacteriaceae.Methanobrevibacter,g,G001548675
+Bacteria.Actinomycetota.Actinobacteria.Micrococcales.Micrococcaceae.Rothia,g,RS-GCF-004136635.1-NZ-NOIU01000008.1
+Bacteria.Actinomycetota.Coriobacteriia.Coriobacteriales.Eggerthellaceae.Eggerthella,g,RS-GCF-003340045.1-NZ-PPUD01000057.1
+Bacteria.Bacillota.Bacilli.Erysipelotrichales.Erysipelatoclostridiaceae.Catenibacterium,g,G000173795
+Bacteria.Bacillota.Bacilli.Lactobacillales.Enterococcaceae.Enterococcus,g,G000944155
+Bacteria.Bacillota.Bacilli.Lactobacillales.Lactobacillaceae.Lactobacillus,g,RS-GCF-007785825.1-NZ-VNFR01000005.1
+Bacteria.Bacillota.Bacilli.Staphylococcales.Gemellaceae.Gemella,g,G001553005
+Bacteria.Bacillota.Bacilli.Staphylococcales.Staphylococcaceae.Staphylococcus,g,RS-GCF-002904575.1-NZ-LKNS01000019.1
+Bacteria.Bacillota.Clostridia.Lachnospirales.Lachnospiraceae.NA,f,MJ006-1-barcode40-umi136814bins-ubs-3
+Bacteria.Bacillota.Clostridia.Oscillospirales.Butyricicoccaceae.Agathobaculum,g,MJ005-barcode57-umi74333bins-ubs-3
+Bacteria.Bacillota.Clostridia.Oscillospirales.Oscillospiraceae.Intestinimonas,g,MJ030-1-barcode27-umi117533bins-ubs-3
+Bacteria.Bacillota.Clostridia.Oscillospirales.Oscillospiraceae.NA,f,MJ005-barcode51-umi80307bins-ubs-3
+Bacteria.Bacillota.Clostridia.Oscillospirales.Oscillospiraceae.NK4A214 group,f,MJ005-barcode51-umi80307bins-ubs-3
+Bacteria.Bacillota.Clostridia.Oscillospirales.Ruminococcaceae.Acutalibacter,g,MJ010-2-barcode69-umi125432bins-ubs-4
+Bacteria.Bacillota.Clostridia.Oscillospirales.Ruminococcaceae.Incertae Sedis,f,MJ006-2-barcode50-umi137319bins-ubs-5
+Bacteria.Bacillota.Clostridia.Peptostreptococcales-Tissierellales.Anaerovoracaceae.Mogibacterium,g,MJ006-1-barcode34-umi70475bins-ubs-7
+Bacteria.Bacteroidota.Bacteroidia.Bacteroidales.Prevotellaceae.Massiliprevotella,o,MJ006-2-barcode61-umi200684bins-ubs-3
+Bacteria.Pseudomonadota.Gammaproteobacteria.Enterobacterales.Enterobacteriaceae.Escherichia-Shigella,f,RS-GCF-005389405.1-NZ-BFUV01000217.1
+Bacteria.Pseudomonadota.Gammaproteobacteria.Enterobacterales.NA.NA,o,RS-GCF-005389405.1-NZ-BFUV01000217.1
+Bacteria.Verrucomicrobiota.Verrucomicrobiia.Verrucomicrobiales.Akkermansiaceae.Akkermansia,g,G000980515
+Bacteria.Actinomycetota.Coriobacteriia.Coriobacteriales.Eggerthellaceae.Incertae Sedis,f,G003340345
+Bacteria.Actinomycetota.Coriobacteriia.Coriobacteriales.Eggerthellaceae.Slackia,g,AB910741
+Bacteria.Bacillota.Bacilli.Erysipelotrichales.Erysipelatoclostridiaceae.Erysipelotrichaceae UCG-003,o,RS-GCF-010537335.1-NZ-AP019711.1
+Bacteria.Bacillota.Bacilli.Erysipelotrichales.Erysipelatoclostridiaceae.Massiliomicrobiota,o,RS-GCF-010537335.1-NZ-AP019711.1
+Bacteria.Bacillota.Clostridia.Oscillospirales.Ruminococcaceae.Fournierella,g,RS-GCF-002160145.1-NZ-NFKA01000023.1
+Bacteria.Bacillota.Clostridia.Oscillospirales.[Eubacterium] coprostanoligenes group.Incertae Sedis,o,MJ006-2-barcode62-umi160818bins-ubs-3
+Bacteria.Bacillota.Clostridia.Peptococcales.Peptococcaceae.Peptococcus,g,MJ009-1-barcode35-umi85252bins-ubs-4
+Bacteria.Bacillota.Clostridia.Peptostreptococcales-Tissierellales.Anaerovoracaceae.Family XIII AD3011 group,f,MJ006-1-barcode34-umi70475bins-ubs-7
+Bacteria.Bacillota.Clostridia.Peptostreptococcales-Tissierellales.Family XI.Parvimonas,g,G000800295
+Bacteria.Bacillota.Clostridia.Peptostreptococcales-Tissierellales.Peptostreptococcaceae.Intestinibacter,g,MJ005-barcode58-umi41979bins-ubs-6
+Bacteria.Bacteroidota.Bacteroidia.Bacteroidales.Muribaculaceae.Incertae Sedis,f,RS-GCF-009676955.1-NZ-CP045696.1--4
+Bacteria.Actinomycetota.Actinobacteria.Actinomycetales.Actinomycetaceae.Schaalia,f,RS-GCF-001995055.1-NZ-BDIO01000003.1
+Bacteria.Bacillota.Clostridia.Lachnospirales.Lachnospiraceae.Anaerostipes,g,MJ006-1-barcode38-umi137240bins-ubs-3
+Bacteria.Bacillota.Clostridia.Lachnospirales.Lachnospiraceae.Fusicatenibacter,g,RS-GCF-003462165.1-NZ-QTYM01000008.1
+Bacteria.Bacillota.Clostridia.Lachnospirales.Lachnospiraceae.Marvinbryantia,g,MJ009-1-barcode25-umi40554bins-ubs-8
+Bacteria.Bacillota.Negativicutes.Veillonellales-Selenomonadales.Veillonellaceae.Dialister,g,GB-GCA-902800195.1-CADCDN010000021.1
+Bacteria.Bacillota.Negativicutes.Veillonellales-Selenomonadales.Veillonellaceae.Megasphaera,g,RS-GCF-001304715.1-NZ-CP009240.1--7
+Bacteria.Bacillota.Bacilli.Erysipelotrichales.Erysipelotrichaceae.Turicibacter,g,MJ006-1-barcode37-umi83499bins-ubs-6
+Bacteria.Bacillota.Clostridia.Lachnospirales.Lachnospiraceae.Faecalimonas,g,GB-GCA-008679375.1-NANG01000002.1
+Bacteria.Bacillota.Clostridia.Peptostreptococcales-Tissierellales.Peptostreptococcaceae.Terrisporobacter,g,MJ010-2-barcode55-umi155679bins-ubs-3
+Bacteria.Bacteroidota.Bacteroidia.Bacteroidales.Prevotellaceae.Leyella,o,MJ006-2-barcode61-umi200684bins-ubs-3
+Bacteria.Cyanobacteriota.Vampirivibrionia.Gastranaerophilales.Gastranaerophilaceae.Zag_111,f,GB-GCA-905198415.1-CAJKCO010000020.1
+Bacteria.Bacillota.Bacilli.Lactobacillales.Streptococcaceae.Lactococcus,g,GB-GCA-019209785.1-JAHUTF010000024.1
+Bacteria.Bacillota.Clostridia.Lachnospirales.Lachnospiraceae.CAG-56,g,GB-GCA-910573845.1-CAJSYW010000009.1
+Bacteria.Bacillota.Clostridia.Lachnospirales.Lachnospiraceae.Lachnoclostridium,g,MJ006-1-barcode32-umi21850bins-ubs-13
+Bacteria.Bacillota.Clostridia.Lachnospirales.Lachnospiraceae.Lachnospira,g,MJ006-1-barcode26-umi100670bins-ubs-5
+Bacteria.Bacillota.Clostridia.Lachnospirales.Lachnospiraceae.Lachnospiraceae FCS020 group,f,MJ006-1-barcode40-umi136814bins-ubs-3
+Bacteria.Bacillota.Clostridia.Oscillospirales.Ruminococcaceae.Ruthenibacterium,g,MJ030-1-barcode41-umi109411bins-ubs-3
+Bacteria.Actinomycetota.Actinobacteria.Bifidobacteriales.Bifidobacteriaceae.Bifidobacterium,g,GB-GCA-003470545.1-QRJC01000022.1
+Bacteria.Actinomycetota.Coriobacteriia.Coriobacteriales.Atopobiaceae.Parolsenella,g,LC270126
+Bacteria.Bacillota.Bacilli.Erysipelotrichales.Erysipelotrichaceae.Solobacterium,f,RS-GCF-010537335.1-NZ-AP019711.1
+Bacteria.Bacillota.Bacilli.Lactobacillales.Lactobacillaceae.Ligilactobacillus,g,MJ005-barcode27-umi65700bins-ubs-4
+Bacteria.Bacillota.Bacilli.Lactobacillales.NA.NA,o,MJ005-barcode57-umi49592bins-ubs-5
+Bacteria.Bacillota.Clostridia.Oscillospirales.Ruminococcaceae.Candidatus Soleaferrea,f,MJ006-2-barcode50-umi137319bins-ubs-5
+Bacteria.Bacillota.Clostridia.Peptostreptococcales-Tissierellales.Family XI.Anaerococcus,g,AB691575
+Bacteria.Bacteroidota.Bacteroidia.Bacteroidales.Incertae Sedis.Incertae Sedis,o,MJ006-2-barcode61-umi200684bins-ubs-3
+Bacteria.Thermodesulfobacteriota.Desulfovibrionia.Desulfovibrionales.Desulfovibrionaceae.Bilophila,g,G000701705
+Bacteria.Actinomycetota.Coriobacteriia.Coriobacteriales.Eggerthellaceae.Gordonibacter,g,RS-GCF-009876455.1-NZ-WWTZ01000064.1
+Bacteria.Bacillota.Bacilli.Lactobacillales.Carnobacteriaceae.Granulicatella,g,ACKZ01000002
+Bacteria.Bacillota.Clostridia.Lachnospirales.Lachnospiraceae.Anaerobutyricum,g,RS-GCF-900209925.1-NZ-LT907978.1
+Bacteria.Bacillota.Clostridia.Lachnospirales.Lachnospiraceae.Extibacter,g,KR364761
+Bacteria.Bacillota.Clostridia.Lachnospirales.Lachnospiraceae.Lachnospiraceae UCG-004,f,MJ006-1-barcode40-umi136814bins-ubs-3
+Bacteria.Bacillota.Clostridia.Lachnospirales.Lachnospiraceae.[Eubacterium] ventriosum group,f,MJ006-1-barcode40-umi136814bins-ubs-3
+Bacteria.Bacillota.Clostridia.Lachnospirales.Lachnospiraceae.[Ruminococcus] gnavus group,f,MJ006-1-barcode40-umi136814bins-ubs-3
+Bacteria.Bacillota.Clostridia.Monoglobales.Monoglobaceae.Monoglobus,g,MJ006-1-barcode39-umi159526bins-ubs-3
+Bacteria.Bacillota.Clostridia.Oscillospirales.Oscillospiraceae.UCG-005,f,MJ005-barcode51-umi80307bins-ubs-3
+Bacteria.Bacillota.Clostridia.Peptostreptococcales-Tissierellales.Anaerovoracaceae.Family XIII UCG-001,f,MJ006-1-barcode34-umi70475bins-ubs-7
+Bacteria.Bacillota.Clostridia.Peptostreptococcales-Tissierellales.Family XI.Fenollaria,g,MJ006-1-barcode36-umi136662bins-ubs-3
+Bacteria.Bacteroidota.Bacteroidia.Bacteroidales.Rikenellaceae.Rikenellaceae RC9 gut group,f,MJ006-1-barcode33-umi42484bins-ubs-8
+Bacteria.Bacillota.Clostridia.Lachnospirales.Lachnospiraceae.Butyribacter,g,MJ006-1-barcode34-umi92862bins-ubs-5
+Bacteria.Bacillota.Clostridia.Lachnospirales.Lachnospiraceae.[Eubacterium] xylanophilum group,f,MJ006-1-barcode40-umi136814bins-ubs-3
+Bacteria.Bacillota.Clostridia.Lachnospirales.Lachnospiraceae.[Ruminococcus] gauvreauii group,f,MJ006-1-barcode40-umi136814bins-ubs-3
+Bacteria.Bacillota.Clostridia.Oscillospirales.Oscillospiraceae.UCG-003,f,MJ005-barcode51-umi80307bins-ubs-3
+Bacteria.Bacillota.Clostridia.Oscillospirales.Ruminococcaceae.Paludicola,g,MJ031-2-barcode70-umi43190bins-ubs-5
+Bacteria.Bacteroidota.Bacteroidia.Bacteroidales.Prevotellaceae.Hoylesella,o,MJ006-2-barcode61-umi200684bins-ubs-3
+Bacteria.Bacillota.Bacilli.Erysipelotrichales.Erysipelatoclostridiaceae.Thomasclavelia,o,RS-GCF-010537335.1-NZ-AP019711.1
+Bacteria.Bacillota.Bacilli.Erysipelotrichales.Erysipelotrichaceae.[Clostridium] innocuum group,f,RS-GCF-010537335.1-NZ-AP019711.1
+Bacteria.Bacillota.Clostridia.Lachnospirales.Lachnospiraceae.Lachnospiraceae NC2004 group,f,MJ006-1-barcode40-umi136814bins-ubs-3
+Bacteria.Bacillota.Negativicutes.Veillonellales-Selenomonadales.Veillonellaceae.Veillonella,g,MJ006-1-barcode37-umi120626bins-ubs-4
+Bacteria.Bacteroidota.Bacteroidia.Bacteroidales.Barnesiellaceae.Barnesiella,g,MJ006-1-barcode28-umi146099bins-ubs-3
+Bacteria.Bacillota.Clostridia.Lachnospirales.Lachnospiraceae.Hungatella,g,MJ030-1-barcode27-umi104138bins-ubs-3
+Bacteria.Bacillota.Clostridia.Lachnospirales.Lachnospiraceae.Incertae Sedis,f,MJ006-1-barcode40-umi136814bins-ubs-3
+Bacteria.Bacillota.Clostridia.Oscillospirales.Ruminococcaceae.DTU089,g,MJ030-2-barcode59-umi88175bins-ubs-5
+Bacteria.Pseudomonadota.Gammaproteobacteria.Pseudomonadales.Moraxellaceae.Acinetobacter,g,RS-GCF-000600455.1-NZ-JHCT01000074.1
+Bacteria.Bacillota.Bacilli.Lactobacillales.Lactobacillaceae.Leuconostoc,g,RS-GCF-015277835.1-NZ-CP063830.1
+Bacteria.Bacillota.Clostridia.Oscillospirales.Butyricicoccaceae.UCG-008,f,MJ005-barcode57-umi74333bins-ubs-3
+Bacteria.Bacillota.Clostridia.Lachnospirales.Lachnospiraceae.GCA-900066575,f,MJ006-1-barcode40-umi136814bins-ubs-3
+Bacteria.Bacillota.Clostridia.Lachnospirales.Lachnospiraceae.Lachnospiraceae UCG-010,f,MJ006-1-barcode40-umi136814bins-ubs-3
+Bacteria.Bacillota.Clostridia.Lachnospirales.Lachnospiraceae.Oribacterium,g,MJ010-1-barcode30-umi76566bins-ubs-9
+Bacteria.Bacillota.Clostridia.Oscillospirales.Butyricicoccaceae.UCG-009,f,MJ005-barcode57-umi74333bins-ubs-3
+Bacteria.Thermodesulfobacteriota.Desulfovibrionia.Desulfovibrionales.Desulfovibrionaceae.Desulfovibrio,g,FR733678
+Bacteria.Actinomycetota.Coriobacteriia.Coriobacteriales.Coriobacteriales Incertae Sedis.Incertae Sedis,o,GB-GCA-900756005.1-CAAEIO010000117.1
+Bacteria.Bacillota.Clostridia.Clostridia vadinBB60 group.Incertae Sedis.Incertae Sedis,c,MJ006-1-barcode40-umi136814bins-ubs-3
+Bacteria.Pseudomonadota.Alphaproteobacteria.Rhodospirillales.Incertae Sedis.Incertae Sedis,o,GB-GCA-001898825.1-MKVK01000023.1
+Bacteria.Pseudomonadota.Gammaproteobacteria.Burkholderiales.Sutterellaceae.Sutterella,g,RS-GCF-003315195.1-NZ-QNRV01000068.1
+Bacteria.Actinomycetota.Actinobacteria.Mycobacteriales.Corynebacteriaceae.Corynebacterium,g,RS-GCF-014335055.1-NZ-PDGX01000020.1
+Bacteria.Bacillota.Negativicutes.Veillonellales-Selenomonadales.Selenomonadaceae.Megamonas,g,MJ005-barcode27-umi112701bins-ubs-3
+Bacteria.Patescibacteria.Saccharimonadia.Saccharimonadales.Saccharimonadaceae.TM7x,f,GB-GCA-905373835.1-CAJPUN010000008.1
+Bacteria.Bacillota.Bacilli.Izemoplasmatales.Incertae Sedis.Incertae Sedis,o,G000755705
+Bacteria.Bacillota.Clostridia.Lachnospirales.Lachnospiraceae.Lachnospiraceae ND3007 group,f,MJ006-1-barcode40-umi136814bins-ubs-3
+Bacteria.Bacillota.Clostridia.Oscillospirales.Oscillospiraceae.Oscillibacter,g,G000307265
+Bacteria.Bacillota.Clostridia.Peptococcales.Peptococcaceae.Incertae Sedis,f,MJ009-1-barcode35-umi85252bins-ubs-4
+Bacteria.Bacteroidota.Bacteroidia.Bacteroidales.Prevotellaceae.Paraprevotella,g,AB547652
+Bacteria.Thermodesulfobacteriota.Desulfovibrionia.Desulfovibrionales.Desulfovibrionaceae.Incertae Sedis,f,G000482745
+Bacteria.Bacillota.Clostridia.Lachnospirales.Defluviitaleaceae.Defluviitaleaceae UCG-011,f,G001466305
+Bacteria.Bacillota.Clostridia.Peptostreptococcales-Tissierellales.Family XI.Peptoniphilus,g,MJ006-1-barcode36-umi62337bins-ubs-6
+Bacteria.Bacteroidota.Bacteroidia.Bacteroidales.Marinifilaceae.Odoribacter,g,MJ006-2-barcode73-umi164524bins-ubs-3
+Bacteria.Bacteroidota.Bacteroidia.Bacteroidales.Porphyromonadaceae.Porphyromonas,g,RS-GCF-002529365.1-NZ-NSLO01000055.1
+Bacteria.Bacteroidota.Bacteroidia.Bacteroidales.Prevotellaceae.Prevotella,g,G000185145
+Bacteria.Bacillota.Clostridia.Lachnospirales.Lachnospiraceae.Enterocloster,g,MJ006-1-barcode25-umi4576bins-ubs-29
+Bacteria.Bacteroidota.Bacteroidia.Bacteroidales.Tannerellaceae.Incertae Sedis,f,RS-GCF-012851305.1-NZ-CP051672.1
+Bacteria.Bacillota.Clostridia.Eubacteriales.Anaerofustaceae.Anaerofustis,g,MJ006-2-barcode70-umi103614bins-ubs-5
+Bacteria.Pseudomonadota.Alphaproteobacteria.Rickettsiales.Mitochondria.Incertae Sedis,o,L36103
+Bacteria.Bacillota.Clostridia.Oscillospirales.Oscillospiraceae.Incertae Sedis,f,MJ005-barcode51-umi80307bins-ubs-3
+Bacteria.Bacillota.Clostridia.Peptostreptococcales-Tissierellales.Peptostreptococcaceae.Peptostreptococcus,g,MJ007-1-barcode48-umi23500bins-ubs-7
+Bacteria.Cyanobacteriota.Vampirivibrionia.Gastranaerophilales.Gastranaerophilaceae.CAG-196,g,MJ006-1-barcode38-umi61429bins-ubs-9
+Bacteria.Pseudomonadota.Gammaproteobacteria.Enterobacterales.Enterobacteriaceae.Citrobacter,g,MJ007-1-barcode36-umi21487bins-ubs-9
+Bacteria.Bacillota.Clostridia.Eubacteriales.Eubacteriaceae.Eubacterium,g,MJ006-1-barcode30-umi13969bins-ubs-20
+Bacteria.Bacillota.Clostridia.Oscillospirales.Ruminococcaceae.Angelakisella,g,MJ030-2-barcode73-umi42394bins-ubs-16
+Bacteria.Pseudomonadota.Gammaproteobacteria.Pseudomonadales.Pseudomonadaceae.Pseudomonas,g,MJ031-2-barcode52-umi53312bins-ubs-3
+Bacteria.Bacillota.Bacilli.Erysipelotrichales.Erysipelotrichaceae.Holdemania,g,MJ006-1-barcode36-umi172683bins-ubs-3
+Bacteria.Bacillota.Negativicutes.Veillonellales-Selenomonadales.Veillonellaceae.Allisonella,g,MJ005-barcode49-umi48381bins-ubs-5
+Bacteria.Bacillota.Negativicutes.Acidaminococcales.Acidaminococcaceae.Acidaminococcus,g,RS-GCF-900291475.1-NZ-OLMM01000005.1
+Bacteria.Bacillota.Clostridia.Peptostreptococcales-Tissierellales.Anaerovoracaceae.[Eubacterium] brachy group,f,MJ006-1-barcode34-umi70475bins-ubs-7
+Bacteria.Bacteroidota.Bacteroidia.Bacteroidales.Marinifilaceae.Butyricimonas,g,AB443949
+Bacteria.Fusobacteriota.Fusobacteriia.Fusobacteriales.Fusobacteriaceae.Fusobacterium,g,MJ005-barcode43-umi35434bins-ubs-7
+Bacteria.Bacteroidota.Bacteroidia.Bacteroidales.NA.NA,o,MJ006-2-barcode61-umi200684bins-ubs-3
+Bacteria.Bacillota.Clostridia.Christensenellales.Christensenellaceae.Incertae Sedis,f,MJ006-2-barcode58-umi81273bins-ubs-5
+Bacteria.Bacillota.Clostridia.Lachnospirales.Lachnospiraceae.Faecalicatena,f,MJ006-1-barcode40-umi136814bins-ubs-3
+Bacteria.Bacillota.Clostridia.Oscillospirales.Ruminococcaceae.Anaerotruncus,g,RS-GCF-902363605.1-NZ-CABJAH010000003.1
+Bacteria.Bacillota.Clostridia.Lachnospirales.Lachnospiraceae.Sellimonas,g,RS-GCF-005844125.1-NZ-SPHM01000093.1
+Bacteria.Bacillota.Clostridia.Oscillospirales.Oscillospiraceae.Oscillospira,f,MJ005-barcode51-umi80307bins-ubs-3
+Bacteria.Pseudomonadota.Gammaproteobacteria.Burkholderiales.Sutterellaceae.Parasutterella,g,MJ006-1-barcode30-umi107525bins-ubs-5
+NA.NA.NA.NA.NA.NA,dropped,
+Bacteria.Bacteroidota.Bacteroidia.NA.NA.NA,c,MJ006-2-barcode61-umi200684bins-ubs-3
+Bacteria.Pseudomonadota.Gammaproteobacteria.Burkholderiales.Neisseriaceae.Neisseria,g,RS-GCF-900201945.1-NZ-FZZS01000079.1
+Bacteria.Bacillota.Bacilli.Erysipelotrichales.Erysipelotrichaceae.Faecalitalea,g,RS-GCF-016899655.1-NZ-JACJIY010000020.1
+Bacteria.Bacillota.Clostridia.Lachnospirales.Lachnospiraceae.Shuttleworthia,g,G000160115
+Bacteria.Bacteroidota.Bacteroidia.Bacteroidales.Prevotellaceae.NA,o,MJ006-2-barcode61-umi200684bins-ubs-3
+Bacteria.Bacillota.Clostridia.Lachnospirales.Lachnospiraceae.Lachnospiraceae AC2044 group,f,MJ006-1-barcode40-umi136814bins-ubs-3
+Bacteria.Bacteroidota.Bacteroidia.Bacteroidales.Prevotellaceae.Prevotellaceae NK3B31 group,o,MJ006-2-barcode61-umi200684bins-ubs-3
+Bacteria.Bacillota.Bacilli.Lactobacillales.Lactobacillaceae.Lacticaseibacillus,g,MF446960
+Bacteria.Campylobacterota.Campylobacteria.Campylobacterales.Campylobacteraceae.Campylobacter,g,RS-GCF-002138455.1-NZ-MJJE01000002.1
+Bacteria.Actinomycetota.Actinobacteria.Actinomycetales.Actinomycetaceae.Actinomyces,g,RS-GCF-001995055.1-NZ-BDIO01000003.1
+Bacteria.Bacillota.Clostridia.Peptostreptococcales-Tissierellales.Anaerovoracaceae.NA,f,MJ006-1-barcode34-umi70475bins-ubs-7
+Bacteria.Actinomycetota.Coriobacteriia.Coriobacteriales.Eggerthellaceae.Asaccharobacter,f,G003340345
+Bacteria.Pseudomonadota.NA.NA.NA.NA,d,MJ005-barcode57-umi49592bins-ubs-5
+Bacteria.Bacillota.Clostridia.Lachnospirales.Lachnospiraceae.Frisingicoccus,g,MJ010-1-barcode30-umi37753bins-ubs-17
+Bacteria.Bacillota.Clostridia.Oscillospirales.Ruminococcaceae.Negativibacillus,g,MJ006-2-barcode61-umi10762bins-ubs-18
+Bacteria.Bacillota.Clostridia.Lachnospirales.Lachnospiraceae.Tyzzerella,f,MJ006-1-barcode40-umi136814bins-ubs-3
+Bacteria.Bacillota.Bacilli.Erysipelotrichales.Erysipelatoclostridiaceae.Coprobacillus,g,MJ030-1-barcode27-umi72367bins-ubs-6
+Bacteria.Bacillota.Clostridia.Lachnospirales.Lachnospiraceae.Eisenbergiella,g,MJ006-1-barcode39-umi145821bins-ubs-3
+Bacteria.Bacillota.Clostridia.Oscillospirales.Oscillospiraceae.Flavonifractor,g,G001688625
+Bacteria.Bacteroidota.Bacteroidia.Bacteroidales.Barnesiellaceae.Coprobacter,g,MJ006-2-barcode61-umi163471bins-ubs-4
+Bacteria.Bacillota.Clostridia.Oscillospirales.NA.NA,o,MJ006-2-barcode62-umi160818bins-ubs-3
+Bacteria.Bacillota.Clostridia.Oscillospirales.Ruminococcaceae.Hydrogenoanaerobacterium,g,MJ030-1-barcode27-umi59042bins-ubs-8
+Bacteria.Bacillota.Clostridia.Oscillospirales.Ruminococcaceae.Phocea,g,MJ005-barcode81-umi69732bins-ubs-3
+Bacteria.Pseudomonadota.Alphaproteobacteria.NA.NA.NA,c,MJ006-2-barcode71-umi101109bins-ubs-5
+Bacteria.Bacillota.Clostridia.Peptostreptococcales-Tissierellales.Anaerovoracaceae.Incertae Sedis,f,MJ006-1-barcode34-umi70475bins-ubs-7
+Bacteria.Bacillota.Bacilli.Erysipelotrichales.Erysipelotrichaceae.Merdibacter,g,MJ005-barcode25-umi62880bins-ubs-5
+Bacteria.Bacillota.Clostridia.Christensenellales.Christensenellaceae.Christensenella,g,MJ010-1-barcode27-umi129473bins-ubs-4
+Bacteria.Bacillota.Clostridia.Christensenellales.Christensenellaceae.NA,f,MJ006-2-barcode58-umi81273bins-ubs-5
+Bacteria.Bacillota.Clostridia.Oscillospirales.Ruminococcaceae.Anaerofilum,g,RS-GCF-014287275.1-NZ-JACONZ010000008.1
+Bacteria.Verrucomicrobiota.Lentisphaeria.Victivallales.Victivallaceae.Victivallis,g,G002998355
+Bacteria.Bacillota.Clostridia.Oscillospirales.Ruminococcaceae.[Clostridium] methylpentosum group,f,MJ006-2-barcode50-umi137319bins-ubs-5
+Bacteria.Cyanobacteriota.Cyanobacteriia.Chloroplast.Incertae Sedis.Incertae Sedis,c,MJ032-2-barcode70-umi89109bins-ubs-3
+Bacteria.Actinomycetota.Coriobacteriia.Coriobacteriales.Atopobiaceae.Lancefieldella,g,G000564995
+Bacteria.Bacillota.Bacilli.Erysipelotrichales.Erysipelotrichaceae.Dielma,g,MJ006-2-barcode52-umi24878bins-ubs-11
+Bacteria.Bacillota.Clostridia.Peptostreptococcales-Tissierellales.Family XI.Finegoldia,g,MJ006-1-barcode39-umi13787bins-ubs-17
+Bacteria.Bacillota.Clostridia.Peptostreptococcales-Tissierellales.Peptostreptococcaceae.Clostridioides,g,RS-GCF-005042375.1-NZ-RRLA01000058.1

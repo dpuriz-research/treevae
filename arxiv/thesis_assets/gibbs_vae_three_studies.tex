@@ -1,0 +1,20 @@
+\begin{table}[!ht]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\caption[Pooled VAEs versus single-study Bayesian samplers.]{Pooled VAEs (DTM, $\beta=1$; LTN, $\beta$ annealed $100\to10$) versus single-study Bayesian samplers on held-out LifeLinesDeep\_2016 samples: prior generation, mean $\pm$ 95\% CI, seeds 0--2.}
+\label{tab:gibbs-vae-three}
+\resizebox{0.80\textwidth}{!}{%
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Model & BC & Richness & $F_p$ \\
+\midrule
+\multicolumn{4}{l}{\textit{LifeLinesDeep\_2016} ($n_{\rm test}=102,109,105$)} \\
+Pooled DTM & 0.0113 $\pm$ 0.0003 & 0.94 $\pm$ 2.31 & 0.731 $\pm$ 0.055 \\
+Pooled LTN & 0.0347 $\pm$ 0.0198 & 27.32 $\pm$ 3.48 & 0.803 $\pm$ 0.117 \\
+Bayesian DTM & 0.0316 $\pm$ 0.0220 & 2.17 $\pm$ 2.16 & 0.929 $\pm$ 0.065 \\
+Bayesian LTN & 0.0321 $\pm$ 0.0127 & 5.34 $\pm$ 1.75 & 0.840 $\pm$ 0.164 \\
+\midrule
+\end{tabular}
+}
+\end{table}

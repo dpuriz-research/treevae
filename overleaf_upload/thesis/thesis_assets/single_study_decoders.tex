@@ -1,0 +1,20 @@
+\begin{table}[!ht]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\caption[Single-study models with and without a neural decoder.]{Single-study DTM ($\beta=1$) and LTN ($100\to10$; hold 300 epochs, 100 epochs/decade) with and without a neural decoder, LifeLinesDeep\_2016: prior generation, mean $\pm$ 95\% CI, seeds 0--2.}
+\label{tab:single-study-decoders}
+\resizebox{0.80\textwidth}{!}{%
+\begin{tabular}{@{}llrrr@{}}
+\toprule
+Model & Mean decoder & BC & Richness & $F_p$ \\
+\midrule
+\multicolumn{5}{l}{\textit{LifeLinesDeep\_2016}} \\
+DTM & MLP & 0.0112 $\pm$ 0.0032 & 1.93 $\pm$ 4.60 & 0.709 $\pm$ 0.164 \\
+DTM & None & 0.2454 $\pm$ 0.0127 & 11.07 $\pm$ 0.88 & 1.704 $\pm$ 0.165 \\
+LTN & MLP & 0.0594 $\pm$ 0.0108 & 53.93 $\pm$ 7.63 & 0.859 $\pm$ 0.109 \\
+LTN & None & 0.0508 $\pm$ 0.0052 & 51.15 $\pm$ 5.25 & 1.003 $\pm$ 0.127 \\
+\midrule
+\end{tabular}
+}
+\end{table}

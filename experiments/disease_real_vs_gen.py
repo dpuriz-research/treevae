@@ -4,7 +4,7 @@ disease_real_vs_gen.py — real vs generated, stratified by disease AND study.
 
 The model is conditioned on study batch only (NOT disease), so disease-specific
 generation is done by VAMP: seed the generator with the REAL disease-D samples of
-a study and decode conditioned on that same study's batch (re_mode="mean").  The
+a study and decode conditioned on that same study's batch.  The
 generated samples therefore share the disease subpopulation's latent distribution
 and the study's batch effect, giving a faithful real-vs-gen comparison per cell.
 
@@ -95,7 +95,7 @@ def main():
     ckpt = torch.load(run / "best_model.pt", map_location="cpu", weights_only=False)
     bundle = load_bundle(ckpt["config"], ROOT)
     model = build_model(ckpt, bundle, device="cpu")
-    log.info(f"run: {run}  batch_mode: {ckpt['config'].get('batch_mode','fixed')}")
+    log.info(f"run: {run}  loss_mode: {ckpt['config'].get('loss_mode','elbo')}")
     torch.manual_seed(args.seed)
     rng = np.random.default_rng(args.seed)
 
@@ -103,6 +103,7 @@ def main():
     counts_t = bundle["dataset"].counts                       # tensor (N, K)
     props = bundle["dataset"].props.numpy()
     b_n = bundle["b_n"]
+    s_n = bundle["dataset"].s_n
     taxa = [t.replace("species:", "") for t in bundle["taxa"]]
     study = md["study_name"].values
     disease_raw = md["disease"].fillna("").values
@@ -143,11 +144,11 @@ def main():
             real_counts = counts_t[idx]
             real_props = props[idx]
             n_gen = len(idx)
+            real_s = s_n[idx]
             # VAMP generation: seed with this disease-cell's real samples, decode on study s
             gprops, gcounts = model.generate(
                 batch_id=bidx, n=n_gen, mode="vamp",
-                vamp_counts=real_counts, vamp_b=b_n[idx],
-                return_counts=True, re_mode="mean")
+                vamp_counts=real_counts, vamp_s=b_n[idx], return_counts=True)
             gprops = gprops.numpy(); gcounts = gcounts.numpy()
 
             r_rich, r_sh = alpha_diversity(real_counts.numpy())

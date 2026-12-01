@@ -1,0 +1,13 @@
+seed	family	cell	config	run_dir
+0	dm	dm	configs/treevae/covariance_nodec/s0__lld_nodec_dm.json	outputs/covariance_nodec/s0/lld_nodec_dm
+0	dtm	dtm	configs/treevae/covariance_nodec/s0__lld_nodec_dtm.json	outputs/covariance_nodec/s0/lld_nodec_dtm
+0	ln	ln_glasso1	configs/treevae/covariance_nodec/s0__lld_nodec_ln_glasso1.json	outputs/covariance_nodec/s0/lld_nodec_ln_glasso1
+0	ltn	ltn_glasso1	configs/treevae/covariance_nodec/s0__lld_nodec_ltn_glasso1.json	outputs/covariance_nodec/s0/lld_nodec_ltn_glasso1
+1	dm	dm	configs/treevae/covariance_nodec/s1__lld_nodec_dm.json	outputs/covariance_nodec/s1/lld_nodec_dm
+1	dtm	dtm	configs/treevae/covariance_nodec/s1__lld_nodec_dtm.json	outputs/covariance_nodec/s1/lld_nodec_dtm
+1	ln	ln_glasso1	configs/treevae/covariance_nodec/s1__lld_nodec_ln_glasso1.json	outputs/covariance_nodec/s1/lld_nodec_ln_glasso1
+1	ltn	ltn_glasso1	configs/treevae/covariance_nodec/s1__lld_nodec_ltn_glasso1.json	outputs/covariance_nodec/s1/lld_nodec_ltn_glasso1
+2	dm	dm	configs/treevae/covariance_nodec/s2__lld_nodec_dm.json	outputs/covariance_nodec/s2/lld_nodec_dm
+2	dtm	dtm	configs/treevae/covariance_nodec/s2__lld_nodec_dtm.json	outputs/covariance_nodec/s2/lld_nodec_dtm
+2	ln	ln_glasso1	configs/treevae/covariance_nodec/s2__lld_nodec_ln_glasso1.json	outputs/covariance_nodec/s2/lld_nodec_ln_glasso1
+2	ltn	ltn_glasso1	configs/treevae/covariance_nodec/s2__lld_nodec_ltn_glasso1.json	outputs/covariance_nodec/s2/lld_nodec_ltn_glasso1

@@ -1,77 +1,73 @@
-# TreeRatioVAE
+# Batch-conditioned microbiome generators
 
-A generative model for microbiome relative-abundance data that uses the **MetaPhlAn3
-phylogenetic tree** and the **tree-ratio transform** to generate realistic synthetic
-samples **conditioned on study/sequencing batch**.
+Generative models for sparse microbiome compositions, compared on identical
+cohorts, trees, splits, and scoring. The modeled covariate is the study or
+sequencing batch. Phenotypes remain metadata for evaluation.
 
-It combines two ideas:
-- the **tree-ratio transform** — binomial log-odds splits down the phylogenetic tree
-  (Logistic-Tree Normal, [arXiv 2106.15051](https://arxiv.org/abs/2106.15051)) — as the
-  likelihood, and
-- an amortized **VAE with FiLM batch conditioning** and VAMP sampling for augmentation
-  (TaxaPLN, [arXiv 2507.03588](https://arxiv.org/abs/2507.03588)).
+The active implementation is intentionally limited to four model families:
 
-> The previous six-model research project is preserved under `archive/` (gitignored).
+| family | config model | implementation | abundance model |
+|---|---|---|---|
+| TreeRatioVAE / LTN | `tree`, `ltn_cov` | `TreeRatioVAE`, `LTNCovVAE` | tree-binomial cascade with optional stochastic node residual |
+| LN | `flat`, `ln_cov` | `FlatVAE`, `LNCovVAE` | tree-free logistic-normal / multinomial |
+| DTM | `dm_tree` | `TreeDMVAE` | per-node Beta-Binomial / Dirichlet-tree multinomial |
+| MB-GAN | `mbgan` | `MBGAN` | conditional WGAN-GP |
 
-## How it works
+All VAE models share the same encoder and batch-conditioning scaffold. The
+encoder produces a batch-corrected latent `u`; the batch enters through the
+MrVI-style `u → z` residual; the decoder is covariate-free. This keeps changes
+in fidelity attributable to the abundance family rather than a different
+conditioning path.
 
-```
-rel. abundance ─(stool + taxa∈tree + prevalence≥15%)→ 130 taxa ─Multinomial(100k)→ counts
-                                                                          │
-   MetaPhlAn3 tree → prune → strictly binary (129 interior nodes)        │
-                                                                          ▼
-                       tree-ratio transform: ψ̂ = per-node log-odds   ◄────┘
-                                   │
-   encoder q(z | ψ̂, batch) → z → decoder p(ψ | z, batch) → binomial likelihood
-                                   │
-   generate(batch): z ~ prior/VAMP → ψ → inverse transform → relative abundances
-```
+The tree-free DM control and the other exploratory families are no longer
+active. Their source, configs, tests, and pre-prune snapshots are recoverable in
+`archive/legacy_20260823_model_prune/` (gitignored). Historical notebooks,
+slides, result tables, and trained outputs remain in place as research evidence.
 
-## Project structure
-```
-src/treevae/        # the model
-  tree.py           # tree-ratio transform + synonym reconciliation + count sampler
-  data.py           # build_dataset(): data + tree pipeline
-  model.py          # TreeRatioVAE (FiLM encoder/decoder, ELBO, generate)
-src/dataset.py      # load_and_preprocess() (stool + prevalence filtering)
-src/components.py   # shared NN blocks (MLP, FiLM)
+## Layout
+
+```text
+src/treevae/
+  model.py          shared VAE scaffold; TreeRatioVAE (LTN) and FlatVAE (LN)
+  dm.py             TreeDMVAE (DTM)
+  ltn_cov.py        explicit-covariance LTN/LN variants
+  mbgan.py          MB-GAN
+  loader.py         dataset and active-model dispatch
+  tree.py           tree-ratio likelihood, transforms, and count sampling
+  data.py / hmc.py  curatedMetagenomicData and HMC loaders
+src/components.py   neural blocks, u→z conditioners, gate objectives
 experiments/
-  train_treevae.py     # training entrypoint
-  generate_treevae.py  # batch-conditional generation + eval (MMD², Bray–Curtis, PCoA)
-configs/treevae/    # JSON configs
-dashboard/          # local Streamlit EDA dashboard (see dashboard/README.md)
-assets/metaphlan3_tree.nwk          # MetaPhlAn3 phylogenetic tree
-curatedMetagenomicData_output/      # raw data tables (gitignored — do not delete)
-hmc_data/                           # Human Microbiome Compendium (gitignored)
+  train_treevae.py  LTN/LN/DTM trainer
+  train_mbgan.py    MB-GAN trainer
+  gen_configs.py    active config-catalog inventory and validator
+  score_one.py      h²/MMD² scoring for one run
+configs/treevae/    active JSON experiment catalog
+dashboard/          exploration, comparison, and job-launch UI
+docs/               slides, result summaries, and model-family review
+tests/              active model smoke and numerical likelihood checks
 ```
-
-## EDA dashboard
-An interactive Streamlit dashboard for exploring both data sources (cMD + HMC),
-viewing the phylogenetic/taxonomic trees, importing training curves & evaluation
-plots by batch, and running Bray–Curtis PCoA:
-```bash
-pip install -r dashboard/requirements.txt
-./dashboard/run_dashboard.sh          # → http://localhost:8501
-```
-See [dashboard/README.md](dashboard/README.md) for sections and
-[dashboard/DEPLOY.md](dashboard/DEPLOY.md) for remote hosting.
 
 ## Quick start
+
 ```bash
 pip install -r requirements.txt
 
-# Train
-python experiments/train_treevae.py --config configs/treevae/default.json
+# Confirm every surviving JSON belongs to an active family.
+python experiments/gen_configs.py --validate
 
-# Generate per-batch synthetic samples + sanity eval
-python experiments/generate_treevae.py --run outputs/treevae/default --mode vamp
+# Train and score an existing catalog entry.
+python experiments/train_treevae.py \
+  --config configs/treevae/gold/combined4_ltn_iid_elbo.json
+python experiments/score_one.py \
+  --config configs/treevae/gold/combined4_ltn_iid_elbo.json
+
+# Numerical and end-to-end checks.
+python tests/test_models_smoke.py
+python tests/test_likelihoods.py
+python tests/test_uz_modules.py
 ```
 
-Scripts self-configure `sys.path`, so no `PYTHONPATH` prefix is needed.
-
-## Data
-N≈20,784 stool samples from `curatedMetagenomicData`, **K=130 taxa** by default:
-taxa are first restricted to those reachable in the MetaPhlAn3 tree (exact match or
-synonym-recovered rename), then the most common are kept via a prevalence threshold
-(`min_prevalence`, default 0.15 — change it in the config), across 85 study batches.
-See [CLAUDE.md](CLAUDE.md) for full model and training details.
+Launch the dashboard with `./dashboard/run_dashboard.sh`. See
+[`CLAUDE.md`](CLAUDE.md) for the detailed design history and
+[`docs/model_family_review_20260823.md`](docs/model_family_review_20260823.md)
+for the LTN-vs-DM diagnosis and model recommendation.

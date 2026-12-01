@@ -1,0 +1,40 @@
+\begin{table}[!ht]
+\centering
+\small
+\caption{cMD and HMC as loaded here: stool samples, per-sample QC at read
+depth $\geq\!5{,}000$ and richness $\geq\!10$, cMD studies with $\geq\!50$
+participants, HMC projects with $\geq\!50$ samples surviving QC, taxa at
+$\geq\!15\%$ global prevalence. No longitudinal de-duplication --- this
+describes the \emph{datasets}; \Cref{tab:cohorts} is the deduplicated,
+cohort-level view. Richness, Shannon and zero fraction are per-study means
+averaged with equal weight over studies; Bray--Curtis and $R^2$ from a seeded
+2{,}000-sample subsample. $N_n$ is each sample's own real depth in both
+sources, summed over the $K$ retained taxa --- which is why HMC's minimum is
+far below its 5{,}000-read QC floor, since that floor is applied to the full
+$4{,}680$-genus profile before taxa selection.}
+\label{tab:dataset-comparison}
+\begin{tabular}{@{}lll@{}}
+\toprule
+ & cMD & HMC \\
+\midrule
+Observations, $N$                 & 18,429                & 109,443 \\
+Studies (batches)                 & 56                    & 322 \\
+Taxa, $K$                         & 131                   & 130 \\
+Taxonomic rank                    & species (MetaPhlAn3)  & genus (Greengenes2) \\
+Assay                             & shotgun metagenomics  & 16S rRNA amplicon \\
+Samples per study (min/med/max)   & 50 / 168 / 1,827      & 50 / 168 / 4,635 \\
+Mean richness                     & 56.8                  & 49.4 \\
+Mean Shannon $H$                  & 2.37                  & 2.27 \\
+Mean zero fraction                & 0.57                  & 0.62 \\
+Bray--Curtis, within / between study & 0.70 / 0.80        & 0.60 / 0.80 \\
+Variance explained by study, $R^2$ & 0.203                & 0.494 \\
+Read depth, $N_n$                 & real, per sample      & real, per sample \\
+\quad min / median / max          & 17.0k / 31.6M / 376M  & 11 / 35.8k / 8.72M \\
+\quad source                      & \code{number\_reads}  & summed read counts \\
+Disease and clinical metadata     & yes                   & none \\
+Age, subject identifier           & yes                   & none \\
+Country                           & 32                    & 64 \\
+Metadata columns                  & 147                   & 13 \\
+\bottomrule
+\end{tabular}
+\end{table}

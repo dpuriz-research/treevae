@@ -1,0 +1,13 @@
+family,mode,bray_curtis,source,new_unconditional_fit
+DM,prior,0.0254,existing held-out snapshot,False
+DTM,prior,0.0202,existing held-out snapshot,False
+LN,prior,0.2553,existing held-out snapshot,False
+LTN,prior,0.2188,existing held-out snapshot,False
+PLN,prior,0.2555,existing held-out snapshot,False
+PLN--Tree,prior,0.0547,existing held-out snapshot,False
+DM,posterior,0.4321,existing held-out snapshot,False
+DTM,posterior,0.4655,existing held-out snapshot,False
+LN,posterior,0.0694,existing held-out snapshot,False
+LTN,posterior,0.0425,existing held-out snapshot,False
+PLN,posterior,0.0758,existing held-out snapshot,False
+PLN--Tree,posterior,0.0174,existing held-out snapshot,False

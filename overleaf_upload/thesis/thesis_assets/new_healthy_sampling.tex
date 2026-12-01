@@ -1,0 +1,38 @@
+% Cohort blocks, one column per metric (table_unstack.py).
+{\tiny
+\setlength{\tabcolsep}{1.4pt}
+\renewcommand{\arraystretch}{1.08}
+\begin{longtable}{@{}ll c c c c@{}}
+\caption[Stochastic versus deterministic output sampling.]{Stochastic versus deterministic output sampling. Same conditioned neural checkpoints; latent variation retained; output noise off, then output/count noise off. BC; richness MSE (taxa$^2$); richness RMSE (taxa); raw-proportion covariance $F_p$; CLR-MMD$^2$. Prior only; five seeds; ---: pending. The same pooled healthy-cohort checkpoints and latent sampling are retained. Output-mean sampling removes conditional output noise; direct proportions additionally remove the count draw. Columns give BC, richness RMSE, normalized raw-proportion $F_p$ and CLR-MMD$^2$, averaged over five seeds. Latent draws remain stochastic. \textsuperscript{*} marks provisional covariance scores computed on raw proportions $p$, pending CLR rescoring.}\label{tab:new-healthy-sampling}\\
+\toprule
+Model  &  Sampling  & Bray--Curtis & Richness RMSE & Covariance $F_p$ & MMD$^2$ \\
+\midrule
+\endfirsthead
+\multicolumn{6}{c}{\tablename\ \thetable\ continued} \\
+\toprule
+Model  &  Sampling  & Bray--Curtis & Richness RMSE & Covariance $F_p$ & MMD$^2$ \\
+\midrule
+\endhead
+\midrule \multicolumn{6}{r}{\footnotesize continued} \\
+\endfoot
+\bottomrule
+\endlastfoot
+DM & Stochastic & \best{0.0518} & \best{5.29} & \pcov{0.8789} & \best{0.0261} \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+DM & Output mean + counts & 0.1896 & 80.12 & \pcov{0.8749} & 0.1897 \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+DM & Direct proportions & 0.1900 & 81.36 & \pcov{\best{0.8749}} & 0.1940 \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+DTM & Stochastic & \best{0.0312} & \best{5.60} & \pcov{\best{0.8672}} & \best{0.0214} \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+DTM & Output mean + counts & 0.1556 & 73.98 & \pcov{0.9028} & 0.1944 \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+DTM & Direct proportions & 0.1559 & 81.36 & \pcov{0.9028} & 0.1995 \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+LTN & Stochastic & \best{0.1078} & \best{42.88} & \pcov{\best{0.9811}} & \best{0.0999} \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+LTN & Output mean + counts & 0.5447 & 70.36 & \pcov{0.9991} & 0.2548 \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+LTN & Direct proportions & 0.5454 & 81.36 & \pcov{0.9991} & 0.2607 \\
+\end{longtable}
+}

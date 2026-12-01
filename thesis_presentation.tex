@@ -1,0 +1,480 @@
+% Thesis-aligned talk; appendix follows. Slide count and timing: presentation_assets/data/talk_timing.json.
+% Rebuild figures: python experiments/build_presentation_figures.py
+\documentclass[aspectratio=169,10pt,xcolor=table]{beamer}
+\usetheme{Madrid}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,bm,booktabs,graphicx,tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage[authoryear,round]{natbib}
+\setcitestyle{aysep={}}
+\graphicspath{{presentation_assets/figures/}}
+\definecolor{ink}{HTML}{1A1A1A}
+\definecolor{muted}{HTML}{667085}
+\definecolor{accent}{HTML}{1C5CAB}
+\definecolor{teal}{HTML}{248A7D}
+\definecolor{orange}{HTML}{D37637}
+\setbeamertemplate{navigation symbols}{}
+\setbeamersize{text margin left=.72cm,text margin right=.72cm}
+\setlength{\emergencystretch}{2em}
+\pdfstringdefDisableCommands{\def\translate#1{#1}}
+\setbeamertemplate{page number in head/foot}{\insertframenumber/\insertmainframenumber}
+\newcommand{\E}{\mathbb E}
+\newcommand{\KL}{\operatorname{KL}}
+\newcommand{\Nrm}{\mathcal N}
+\newcommand{\plot}[2][.68]{\begin{center}\includegraphics[width=.98\linewidth,height=#1\textheight,keepaspectratio]{#2}\end{center}}
+% Navigation buttons, drawn as an overlay in the bottom-right corner so they never change a slide's layout.
+\newcommand{\applinks}[1]{\begin{tikzpicture}[remember picture,overlay]\node[anchor=south east,inner sep=0pt,font=\scriptsize] at ([xshift=-.3cm,yshift=.45cm]current page.south east) {#1};\end{tikzpicture}}
+\newcommand{\goto}[2]{\hyperlink{#1}{\beamergotobutton{#2}}}
+\newcommand{\back}[1]{\applinks{\hyperlink{#1}{\beamerreturnbutton{Back}}}}
+% Short, linked references; full entries are in the appendix.
+\newcommand{\refMRVI}{\citep{boyeau2024mrvi}}
+\newcommand{\refVAE}{\citep{kingma2014vae}}
+\newcommand{\refMMD}{\citep{gretton2012mmd}}
+\newcommand{\refCMD}{\citep{pasolli2017cmd}}
+\newcommand{\refHMC}{\citep{abdill2025hmc}}
+\newcommand{\refLTN}{\citep{wang2021ltn}}
+\newcommand{\refDTM}{\citep{mao2020dtmm}}
+\newcommand{\refPLNT}{\citep{chaussard2025plntree}}
+\newcommand{\refLN}{\citep{aitchison1980logistic}}
+\newcommand{\refPLN}{\citep{aitchison1989pln}}
+\newcommand{\refDM}{\citep{mosimann1962}}
+\newcommand{\refVamp}{\citep{tomczak2018vamp}}
+\input{presentation_assets/summary.tex}
+\input{presentation_assets/healthy_full_status.tex}
+\title[Generative models for microbiome compositions]{Generative Models of Heterogeneity in Compositional\\Microbiome Data and the Batch-Corrected Latent Space}
+\author[D.~Purizhansky]{Daniel Purizhansky}
+\institute[UChicago]{Department of Statistics, University of Chicago\\Advisor: Li Ma}
+\date[Nov.~2026]{November 2026}
+
+
+
+
+\begin{document}
+\begin{frame}
+\titlepage
+\end{frame}
+
+\begin{frame}{Motivation}
+\begin{itemize}\itemsep14pt
+\item Individual studies often contain too few independent observations to conduct robust statistical inference, motivating pooling to learn shared biological signals.
+\item We could simply train models conditionally on each batch, but then we lose the ability to derive a shared structure (with shared parameters) across individual studies.
+\item We propose a hierarchical generative model that adds a batch correction residual to an underlying latent space before generating compositions with existing decoders. \refMRVI
+\end{itemize}
+\note{The goal is shared generative structure across studies, while accounting for study-specific variation. Study and biology are not fully separable.}
+\end{frame}
+
+\begin{frame}{Challenges of Microbiome Data}
+{\small cMD \refCMD \qquad HMC \refHMC}
+\plot[.76]{eda_overview}
+\note{Keep the background quick. Both datasets are sparse, and study explains substantial variation. This motivates the hierarchy.}
+\end{frame}
+
+\begin{frame}{Shared and Study-Specific Latent Spaces}
+{\small Hierarchical structure following MrVI \refMRVI}
+\begin{center}
+\begin{tikzpicture}[>=Stealth,font=\small,
+ b/.style={draw=accent,rounded corners,minimum height=.85cm,align=center,inner sep=5pt},
+ a/.style={->,thick,draw=accent}]
+\node[b] (u) at (0,0) {shared latent\\\(\bm u_n\sim\mathrm{Prior}(\cdot)\)};
+\node[b] (z) at (3.75,0) {study-specific latent\\\(\bm z_n=\bm u_n+g^{u\to z}_\theta(\bm u_n,s_n)\)};
+\node[b] (d) at (7.45,0) {likelihood\\\(F_\eta(N_n,\bm z_n)\)};
+\node[b] (x) at (10.45,0) {counts \(\bm x_n\)\\abundances \(\bm y_n\)};
+\node[b,draw=orange] (s) at (3.75,-1.65) {study \(s_n\)};
+\node[b,draw=teal] (n) at (8.6,-1.65) {depth \(N_n\)};
+\draw[a] (u)--(z);\draw[a] (z)--(d);\draw[a] (d)--(x);
+\draw[a,draw=orange] (s)--(z);
+\draw[a,draw=teal] (n)--(d);
+\draw[a,dashed,draw=teal] (s)--node[below,pos=.42,font=\scriptsize]{per-study depth}(n);
+\end{tikzpicture}
+\end{center}
+\vspace{-4pt}
+\[
+\bm u_n\sim\mathrm{Prior}(\cdot),\qquad
+\bm z_n=\bm u_n+g^{u\to z}_\theta(\bm u_n,s_n),\qquad
+\bm x_n\mid\bm z_n\sim F_\eta(N_n,\bm z_n),\qquad
+y_{ng}=\frac{x_{ng}}{\sum_{k=1}^K x_{nk}}.
+\]
+\begin{itemize}\itemsep3pt
+\item \(\bm u\) is the shared, study-corrected representation and \(\bm z\) is the study-specific one.
+\item The study enters only through \(\bm z\); the likelihood \(F_\eta\) never sees \(s_n\).
+\item An encoder \(q_\phi(\bm u_n\mid\bm x_n,s_n)\), conditioned on study by FiLM \citep{perez2018film}, is trained jointly.
+\end{itemize}
+\note{u is shared across studies; z adds the study residual. Because the likelihood does not see the study, decoding u directly gives an exact study-free view. The depth can be fixed, taken from the data, or drawn per study.}
+\end{frame}
+
+\begin{frame}[label=main-model]{Proposed Model}
+\applinks{\goto{app-objective}{Objective}\,\goto{app-decoders}{Likelihoods}\,\goto{app-cohorts}{Settings}}{\small Variational fitting \refVAE}
+\[
+q_\phi(\bm u_n,\bm z_n\mid\bm x_n,s_n)=q_\phi(\bm u_n\mid\bm x_n,s_n)\,p_\theta(\bm z_n\mid\bm u_n,s_n),
+\]
+\[
+\mathcal J_{\mathrm{base}}
+=\E_{q_\phi(\bm u\mid\bm x,s)\,p_\theta(\bm z\mid\bm u,s)}\!\bigl[\log p_\eta(\bm x\mid\bm z)\bigr]
+-\beta\,\KL\!\bigl(q_\phi(\bm u\mid\bm x,s)\,\Vert\,p_\theta(\bm u)\bigr).
+\]
+{\small For LN, LTN and PLN the likelihood has its own Gaussian latent, for LTN the tree log-odds
+\(\bm\phi_n\mid\bm z_n\sim\mathcal N(\bm\mu_\theta(\bm z_n),\bm\Sigma_\theta)\), which adds a KL term of the same form.
+The depth \(N_n\) is treated as observed, except in PLN and PLN--Tree, which model it.}
+\vspace{6pt}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.49\textwidth}
+\small
+\textbf{Fitting}\\[4pt]
+Each study is split 70/30 into training and test samples.\\[3pt]
+15\% of the training samples are kept for validation.\\[3pt]
+Five seeds; \(\beta\) is warmed up over 20 epochs.
+\end{column}
+\begin{column}{.48\textwidth}
+\small
+\textbf{Evaluation}\\[4pt]
+Generation from the prior, and reconstruction of test samples.\\[3pt]
+Bray--Curtis, richness error and covariance error.\\[3pt]
+Every study is weighted equally.
+\end{column}
+\end{columns}
+\note{The study residual is deterministic, so q over z is the map itself and only u has a KL term. Notation follows the thesis model section.}
+\end{frame}
+
+\begin{frame}[label=main-eval]{Evaluation: Abundance and Joint Distribution}
+\applinks{\goto{app-evaldefs}{Definitions}\,\goto{app-covread}{Reading the covariance error}\,\goto{app-covmath}{Covariance math}}{\small Bray--Curtis compares taxa one at a time; the covariance error measures how taxa vary together.}
+\plot[.75]{metric_joint_illustration}
+\note{The two populations have identical one-taxon marginals but opposite covariance between taxa 1 and 2. On normalized compositions the Bray--Curtis energy statistic is a sum of one-taxon statistics, so it is exactly 0 here. The covariance error used on the following slides is debiased (a perfect generator scores about 0, not a noise floor), counts each taxon pair once, works on CLR coordinates, and is scaled so 0 = matches the real covariance and 1 = no better than zero covariance. Checked on real data: real held-out vs real training rows 0.005; column-shuffled rows (no dependence) 0.99. Gaussian MMD squared was dropped: shuffled rows beat every model on it.}
+\end{frame}
+
+\begin{frame}[label=main-decoders]{Decoder Comparisons}
+\applinks{\goto{app-decoders}{Likelihoods}}{\small All models condition on study and use a neural decoder; scores are on each study's held-out 30\%, averaged over five seeds. Covariance error is computed on refits of the same models.}
+\plot[.76]{decoder_joint_comparison}
+\note{Compare all six decoders together. BC measures marginal abundance agreement. Bray--Curtis comes from the held-out results table. The covariance panel uses the same normalized error as every other slide (0 = real, 1 = zero covariance), computed on refits of the same held-out configurations.}
+\end{frame}
+
+\begin{frame}{Decoder Comparisons: Reconstruction}
+{\small The same models, scored on reconstruction: each held-out sample is encoded and decoded 30 times and compared with its own reconstructions.}
+\plot[.76]{decoder_reconstruction}
+\note{Reconstruction results for the same fits. Bray--Curtis here is paired: each real sample against its own reconstructions, so it measures how much of the individual sample the latent keeps. DM's reconstructions look like other samples from the study (0.43--0.74); LTN keeps the sample (0.04--0.36). Covariance error compares each study's reconstructions with the real samples they came from, on the same 0-to-1 scale, using refits of the same configurations.}
+\end{frame}
+
+\begin{frame}[label=main-covfid]{Covariance Fidelity}
+\applinks{\goto{app-dmmix}{DM latent mixture}\,\goto{app-covmath}{Covariance math}}{\small LifeLinesDeep (1,135 samples) fit on its own, without a neural decoder or study map, over three seeds.}
+\plot[.55]{covariance_calibration}
+{\small\[
+\operatorname{Cov}(P)
+=\underbrace{\E_Z\operatorname{Cov}(P\mid Z)}_{\text{within latent states}}
++\underbrace{\operatorname{Cov}_Z\!\left(\E[P\mid Z]\right)}_{\text{variation in latent means}}.
+\]}
+\note{All four models use fixed output links, no neural output decoder and no study map. The encoder is used only for training/inference. The Gaussian prior mean and diagonal scale are learned, and the fixed-link latent dimensions are 138 or 137. Bars: CLR off-diagonal covariance error, 0 = matches the held-out rows, 1 = zero covariance. Blue: drawn from the prior (debiased). Orange: held-out samples encoded and decoded (reconstruction, compared with the rows they came from). Training rows show what real dependence scores; shuffled training columns show no dependence at all.}
+\end{frame}
+
+\begin{frame}{HMC: Generation and Reconstruction}
+{\small HMC \refHMC: 16S stool samples from 322 studies, fit with study conditioning and scored on each study's held-out 30\% over five seeds.}
+\plot[.74]{hmc_joint_comparison}
+\note{HMC provides a different sequencing setting. Generation and reconstruction can favor different models. Covariance error uses the same 0-to-1 scale as the other slides, computed on refits of the same configurations.}
+\end{frame}
+
+\begin{frame}{Study Conditioning and Neural Decoder}
+{\small Healthy cMD adults: 36 studies and 7,433 samples at 100,000 reads, scored on each study's held-out 30\% over five seeds. Bottom row: LTN with \(\beta=8\).}
+\plot[.76]{healthy_factorial_comparison}
+\note{This is one matched factorial comparison, not a prior sweep. Compare study conditioning on/off and the neural output map on/off for every decoder. The bottom row is LTN with beta = 8, trained to convergence, for the study-conditioned neural setting only. Left: generation from the prior. Right: each held-out sample encoded and decoded ten times and compared with itself. Covariance for the same fits is on the next slide. Nonneural latent dimensions expand to 137 or 136; neural models use 16.}
+\end{frame}
+
+\begin{frame}[label=main-genrec]{Generation vs.\ Reconstruction: Covariance}
+\applinks{\goto{app-latent}{Latent spaces \(u\) and \(z\)}\,\goto{app-gap}{Closing the gap}\,\goto{app-residual}{Why LTN fails}}{\small The same fits, plus LTN with \(\beta=8\). Left: samples generated from the prior. Right: held-out samples encoded and decoded ten times each.}
+\plot[.76]{healthy_prior_posterior_cov}
+\note{Both panels use the off-diagonal CLR covariance error, 0 = real, 1 = zero covariance. Generation is debiased against sampling noise; reconstruction compares the reconstructions with the real rows they came from (plug-in, since the two are paired). Where reconstruction is good but generation is poor, the decoder can express the covariance but the prior does not send it the right latent states: a prior/posterior mismatch. LTN is the clearest case.}
+\end{frame}
+\begin{frame}{Single Studies: Neural Decoder On vs.\ Off}
+{\small Seven studies, each fit on its own: the four cMD--4 studies, LifeLinesDeep, Mehta and Xie. Values average over studies and five seeds.}
+\plot[.76]{single_study_decoder}
+\note{Each study is a one-batch dataset, so there is no study map: with the decoder off, generation has no neural component. Same settings as the full-cohort factorial (learned Gaussian prior, gate off, 100k reads); decoder-free latents have one coordinate per likelihood parameter, neural ones 16. Vatanen, HMP, Yachida and JieZ use the cMD--4 taxa; LifeLinesDeep, Mehta and Xie use their own pooled taxa. Per-study values are in presentation\_assets/data/single\_study\_decoder.csv.}
+\end{frame}
+
+\begin{frame}{Single Studies: Generation vs.\ Reconstruction Covariance}
+{\small The same seven fits. Left: samples generated from the prior. Right: held-out samples encoded and decoded ten times each.}
+\plot[.76]{single_study_prior_posterior_cov}
+\note{Off-diagonal CLR covariance error, 0 = real, 1 = zero covariance; mean over the seven studies of five-seed means. Generation is debiased; reconstruction compares reconstructions with the real rows they came from. A large left-minus-right gap is a prior/posterior mismatch.}
+\end{frame}
+
+\begin{frame}{Healthy Studies, Each Fit Alone: Neural Decoder On vs.\ Off}
+{\small All 36 healthy cMD studies, each fit on its own on a shared set of 137 taxa. Values average over studies and five seeds.}
+\plot[.74]{healthy_single_decoder}
+\note{Same settings as the seven-study slides, now for every study in the healthy cohort. Without a study map, turning the decoder off leaves no neural component in generation. Covariance: off-diagonal CLR error, 0 = real, 1 = zero covariance. Per-study values are in presentation\_assets/data/healthy\_single\_decoder.csv.}
+\end{frame}
+
+\begin{frame}{Healthy Studies Alone: Generation vs.\ Reconstruction Covariance}
+{\small The same 36 fits. Left: samples generated from the prior. Right: held-out samples encoded and decoded ten times each.}
+\plot[.74]{healthy_single_prior_posterior_cov}
+\note{Off-diagonal CLR covariance error, 0 = real, 1 = zero covariance; mean over 36 studies of five-seed means. A large left-minus-right gap is a prior/posterior mismatch.}
+\end{frame}
+
+\begin{frame}{Stochastic vs. Deterministic Sampling}
+{\small The study-conditioned neural fits on the healthy cohort, with only the output sampling changed.}
+\plot[.76]{healthy_sampling_comparison}
+\note{Separate output randomness from the final count draw. Deterministic here means conditional on the latent draw. DM/DTM use split/composition means; Gaussian models use their output locations; PLN--Tree follows chain locations.}
+\end{frame}
+
+\begin{frame}[label=main-root]{Root-Count Analysis and Thresholding}
+\applinks{\goto{app-fixeddepth}{Fixed-depth grid}}{\small LTN on four cMD cohorts, five seeds. Upper rows take each sample's depth from the data; lower rows fix it.}
+\plot[.74]{depth_cutoff_joint}
+\note{Rows above the white line take each sample's depth from the data (observed, observed divided by 1000, or a per-study Poisson); rows below fix every sample at one depth. Columns zero out, at generation, any taxon below the cutoff probability. Each arm is scored against its own resampled data, so compare within a row rather than claiming a biological optimum.}
+\end{frame}
+
+\begin{frame}{Other Axes Considered}
+{\small Held-out prior Bray--Curtis on cMD--4, the healthy cohort and HMC unless noted.}
+\vspace{4pt}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.49\textwidth}
+\small
+\begin{itemize}\itemsep5pt
+\item \textbf{Study map.} Linear, FiLM, MLP, cross-attention and MrVI-style attention. Cross-attention is best or close for every likelihood; the others fall behind as the number of studies grows.
+\item \textbf{Output covariance.} Diagonal, low-rank, full and graphical lasso. More structure helps LTN only slightly and does not help LN.
+\item \textbf{Covariance that depends on \(\bm z\).} Small gains at best; the full version is unstable.
+\item \textbf{Random-effect amortization.} A stochastic study effect with its own posterior gives small gains for DM, DTM and PLN--Tree, and none for LTN.
+\end{itemize}
+\end{column}
+\begin{column}{.49\textwidth}
+\small
+\begin{itemize}\itemsep5pt
+\item \textbf{Loss.} The MrVI penalty on the study residual hurts as it grows (healthy DM 0.048 to 0.116 at \(\lambda_z=10\)); KL warm-up schedules barely matter.
+\item \textbf{Prior on \(\bm u\).} Learned Gaussian, mixture, VampPrior and Dirichlet change little; none fixes LTN.
+\item \textbf{Tree.} Randomly relabeled tips do no worse than the real phylogeny (decoder-free LTN, cMD--4 and cMD--10).
+\item \textbf{Low-abundance tail.} Probability cutoffs and tail temperature remove LTN's extra taxa but do not improve its overall fit; a pseudocount on absent taxa does not help either.
+\end{itemize}
+\end{column}
+\end{columns}
+\note{Study map, healthy DM: multi-head cross-attention 0.048, linear 0.073, FiLM 0.087, MrVI-style attention 0.100; HMC DM 0.025 vs 0.129 for MrVI-style attention. Covariance, healthy: LN diagonal 0.160 vs 0.170 for full; LTN 0.117 diagonal vs 0.105 full. Amortization, healthy: DM 0.048 to 0.040, PLN-Tree 0.026 to 0.018, LTN 0.117 unchanged. Prior, healthy LTN: 0.121 standard, 0.120 learned Gaussian, 0.122 mixture, 0.126 VampPrior.}
+\end{frame}
+
+\begin{frame}[label=main-concl]{Conclusions}
+\begin{itemize}\itemsep8pt
+\item \applinks{\goto{app-latent}{Latent spaces \(u\) and \(z\)}\,\goto{app-dmmix}{DM latent mixture}} With study conditioning and a neural decoder, DM and DTM recover most of the between-taxon covariance; LTN recovers little.
+\item DTM over-regularizes toward its prior: it learns each study's distribution well, but its reconstructions keep little of the individual sample.
+\item LTN encodes existing samples well, but its prior does not match its posterior, so generation falls short of reconstruction.
+\item With no neural network at all, DM recovers none of the covariance and LTN the most: LTN's covariance comes from its likelihood, DM's from the neural maps.
+\item Bray--Curtis mostly measures one-taxon fit; dependence needs a covariance measure debiased against sampling noise.
+\item Root count and thresholding directly affect generated sparsity.
+\end{itemize}
+\note{Healthy cohort, off-diagonal CLR covariance error (0 = real, 1 = zero covariance), study-conditioned neural fits. Generation: DM 0.39, DTM 0.39, LTN 0.89. Reconstruction: DM 0.69, DTM 0.71, LTN 0.34 (0.21 when trained to convergence). Paired reconstruction Bray--Curtis on the same cohort: DTM 0.61, LTN 0.11. DTM's latent carries about 8 nats per sample against LTN's 330. Study off, no decoder: DM 0.99, DTM 0.94, LTN 0.84. LifeLinesDeep decoder-free pilot: DM 1.00, LTN 0.80. Part of LTN's mismatch is study information carried by its output residual, phi minus mu(z), whose prior is shared across studies (not the deterministic study residual g(u, s)). Decoder and HMC covariance panels use refits of the same held-out configurations.}
+\end{frame}
+
+\appendix
+\setbeamertemplate{page number in head/foot}{Appendix \insertframenumber}
+\setcounter{framenumber}{0}
+\begin{frame}[label=app-latent]{Appendix: where reconstruction and generation draw in \(u\) and \(z\)}
+\back{main-genrec}{\scriptsize Healthy cMD cohort (36 studies), study-conditioned neural DM and LTN; colored points: encoded training samples of the three largest studies; contours: prior draws. Seed 0 shown.}
+\plot[.71]{latent_uz_posterior_vs_prior}
+\note{Each panel projects one space onto the top two principal components of the encoded training samples. Study readout = balanced accuracy of a logistic regression predicting the study, as a multiple of chance, computed in the full space. Prior off-support = share of prior draws farther from every encoded sample than 95 percent of encoded samples are from their nearest neighbour. Three-seed means: DM u 1.7x chance and 9 percent; DM z 35x and 12 percent; LTN u 8.9x and 24 percent; LTN z 33x and 21 percent. DM keeps u shared and puts the study in z, as designed; LTN leaks the study into u and its prior covers regions the encoder never uses. LTN's output residual, phi minus mu(z) (not shown), carries the study at 22x chance.}
+\end{frame}
+
+\begin{frame}[label=app-latent-s1]{Appendix: the same view, second seed}
+\back{main-genrec}{\scriptsize Identical setting to the previous slide; seed 1 holds out a different 30\% of every study and trains from a different initialization.}
+\plot[.71]{latent_uz_posterior_vs_prior_s1}
+\note{A different train/test split and training seed give the same picture: DM's u is shared across studies and z carries the study; LTN's u carries the study and its prior covers regions the encoder does not use.}
+\end{frame}
+
+\begin{frame}[label=app-gap]{Appendix: closing LTN's prior/posterior gap}
+\applinks{\hyperlink{main-genrec}{\beamerreturnbutton{Back}}\,\goto{app-latent-beta}{Latent spaces at \(\beta=8\)}\,\goto{app-residual}{Why LTN fails}}{\small Healthy cohort, study-conditioned LTN with a neural decoder, trained to convergence over five seeds. A larger \(\beta\) weights the KL terms more; richer priors replace the Gaussian on \(\bm u\); the last rows remove LTN's output residual, so \(\bm\phi_n=\bm\mu_\theta(\bm z_n)\).}
+\plot[.64]{ltn_gap_attempts}
+\note{Raising beta from 1 to 8 cut the u KL from 40 to 13.5 nats and the output-residual KL from 289 to 191, at about 800 nats of reconstruction, yet generation stayed at 0.91--0.92 and Bray--Curtis at about 0.115. The richer priors are a learned mixture of 10 Gaussians and a VampPrior with 100 pseudo-inputs. Colors are per column; lower is better everywhere.}
+\end{frame}
+
+\begin{frame}[label=app-latent-beta]{Appendix: latent spaces at a larger KL weight}
+\back{app-gap}{\scriptsize Healthy cMD cohort, study-conditioned LTN trained to convergence: \(\beta=1\) (top) and \(\beta=8\) (bottom). Colored points: encoded training samples of the three largest studies; contours: prior draws. Seed 0.}
+\plot[.71]{latent_uz_ltn_beta}
+\note{At beta 8 the study reads out of u at 4.2x chance instead of 8.4x, and 6 percent of prior draws in u fall away from the encoded samples instead of 12 percent. z still carries the study (35x). Generation does not improve, so the remaining gap is not in u.}
+\end{frame}
+
+\begin{frame}[label=app-residual]{Appendix: why LTN's generation fails}
+\back{main-genrec}{\scriptsize Healthy cMD cohort, study-conditioned fits, three seeds. LTN rows change where the output residual \(\bm\phi_n-\bm\mu_\theta(\bm z_n)\) comes from, with \(\bm u_n\) from the prior unless the row says otherwise; ``own study's \(\bm u\)'' replays each study's training encodings, the best any prior could do.}
+\plot[.56]{ltn_residual_sources}
+{\small Given its own study's latents, LTN matches each study's composition better than DTM does, so its Bray--Curtis gap is entirely the prior. Its covariance stays worse and it still adds about 22 taxa: that part comes from Gaussian noise on the tree log-odds, which PLN-Tree shares.\par}
+\note{Five hundred draws per study, scored against each study's held-out 30 percent. Why the prior fails: the output residual carries about 290 nats per sample against 40 for u (DM and DTM carry 7 to 10 nats in all); in tree log-odds its variance is 11 times that of mu(z), and at internal nodes covering nine or more taxa mu(z) barely moves (standard deviation about 0.1 against 2.5). It also holds 5 to 7 times more between-study variation than mu(z), and the study reads out of it at 22 times chance. A single Gaussian shared across studies cannot reproduce that. Rows: the prior as trained; the pooled encodings of all studies (no Gaussian assumption, still shared); the target study's mean with the pooled within-study spread; the study's own Gaussian; the study's own encodings; the same with u drawn from those samples too. With every latent replayed, Bray-Curtis is 0.009 for LTN against 0.021 for DTM, while the covariance error is 0.50 against 0.28, and LTN adds 22 taxa against 1. The extra taxa sit at roughly 1.5 reads per 100,000: a logistic-normal composition is never exactly zero. Sibling taxa are pairs whose lowest common ancestor has two leaves; the column is their mean CLR correlation. The same pattern holds on refits of the cMD-4, cMD-10 and Disease configurations: replaying LTN's own latents takes Bray-Curtis from 0.04-0.10 to 0.002-0.010 (DTM 0.015-0.021) and covariance from 0.60-0.88 to 0.22-0.45 (DTM 0.13-0.30), with 28 to 55 extra taxa (DTM under 2). Making the residual costlier (KL weighted 8 times, or annealed from 50 to 1) moves part of the study effect into mu(z), partly through u, which a shared prior cannot reproduce; generation does not change. On the validation rows the ELBO favours DM and DTM by about 2,800 nats per sample over five seeds.}
+\end{frame}
+
+\begin{frame}[label=app-decoders]{Appendix: the six decoder distributions}
+\small
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.49\textwidth}
+\back{main-model}\textbf{DM} \refDM\\
+\(p\mid z\sim\operatorname{Dir}(\alpha(z)),\quad x\mid p,N\sim\operatorname{Mult}(N,p)\).
+\\[8pt]
+\textbf{DTM} \refDTM\\
+\(v_j\mid z\sim\operatorname{Beta}(a_j(z),b_j(z))\), independently;\\
+\(x_{L(j)}\mid x_j,v_j\sim\operatorname{Binomial}(x_j,v_j)\).
+\\[8pt]
+\textbf{LN} \refLN\\
+\(\ell\mid z\sim\Nrm(\mu(z),\Sigma)\), \(p=\operatorname{softmax}(\ell)\);\\
+\(x\mid p,N\sim\operatorname{Mult}(N,p)\).
+\end{column}
+\begin{column}{.49\textwidth}
+\textbf{LTN} \refLTN\\
+\(\psi\mid z\sim\Nrm(\mu(z),\Sigma)\);\\
+\(p=\mathcal T^{-1}(\psi)\), \(x\mid p,N\sim\operatorname{Mult}(N,p)\).
+\\[8pt]
+\textbf{PLN} \refPLN\\
+\(\phi\mid z\sim\Nrm(\mu(z),\Sigma)\),\\
+\(x_k\mid\phi\overset{\rm ind}{\sim}\operatorname{Poisson}(e^{\phi_k})\).
+\\[8pt]
+\textbf{PLN--Tree} \refPLNT\\
+\(Z^1\mid z\sim\Nrm(\mu_1(z),\Sigma_1)\), \(N\mid Z^1\sim\operatorname{Poisson}(e^{Z^1})\);\\
+\(Z^\ell\mid Z^{\ell-1},z\sim\Nrm(\mu_\ell(Z^{\ell-1},z),\Sigma_\ell)\);\\
+\(x_{\mathrm{ch}(j)}\mid x_j,Z^\ell\sim\operatorname{Mult}(x_j,\operatorname{softmax}(Z^\ell_{\mathrm{ch}(j)}))\).
+\end{column}
+\end{columns}
+\note{Fixed N is conditioned on; generated Poisson totals are floored at one.}
+\end{frame}
+
+\begin{frame}[label=app-objective]{Appendix: a complete objective with output variables}
+\small
+\back{main-model}Let \(z=f_\theta(u,s)\) and
+\(q_\phi(u,\xi\mid x,s)=q_\phi(u\mid x,s)q_\phi(\xi\mid x,u,s)\). \refVAE
+\[
+\begin{aligned}
+-\operatorname{ELBO}
+={}&-\E_q\log p_F(x,N\mid \xi,z,s)\\
+&+\KL(q_\phi(u\mid x,s)\Vert p(u))\\
+&+\E_{q(u)}\KL(q_\phi(\xi\mid x,u,s)\Vert p_F(\xi\mid z)).
+\end{aligned}
+\]
+The fitted objective anneals the KL terms by \(\beta_t\), and may add
+\[
+\beta_t\lambda_z\E_q\!\left[-\log\Nrm(g_\theta(u,s);0,\tau_z^2I)\right]
++\mathcal P_\Sigma,\qquad \tau_z\text{ fixed}.
+\]
+For a stochastic study effect \(r\), use \(z=u+r\), factor \(q=q_uq_rq_\xi\), and add
+\[
+\beta_t\E_{q(u)}\KL(q_\phi(r\mid x,u,s)\Vert p_\theta(r\mid u,s)).
+\]
+\note{Deterministic z has no KL; integrated DM/DTM use the marginal count density. Hierarchy follows Boyeau et al.}
+\end{frame}
+
+\begin{frame}[label=app-evaldefs]{Appendix: evaluation definitions}
+\footnotesize
+\back{main-eval}Equal study weights throughout.
+\par\vspace{4pt}
+For normalized compositions, \(d_{\rm BC}(p,q)=\frac12\|p-q\|_1\).
+\[
+\mathcal E_d(P,Q)=2\E d(X,Y)-\E d(X,X')-\E d(Y,Y'),
+\qquad D_{\rm prior}=B^{-1}\sum_b\mathcal E_d(P_b,Q_b).
+\]
+With \(R(x)=\sum_k\mathbf1\{x_k>0\}\),
+\[
+\begin{aligned}
+\mathrm{MSE}_{R,\rm prior}
+ &=B^{-1}\sum_b(\bar R_b^{\rm real}-\bar R_b^{\rm gen})^2,\\
+\mathrm{MSE}_{R,\rm post}
+ &=B^{-1}\sum_b(n_bM)^{-1}\sum_{n:s_n=b}\sum_{m=1}^M
+       [R(x_n)-R(\tilde x_{nm})]^2 .
+\end{aligned}
+\]
+Covariance error \(C\) on \(\operatorname{clr}_\epsilon\) coordinates (next slide), with
+\(\operatorname{clr}_\epsilon(p)_k=\log\max(p_k,\epsilon)-K^{-1}\sum_j\log\max(p_j,\epsilon)\),
+\(\epsilon=10^{-6}\).
+\note{MSE and per-seed RMSE are averaged separately. Gaussian MMD squared is no longer reported: column-shuffled training rows, which have no between-taxon dependence, score better on it than every model.}
+\end{frame}
+
+\begin{frame}[label=app-covread]{Appendix: reading the covariance error}
+\small
+\back{main-eval}For each study, compare the covariance of real held-out samples with the covariance of the model's samples (CLR coordinates), one entry per taxon pair \(j<k\):
+\[
+\text{error}=\sum_{j<k}\bigl(\Sigma^{\rm real}_{jk}-\Sigma^{\rm model}_{jk}\bigr)^2,
+\qquad
+\text{scale}=\sum_{j<k}\bigl(\Sigma^{\rm real}_{jk}\bigr)^2 .
+\]
+Reported value: \(\text{error}/\text{scale}\), with both summed over studies.
+\begin{itemize}\itemsep4pt
+\item The scale is the error of a model that generates \emph{no} covariance (\(\Sigma^{\rm model}_{jk}=0\)): then error = scale and the value is \textbf{1}.
+\item A model whose covariances match the real ones scores \textbf{0}.
+\item The value is not capped: above 1 means worse than generating no covariance (wrong sign or too large).
+\item Both sums are estimated free of sampling noise, so a perfect model scores about 0 rather than a positive floor.
+\end{itemize}
+\vspace{2pt}
+{\footnotesize Checks: real training rows 0.005; taxa shuffled independently 0.99--1.00. Reading a value: 0.39 means the error is \(\sqrt{0.39}\approx0.62\) times the size of the real covariance.}
+\end{frame}
+
+\begin{frame}[label=app-covmath]{Appendix: covariance error}
+\footnotesize
+\back{main-eval}For study \(b\), let \(X_1,\dots,X_n\) be held-out and \(Y_1,\dots,Y_m\) generated compositions in \(\operatorname{clr}_\epsilon\) coordinates, with sample covariances \(S^X,S^Y\) and centred rows \(c_i=X_i-\bar X\).
+The U-statistic for \(\Sigma_{jk}^2\), unbiased for any distribution, is
+\[
+\widehat{\Sigma^2_{jk}}(X)=\frac{n-1}{n(n-2)(n-3)}
+\Bigl[(n-1)(n-2)\bigl(S^X_{jk}\bigr)^2+S^X_{jj}S^X_{kk}-\frac{n}{n-1}\sum_{i}c_{ij}^2c_{ik}^2\Bigr].
+\]
+For independent \(X\) and \(Y\), with each taxon pair counted once,
+\[
+D_b=\sum_{j<k}\Bigl[\widehat{\Sigma^2_{jk}}(X)+\widehat{\Sigma^2_{jk}}(Y)-2S^X_{jk}S^Y_{jk}\Bigr],
+\qquad
+N_b=\sum_{j<k}\widehat{\Sigma^2_{jk}}(X),
+\]
+\[
+\E D_b=\sum_{j<k}\bigl(\Sigma^X_{jk}-\Sigma^Y_{jk}\bigr)^2,\qquad
+\E N_b=\sum_{j<k}\bigl(\Sigma^X_{jk}\bigr)^2,\qquad
+C=\frac{\sum_b D_b}{\sum_b N_b}.
+\]
+\(C=0\) when \(\Sigma^Y=\Sigma^X\); \(C=1\) when \(\Sigma^Y_{jk}=0\) for all \(j\neq k\); \(C>1\) is worse than zero covariance.
+\par\vspace{3pt}
+Reconstruction pairs \(Y\) with \(X\) (\(M\) draws per row), so it uses the plug-in
+\(D_b=\sum_{j<k}(S^X_{jk}-S^Y_{jk})^2\), \(N_b=\sum_{j<k}(S^X_{jk})^2\).
+The full Frobenius version adds the diagonal, \(\sum_j(\cdot)_{jj}+2\sum_{j<k}(\cdot)_{jk}\), i.e.\ per-taxon variances.
+\note{Checks on the healthy cohort: real training rows 0.005; taxa shuffled independently 0.99. The full Frobenius version gives shuffled data 0.67 because variances are matched, so it dilutes the dependence signal.}
+\end{frame}
+
+\begin{frame}[label=app-dmmix]{Appendix: DM still has a latent mixture}
+\small
+\back{main-covfid}The decoder-free DM used here retains a random latent state:
+\[
+\begin{gathered}
+ Z\sim\Nrm(m,\operatorname{diag}v),\qquad
+ P\mid Z\sim\operatorname{Dir}(\alpha(Z)),\\
+ \alpha_i(Z)=\exp(\min\{Z_i,20\})+10^{-4}.
+\end{gathered}
+\]
+For \(\mu_i(Z)=\alpha_i(Z)/\alpha_0(Z)\), \(\alpha_0(Z)=\sum_k\alpha_k(Z)\),
+\[
+ \operatorname{Cov}(P_i,P_j\mid Z)
+ =-\frac{\mu_i(Z)\mu_j(Z)}{\alpha_0(Z)+1},\qquad i\ne j.
+\]
+\begin{itemize}\itemsep8pt
+\item Conditional Dirichlet covariance is restricted \refDM; varying latent means add marginal covariance.
+\item LTN models covariance in tree-split log-odds \refLTN.
+\item The pilot uses learned Gaussian priors and 138 / 137 latent coordinates; the earlier neural pilot used 12 coordinates and a standard prior.
+\item These controls compare model families; the cause of the remaining performance gap is unresolved.
+\end{itemize}
+\end{frame}
+
+\begin{frame}[label=app-cohorts]{Appendix: cohorts and fitting settings}
+\small
+\back{main-model}cMD \refCMD; HMC \refHMC
+\par\vspace{7pt}
+\renewcommand{\arraystretch}{1.4}
+\begin{tabular}{lrrrrr}
+\toprule
+Cohort & Samples & Studies & Latent / hidden & Layers & Batch / max epochs\\
+\midrule
+cMD--4 & 1,340 & 4 & 12 / 96 & 2 & 192 / 600\\
+cMD--10 & 7,850 & 10 & 12 / 96 & 2 & 192 / 600\\
+Disease & 10,060 & 45 & 16 / 128 & 2 & 256 / 600\\
+Healthy & 7,433 & 36 & 16 / 128 & 2 & 256 / 600\\
+HMC & 109,443 & 322 & 16 / 256 & 4 & 1024 / 150\\
+\bottomrule
+\end{tabular}
+\vspace{9pt}
+\begin{itemize}\itemsep5pt
+\item Adam, learning rate 0.002; patience 60; 15\% validation within the 70\% training pool.
+\item Seeds \(0,\ldots,4\) vary training and within-study 70/30 splits; scoring seed 0.
+\item Standard Normal prior and gates off in the main comparison.
+\item Decoder-free healthy controls use a learned diagonal Gaussian prior; no-study-map covariance pilots use three seeds.
+\end{itemize}
+\end{frame}
+
+\begin{frame}[label=app-fixeddepth]{Appendix: fixed-depth and cutoff grid}
+\back{main-root}{\small LTN on four cMD cohorts with every sample fixed at one depth, over five seeds; columns zero out taxa below the cutoff at generation.}
+\plot[.72]{fixed_depth_grid}
+\note{All three panels come from the same scorer as the main slides. The best depth depends on the measure, and each depth is scored against data resampled to that depth, so this is not a biological optimum.}
+\end{frame}
+
+\begin{frame}[allowframebreaks]{References}
+\footnotesize
+\bibliographystyle{plainnat}
+\bibliography{presentation_assets/references}
+\end{frame}
+\end{document}

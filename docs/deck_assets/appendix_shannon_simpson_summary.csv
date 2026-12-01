@@ -1,0 +1,5 @@
+cohort,metric,real_mean,ltn_mean,dtm_mean,ltn_abs_err,dtm_abs_err
+Healthy 12+ CMD,Shannon,2.5650296,2.8358996,2.7257147,0.27086997,0.16068506
+Healthy 12+ CMD,Simpson,0.834193,0.8655016,0.8721103,0.03130859,0.037917316
+Disease non-newborn CMD,Shannon,2.5516267,2.7902534,2.6929548,0.23862672,0.1413281
+Disease non-newborn CMD,Simpson,0.8341213,0.8597708,0.8645979,0.025649488,0.03047663

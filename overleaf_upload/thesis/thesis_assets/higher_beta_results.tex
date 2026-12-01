@@ -1,0 +1,32 @@
+\begin{table}[!ht]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\caption[KL-weight schedules for LTN.]{LTN KL schedules ($\beta$ on $\mathrm{KL}_u$ only) versus DTM ($\beta=1$). Annealing: 300-epoch hold, then 100 epochs per decade; only MoG(10) is learned. Mean $\pm$ 95\% CI, seeds 0--2.}
+\label{tab:higher-beta}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llrrr}
+\toprule
+Model / prior & Schedule & BC prior / posterior & $F_p$ prior & Richness RMSE \\
+\midrule
+DTM / Gaussian prior & $\beta=1$ & 0.0256 $\pm$ 0.0040 / 0.6448 $\pm$ 0.0137 & 0.840 $\pm$ 0.026 & 4.33 $\pm$ 0.40 \\
+\midrule
+LTN / Gaussian prior & $\beta=1$ & 0.1138 $\pm$ 0.0066 / 0.0661 $\pm$ 0.0112 & 0.967 $\pm$ 0.007 & 38.36 $\pm$ 1.50 \\
+LTN / Gaussian prior & $100\to1$ & 0.0997 $\pm$ 0.0068 / 0.0547 $\pm$ 0.0061 & 0.949 $\pm$ 0.010 & 37.27 $\pm$ 1.37 \\
+LTN / Gaussian prior & $100\to10$ & 0.1004 $\pm$ 0.0076 / 0.0554 $\pm$ 0.0047 & 0.953 $\pm$ 0.001 & 37.54 $\pm$ 0.65 \\
+LTN / Gaussian prior & $1000\to10$ & 0.1009 $\pm$ 0.0079 / 0.0557 $\pm$ 0.0057 & 0.955 $\pm$ 0.012 & 37.61 $\pm$ 0.53 \\
+\addlinespace
+LTN / Dirichlet prior & $\beta=1$ & 0.1021 $\pm$ 0.0129 / 0.0558 $\pm$ 0.0051 & 0.955 $\pm$ 0.027 & 37.69 $\pm$ 1.53 \\
+LTN / Dirichlet prior & $100\to1$ & 0.1022 $\pm$ 0.0083 / 0.0532 $\pm$ 0.0019 & 0.958 $\pm$ 0.019 & 37.11 $\pm$ 0.69 \\
+LTN / Dirichlet prior & $100\to10$ & 0.1007 $\pm$ 0.0094 / 0.0581 $\pm$ 0.0144 & 0.951 $\pm$ 0.013 & 38.11 $\pm$ 2.72 \\
+LTN / Dirichlet prior & $1000\to10$ & 0.1038 $\pm$ 0.0067 / 0.0548 $\pm$ 0.0013 & 0.959 $\pm$ 0.020 & 37.25 $\pm$ 1.10 \\
+\addlinespace
+LTN / MoG(10) & $\beta=1$ & 0.1118 $\pm$ 0.0062 / 0.0734 $\pm$ 0.0102 & 0.964 $\pm$ 0.006 & 40.39 $\pm$ 3.03 \\
+LTN / MoG(10) & $100\to1$ & 0.0980 $\pm$ 0.0054 / 0.0556 $\pm$ 0.0063 & 0.949 $\pm$ 0.008 & 37.27 $\pm$ 1.53 \\
+LTN / MoG(10) & $100\to10$ & 0.0980 $\pm$ 0.0067 / 0.0557 $\pm$ 0.0052 & 0.950 $\pm$ 0.017 & 37.47 $\pm$ 1.82 \\
+LTN / MoG(10) & $1000\to10$ & 0.0990 $\pm$ 0.0075 / 0.0558 $\pm$ 0.0038 & 0.954 $\pm$ 0.014 & 37.53 $\pm$ 1.81 \\
+\addlinespace
+\bottomrule
+\end{tabular}
+}
+\end{table}

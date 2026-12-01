@@ -1,0 +1,13 @@
+decoder,arm,ratio
+DM,MLP-direct,0.8267646038218063
+DM,$u\!\to\!z$ conditioner,0.9139337838085256
+DTM,MLP-direct,0.8914234102344216
+DTM,$u\!\to\!z$ conditioner,0.9611094009583333
+LN,MLP-direct,0.9577068301256956
+LN,$u\!\to\!z$ conditioner,0.9772660711298004
+LTN,MLP-direct,0.9164488013009784
+LTN,$u\!\to\!z$ conditioner,0.9361239862808801
+PLN,MLP-direct,0.9869527159826912
+PLN,$u\!\to\!z$ conditioner,0.9589106099776291
+PLN--Tree,MLP-direct,0.742715875442639
+PLN--Tree,$u\!\to\!z$ conditioner,0.7286311123529631

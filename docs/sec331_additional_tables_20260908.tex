@@ -1,0 +1,117 @@
+% Requires \usepackage{booktabs}. Generated from the investigation CSV files.
+
+\begin{table}[!ht]
+\centering\small
+\caption{Post-hoc tail-temperature calibration of each selected LTN checkpoint. Temperature and cutoff were chosen using one half of each batch; results use the other half, 128 prior draws per batch and three fresh sampling seeds. These are fixed-checkpoint calibration checks, not held-out validation of VAE training. Richness MSE is the equal-batch squared error of batch mean richness. PR model names elsewhere mean Poisson-root adaptations.}
+\label{tab:ltn-tail-prior}
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+Cohort & $T$ & $c$ & MSE, base & MSE, tail & Reduction & BC, base & BC, tail \\
+\midrule
+comb4 & 0.30 & 0.01 & 8116.3 & 168.0 & 97.9\% & 0.0988 & 0.1038 \\
+comb10 & 0.30 & 0.001 & 3832.9 & 226.8 & 94.1\% & 0.0997 & 0.1006 \\
+dis nn & 0.30 & 0.001 & 4353.6 & 259.0 & 94.1\% & 0.1156 & 0.1163 \\
+hlth nn & 0.30 & 0.001 & 4145.9 & 275.1 & 93.4\% & 0.1134 & 0.1140 \\
+hmc qc & 0.50 & 0.001 & 1172.3 & 403.1 & 65.6\% & 0.2178 & 0.2177 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[!ht]
+\centering\small
+\caption{Posterior reconstruction under the same prior-calibrated LTN tail temperatures. Up to 32 evaluation observations per batch, four posterior count draws each, three sampling seeds; all summaries weight batches equally. FP/FN are extra/missing taxa per reconstructed sample.}
+\label{tab:ltn-tail-posterior}
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+Cohort & MSE, base & MSE, tail & BC, base & BC, tail & FP, base & FP, tail & FN, tail \\
+\midrule
+comb4 & 8505.5 & 208.2 & 0.1411 & 0.1548 & 89.7 & 18.0 & 11.2 \\
+comb10 & 4266.7 & 74.3 & 0.0508 & 0.0509 & 63.9 & 10.1 & 4.2 \\
+dis nn & 4820.3 & 28.8 & 0.0388 & 0.0396 & 67.9 & 5.2 & 3.8 \\
+hlth nn & 4249.2 & 27.2 & 0.0352 & 0.0361 & 63.8 & 4.6 & 3.7 \\
+hmc qc & 442.1 & 16.6 & 0.0273 & 0.0277 & 19.7 & 1.3 & 2.9 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[!ht]
+\centering\small
+\caption{Fresh fixed-checkpoint generative Bray--Curtis energy scores: mean and sample standard deviation over three Monte Carlo seeds. Each selected checkpoint uses 128 prior samples per batch, distance cap 64, and equal batch weighting. These standard deviations exclude training-seed and model-selection uncertainty.}
+\label{tab:sec331-monte-carlo}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Model & comb4 & comb10 & dis nn & hlth nn & hmc qc \\
+\midrule
+DM & $0.0323 \pm 0.0018$ & $0.0282 \pm 0.0018$ & $0.0368 \pm 0.0006$ & $0.0449 \pm 0.0015$ & $0.0184 \pm 0.0004$ \\
+DTM & $0.0540 \pm 0.0013$ & $0.0141 \pm 0.0019$ & $0.0376 \pm 0.0016$ & $0.0446 \pm 0.0022$ & $0.0112 \pm 0.0001$ \\
+LTN & $0.0948 \pm 0.0058$ & $0.0988 \pm 0.0042$ & $0.1146 \pm 0.0016$ & $0.1161 \pm 0.0016$ & $0.2180 \pm 0.0009$ \\
+LN & $0.1197 \pm 0.0062$ & $0.1704 \pm 0.0060$ & $0.1773 \pm 0.0011$ & $0.1766 \pm 0.0019$ & $0.2516 \pm 0.0005$ \\
+PR-LN & $0.1095 \pm 0.0088$ & $0.1647 \pm 0.0042$ & $0.1767 \pm 0.0013$ & $0.1820 \pm 0.0028$ & $0.2549 \pm 0.0017$ \\
+PR-LTN & $0.1920 \pm 0.0073$ & $0.3411 \pm 0.0105$ & $0.3297 \pm 0.0044$ & $0.3222 \pm 0.0138$ & $0.3187 \pm 0.0018$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[!ht]
+\centering\small
+\caption{Controlled free-bits ablation from the saved scores: identical cohort, family, and mhattn conditioner; free bits 0 versus 0.25. Batch accuracy is divided by the exact chance level, so 1 denotes chance. A low batch score alone does not establish preservation of biological information.}
+\label{tab:sec331-freebits}
+\begin{tabular}{@{}llrrrrrr@{}}
+\toprule
+Cohort & Model & Gen BC, 0 & Gen BC, .25 & $u$/chance, 0 & $u$/chance, .25 & GT BC, 0 & GT BC, .25 \\
+\midrule
+comb4 & DM & 0.0428 & 0.0315 & 1.02 & 0.99 & 0.697 & 0.647 \\
+comb4 & DTM & 0.0519 & 0.0619 & 2.58 & 2.63 & 0.853 & 0.855 \\
+comb10 & DM & 0.0362 & 0.0313 & 1.14 & 1.09 & 0.587 & 0.578 \\
+comb10 & DTM & 0.0306 & 0.0138 & 2.98 & 1.10 & 0.661 & 0.606 \\
+dis nn & DM & 0.0497 & 0.0356 & 1.30 & 1.06 & 0.570 & 0.540 \\
+dis nn & DTM & 0.0347 & 0.0396 & 2.90 & 3.15 & 0.629 & 0.624 \\
+hlth nn & DM & 0.0502 & 0.0440 & 1.83 & 1.15 & 0.570 & 0.557 \\
+hlth nn & DTM & 0.0688 & 0.0406 & 9.83 & 4.10 & 0.655 & 0.636 \\
+hmc qc & DM & 0.0193 & 0.0190 & 2.40 & 1.46 & 0.407 & 0.389 \\
+hmc qc & DTM & 0.0117 & 0.0121 & 2.17 & 1.50 & 0.431 & 0.413 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[!ht]
+\centering\small
+\caption{Selected checkpoint configurations. Selection minimizes the original saved generative Bray--Curtis score across each family's candidate cells, including the free-bits anchor. All use training seed 42; PR-LN and PR-LTN denote the implemented Poisson-root LN/LTN adaptations. Best/cap shows the validation-loss minimum epoch and the training cap; reaching the cap is not evidence of convergence.}
+\label{tab:sec331-winner-configs}
+\begin{tabular}{@{}llllrrr@{}}
+\toprule
+Cohort & Model & Covariance & $u\to z$ & Free bits & Best/cap & Parameters \\
+\midrule
+comb4 & DM & -- & mhattn & 0.25 & 115/600 & 137,730 \\
+comb4 & DTM & -- & xattn1 & 0 & 6/600 & 145,254 \\
+comb4 & LTN & lowrank & linear & 0 & 163/600 & 158,576 \\
+comb4 & LN & glasso1 & mhattn & 0 & 123/600 & 189,480 \\
+comb4 & PR-LN & glasso1 & mhattn & 0 & 179/600 & 189,578 \\
+comb4 & PR-LTN & glasso1 & mhattn & 0 & 30/600 & 188,891 \\
+comb10 & DM & -- & linear & 0 & 78/600 & 127,792 \\
+comb10 & DTM & -- & mhattn & 0.25 & 84/600 & 150,434 \\
+comb10 & LTN & lowrank & linear & 0 & 368/600 & 155,816 \\
+comb10 & LN & lowrank & linear & 0 & 406/600 & 156,212 \\
+comb10 & PR-LN & glasso10 & mhattn & 0 & 410/600 & 184,142 \\
+comb10 & PR-LTN & lowrank & film & 0 & 385/600 & 155,846 \\
+dis nn & DM & -- & mhattn & 0.25 & 86/600 & 236,784 \\
+dis nn & DTM & -- & mhattn & 0 & 35/600 & 254,974 \\
+dis nn & LTN & glasso100 & mhattn & 0 & 433/600 & 294,013 \\
+dis nn & LN & glasso1 & mhattn & 0 & 586/600 & 294,816 \\
+dis nn & PR-LN & glasso10 & mhattn & 0 & 572/600 & 294,946 \\
+dis nn & PR-LTN & lowrank & film & 0 & 447/600 & 261,910 \\
+hlth nn & DM & -- & mhattn & 0.25 & 56/600 & 232,393 \\
+hlth nn & DTM & -- & mhattn & 0.25 & 24/600 & 249,680 \\
+hlth nn & LTN & glasso1 & mhattn & 0 & 598/600 & 285,856 \\
+hlth nn & LN & glasso100 & mhattn & 0 & 592/600 & 286,645 \\
+hlth nn & PR-LN & glasso1 & mhattn & 0 & 597/600 & 286,775 \\
+hlth nn & PR-LTN & lowrank & xattn1 & 0 & 470/600 & 260,050 \\
+hmc qc & DM & -- & xattn1 & 0 & 132/150 & 1,452,082 \\
+hmc qc & DTM & -- & mhattn & 0 & 124/150 & 1,493,250 \\
+hmc qc & LTN & lowrank & xattn1 & 0 & 147/150 & 1,519,036 \\
+hmc qc & LN & diag & mhattn & 0 & 149/150 & 1,527,560 \\
+hmc qc & PR-LN & diag & mhattn & 0 & 150/150 & 1,527,818 \\
+hmc qc & PR-LTN & diag & mhattn & 0 & 149/150 & 1,526,790 \\
+\bottomrule
+\end{tabular}
+\end{table}

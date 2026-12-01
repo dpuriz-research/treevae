@@ -1,0 +1,23 @@
+TITLE
+Generative Models of Heterogeneity in Compositional Microbiome Data and the Batch-Corrected Latent Space
+
+AUTHORS
+Daniel Purizhansky
+
+ABSTRACT (1617 characters; arXiv limit 1920)
+Pooling microbiome studies increases sample size but introduces study-level technical variation that is often confounded with biology. We adapt the hierarchical latent structure of multi-resolution variational inference (MrVI) to compositional count data: a shared latent representation u is mapped to a study-specific representation z by a learned study residual, and z parameterizes a count likelihood. Within this framework we compare six likelihoods (Dirichlet-multinomial, Dirichlet-tree multinomial (DTM), logistic-normal, logistic-tree normal (LTN), Poisson log-normal and PLN-Tree) together with study maps, output covariances, latent priors, latent-deviation penalties, random-effect amortization and KL schedules, on four curatedMetagenomicData cohorts and the Human Microbiome Compendium, scoring every model on held-out samples from each study. Tree-structured likelihoods improve study-conditioned generation over their flat counterparts, lowering a Bray-Curtis energy statistic by 43%, 35% and 87% on a pooled cohort of healthy non-newborn donors, and cross-attention study maps perform best on the larger cohorts. The simplest tree model, DTM, generates held-out samples about 3.8 times more faithfully than LTN despite its restricted conditional covariance, whereas LTN reconstructs held-out samples far more accurately (82% lower Bray-Curtis). Neither richer or sample-dependent covariances, alternative priors, nor stronger KL regularization closes LTN's generation gap, suggesting that how variation is allocated between the latent space and the likelihood matters more than covariance flexibility.
+
+COMMENTS
+Master's thesis, Department of Statistics, University of Chicago (2026). 53 pages, 21 figures, 20 tables.
+
+PRIMARY CATEGORY
+stat.ML (Machine Learning)
+
+CROSS-LISTS
+q-bio.QM (Quantitative Methods); stat.ME (Methodology)
+
+LICENSE
+CC BY 4.0
+
+UPLOAD
+_dist/arxiv_submission.tar.gz  (compiler: pdflatex; thesis.bbl included)

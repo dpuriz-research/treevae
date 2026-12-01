@@ -1,0 +1,5 @@
+seed,family,run_dir,space,n_posterior,n_training_plotted,n_test_plotted,n_training_reference,n_test,n_validation_excluded,dim,study_readout_x_chance,prior_off_support,pc1_var,pc2_var
+0,LTN beta=1,outputs/u_only_beta_20261111/runs/ltn_mog10_base_s0,u,4425,4425,0,4425,2228,780,16,8.879403325902974,0.09,21.189703,10.833874
+0,LTN beta=1,outputs/u_only_beta_20261111/runs/ltn_mog10_base_s0,z,4425,4425,0,4425,2228,780,16,33.01658297301741,0.1215,16.960903,12.87757
+0,LTN annealed,outputs/u_only_beta_20261111/runs/ltn_mog10_b100_to1_s0,u,4425,4425,0,4425,2228,780,16,5.744072280549622,0.0515,7.360778,6.958891
+0,LTN annealed,outputs/u_only_beta_20261111/runs/ltn_mog10_b100_to1_s0,z,4425,4425,0,4425,2228,780,16,36.0,0.0485,24.35787,19.722616

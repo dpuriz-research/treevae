@@ -1,30 +1,30 @@
 #!/usr/bin/env python
 """
 uz_penalty_plot.py — MrVI-style u->z sample-effect ("penalty") analysis for the
-disease (s_n) covariate.
+batch (s_n) covariate.
 
-In this model z = uz(u, s) = z_base + eps_n, where eps_n is the disease-specific
+In this model z = uz(u, s) = z_base + eps_n, where eps_n is the batch-specific
 delta from the u->z module (FiLM / linear / mlp / attention).  ||eps_n|| is the
 magnitude of the sample effect — exactly the quantity MrVI regularises (cf.
 LightweightUZ.embedding_penalty L2 on the sample embeddings).  A large ||eps||
-for a disease means the model attributes a big shift in microbiome composition to
+for a batch means the model attributes a big shift in microbiome composition to
 that label; ~0 means the label is treated like the unconditional baseline.
 
 Counterfactual convention (MrVI): a FIXED reference population of real-cell
-latents u is pushed through uz under each disease label, so effects are compared
+latents u is pushed through uz under each batch label, so effects are compared
 on the same cells.
 
 Three panels (one figure, <run>/uz_penalty/uz_penalty.png):
-  (a) per-disease mean ||eps|| (the penalty), ranked, annotated with n samples.
-  (b) realised per-sample ||eps|| using each sample's OWN disease label (boxes,
-      top diseases by n) — the effect actually applied in training.
-  (c) disease x disease counterfactual distance matrix mean_u ||eps(s)-eps(s')||,
+  (a) per-batch mean ||eps|| (the penalty), ranked, annotated with n samples.
+  (b) realised per-sample ||eps|| using each sample's OWN batch label (boxes,
+      top batches by n) — the effect actually applied in training.
+  (c) batch x batch counterfactual distance matrix mean_u ||eps(s)-eps(s')||,
       hierarchically clustered (MrVI sample-sample distance heatmap).
 
 Outputs:
   uz_penalty.png
-  uz_penalty.csv              per-disease n, mean/median ||eps||
-  uz_counterfactual_dist.csv  disease x disease counterfactual distance matrix
+  uz_penalty.csv              per-batch n, mean/median ||eps||
+  uz_counterfactual_dist.csv  batch x batch counterfactual distance matrix
 
 Usage:
     python experiments/uz_penalty_plot.py --run outputs/treevae/default
@@ -63,7 +63,7 @@ def main():
     ap.add_argument("--ref", type=int, default=2000,
                     help="reference population size (real-cell u's pushed through uz)")
     ap.add_argument("--top", type=int, default=25,
-                    help="diseases (by sample count) to show in (b) and the heatmap")
+                    help="batches (by sample count) to show in (b) and the heatmap")
     ap.add_argument("--seed", type=int, default=0)
     args = ap.parse_args()
 
@@ -76,19 +76,20 @@ def main():
     rng = np.random.default_rng(args.seed)
 
     if model.uz is None:
-        log.error("model has no u->z module (n_labels<=1): nothing to plot. "
-                  "Train with a multi-level label_col (e.g. disease).")
+        log.error("model has no u->z module (unconditional): nothing to plot. "
+                  "Train with a multi-level label_col (e.g. batch).")
         return
     uz_type = getattr(model, "uz_type", "?")
     log.info(f"uz module: {type(model.uz).__name__} (uz_type={uz_type})  "
-             f"n_labels={model.n_labels}")
+             f"n_levels={getattr(model, 'n_levels', 1)}")
 
     md = bundle["metadata"].reset_index(drop=True)
     counts_t = bundle["dataset"].counts
-    s_n = bundle["dataset"].s_n.numpy()
+    # The modelled covariate s_n IS the batch (see src/treevae/model.py), so the
+    # u->z residual eps measures the BATCH effect on the latent, per study.
     b_n = bundle["b_n"]
-    # label index -> disease string, and per-label sample count
-    idx2lab = (md.drop_duplicates("sample_idx").set_index("sample_idx")["sample_label"]
+    s_n = b_n.numpy()
+    idx2lab = (md.drop_duplicates("batch_idx").set_index("batch_idx")["batch_label"]
                .to_dict())
     lab_count = pd.Series(s_n).value_counts().to_dict()
 
@@ -109,10 +110,10 @@ def main():
             E[i] = eps.numpy()
     eps_norm = np.linalg.norm(E, axis=2)                              # (S, R)
 
-    # ── per-disease penalty table ─────────────────────────────────────────────
+    # ── per-batch penalty table ─────────────────────────────────────────────
     rows = []
     for i, s in enumerate(present):
-        rows.append(dict(label_idx=int(s), disease=idx2lab.get(s, f"label{s}"),
+        rows.append(dict(level_idx=int(s), batch=idx2lab.get(s, f"batch{s}"),
                          n=int(lab_count.get(s, 0)),
                          eps_mean=float(eps_norm[i].mean()),
                          eps_median=float(np.median(eps_norm[i])),
@@ -126,7 +127,7 @@ def main():
     # realised per-sample ||eps|| using each sample's OWN label (for panel b)
     top_labels = [s for s, _ in sorted(lab_count.items(), key=lambda kv: -kv[1])][:args.top]
     pos_in_present = {s: i for i, s in enumerate(present)}
-    realised = {}                                                    # disease -> array
+    realised = {}                                                    # batch -> array
     with torch.no_grad():
         for s in top_labels:
             sel = np.where(s_n == s)[0]
@@ -134,11 +135,11 @@ def main():
                 sel = rng.choice(sel, args.ref, replace=False)
             u_s = model.encode_u(counts_t[sel], b_n[sel])
             _, eps = model.uz(u_s, torch.full((len(sel),), int(s), dtype=torch.long))
-            realised[idx2lab.get(s, f"label{s}")] = np.linalg.norm(eps.numpy(), axis=1)
+            realised[idx2lab.get(s, f"batch{s}")] = np.linalg.norm(eps.numpy(), axis=1)
 
-    # ── disease x disease counterfactual distance (top labels) ────────────────
+    # ── batch x batch counterfactual distance (top labels) ────────────────
     top_pos = [pos_in_present[s] for s in top_labels]
-    top_names = [idx2lab.get(s, f"label{s}") for s in top_labels]
+    top_names = [idx2lab.get(s, f"batch{s}") for s in top_labels]
     Et = E[top_pos]                                                  # (T, R, L)
     T = len(top_labels)
     D = np.zeros((T, T), dtype=np.float32)
@@ -159,14 +160,14 @@ def main():
     # ── collapse diagnostics: is the s_n signal actually used? ─────────────────
     # Two ways s_n can be "collapsed":
     #   (1) magnitude collapse  — ||eps|| ~ 0 vs the latent scale ||u||.
-    #   (2) label collapse      — eps is the SAME for every disease (no
+    #   (2) label collapse      — eps is the SAME for every batch (no
     #       per-label differentiation); detected by the between-label spread and
     #       the off-diagonal counterfactual distance.  Label collapse is the one
     #       that matters: a large but label-constant eps still carries no s_n
     #       signal.
     mean_u   = float(U.norm(dim=1).mean())
     mean_eps = float(eps_norm.mean())
-    # per-disease MEAN eps vector, then how much those vectors vary across labels
+    # per-batch MEAN eps vector, then how much those vectors vary across labels
     mu_s      = E.mean(1)                                         # (S, L)
     grand     = mu_s.mean(0, keepdims=True)                       # (1, L) shared part
     between   = float(np.linalg.norm(mu_s - grand, axis=1).mean())  # label-varying part
@@ -182,7 +183,7 @@ def main():
              f"(eps/u = {mean_eps/ (mean_u+1e-9):.2f})")
     log.info(f"  between-label eps spread           = {between:.3f}  "
              f"(varying/effect = {btw_ratio:.3f})")
-    log.info(f"  mean disease×disease counterfactual = {sep:.3f}  "
+    log.info(f"  mean batch×batch counterfactual = {sep:.3f}  "
              f"(separation/effect = {sep_ratio:.3f})")
     log.info(f"  VERDICT: s_n signal is {verdict}")
     stamp_df(pd.DataFrame([dict(mean_u=mean_u, mean_eps=mean_eps, between_label=between,
@@ -194,7 +195,7 @@ def main():
     fig = plt.figure(figsize=(18, 6))
     gs = fig.add_gridspec(1, 3, width_ratios=[1.1, 1.0, 1.2])
 
-    # (a) ranked per-disease penalty
+    # (a) ranked per-batch penalty
     axa = fig.add_subplot(gs[0, 0])
     show = pen.head(args.top).iloc[::-1]
     yy = np.arange(len(show))
@@ -202,10 +203,10 @@ def main():
     axa.errorbar(show.eps_mean, yy, xerr=show.eps_std, fmt="none",
                  ecolor="#888", elinewidth=.7, capsize=2)
     axa.set_yticks(yy)
-    axa.set_yticklabels([f"{d}  (n={n})" for d, n in zip(show.disease, show.n)],
+    axa.set_yticklabels([f"{d}  (n={n})" for d, n in zip(show.batch, show.n)],
                         fontsize=7)
-    axa.set_xlabel("mean ||eps||  (u→z disease penalty)")
-    axa.set_title(f"(a) per-disease effect magnitude — top {args.top}", fontsize=10)
+    axa.set_xlabel("mean ||eps||  (u→z batch penalty)")
+    axa.set_title(f"(a) per-batch effect magnitude — top {args.top}", fontsize=10)
 
     # (b) realised per-sample distribution
     axb = fig.add_subplot(gs[0, 1])
@@ -215,24 +216,24 @@ def main():
                 boxprops=dict(facecolor="#ef8636", alpha=.6))
     axb.set_yticks(np.arange(1, len(order_b) + 1)); axb.set_yticklabels(order_b, fontsize=7)
     axb.set_xlabel("per-sample ||eps||  (own label)")
-    axb.set_title("(b) realised penalty by disease", fontsize=10)
+    axb.set_title("(b) realised penalty by batch", fontsize=10)
 
     # (c) counterfactual distance heatmap
     axc = fig.add_subplot(gs[0, 2])
     im = axc.imshow(Do, cmap="magma", aspect="auto")
     axc.set_xticks(np.arange(T)); axc.set_xticklabels(names_o, rotation=90, fontsize=6)
     axc.set_yticks(np.arange(T)); axc.set_yticklabels(names_o, fontsize=6)
-    axc.set_title("(c) disease×disease counterfactual\ndistance (clustered)", fontsize=10)
+    axc.set_title("(c) batch×batch counterfactual\ndistance (clustered)", fontsize=10)
     fig.colorbar(im, ax=axc, fraction=.046, pad=.04, label="mean ||eps(s)-eps(s')||")
 
-    fig.suptitle(f"u→z disease penalty — {type(model.uz).__name__} "
+    fig.suptitle(f"u→z batch penalty — {type(model.uz).__name__} "
                  f"(uz_type={uz_type}, ref={len(ref_idx)} cells)  |  "
                  f"s_n signal: {verdict}  (sep/effect={sep_ratio:.3f})", fontsize=13)
     fig.tight_layout(rect=[0, 0, 1, 0.95])
     stamp_fig(fig); fig.savefig(out / "uz_penalty.png", dpi=120); plt.close(fig)
 
-    log.info("top diseases by u→z penalty:\n" +
-             pen.head(10)[["disease", "n", "eps_mean", "eps_std"]].to_string(index=False))
+    log.info("top batches by u→z penalty:\n" +
+             pen.head(10)[["batch", "n", "eps_mean", "eps_std"]].to_string(index=False))
     log.info(f"wrote {out/'uz_penalty.png'}, uz_penalty.csv, uz_counterfactual_dist.csv")
 
 

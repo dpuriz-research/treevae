@@ -1,0 +1,27 @@
+\subsubsection{Nominal-read threshold controls}
+\label{sec:nominal-threshold}
+Six decoders on four cMD cohorts are fitted at 1M, 10M, 50M, and 100M
+reads, with five seeds: 480 fits. Each checkpoint is scored without a
+threshold and with hard cutoffs $p_k<t/N_{\rm nominal}$ for
+$t\in\{10,100,1000\}$. Probabilities below the cutoff are set to zero,
+the survivors are renormalized, and counts are sampled. Only model outputs
+are thresholded; the training and real test profiles are unchanged.
+For LN/LTN/DM/DTM, the fixed nominal depth equals the generated total, so
+$t$ is an expected-read cutoff. PLN/PLN--Tree draw their own totals: for
+these models it is a probability cutoff indexed by nominal training depth.
+
+For LTN, mean richness MSE decreases from 5170.9 without a threshold to
+3432.5, 1839.0, and 873.3 at the three cutoffs, averaging the 16 cohort/depth
+cells within each seed. All three cutoffs improve the five-seed mean richness
+MSE in every cell, while Bray--Curtis remains near 0.100. Covariance and
+proportion-space MMD change little. CLR-MMD often improves at stronger
+cutoffs, although the conclusion is representation-dependent because the
+CLR implementation clips probabilities below $10^{-6}$.
+
+Thresholding is a targeted correction for excessive low-abundance support,
+not a universal improvement. At the strongest cutoff, DM richness MSE
+worsens from 29.6 to 312.6. The suitable cutoff also depends on depth;
+Table~\ref{tab:new-threshold-nominal} exposes that dependence rather than
+selecting a single optimum on the test results.
+\input{thesis_assets/new_threshold_nominal.tex}
+

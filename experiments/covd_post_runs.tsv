@@ -1,0 +1,508 @@
+section	group	run_dir	mode	tail_temp	tail_cutoff	sampling	family	tag
+covnodec	covnodec	outputs/covariance_nodec/s0/lld_nodec_dm	posterior	1.0	0.001	stochastic		posterior
+covnodec	covnodec	outputs/covariance_nodec/s0/lld_nodec_dtm	posterior	1.0	0.001	stochastic		posterior
+covnodec	covnodec	outputs/covariance_nodec/s0/lld_nodec_ln_glasso1	posterior	1.0	0.001	stochastic		posterior
+covnodec	covnodec	outputs/covariance_nodec/s0/lld_nodec_ltn_glasso1	posterior	1.0	0.001	stochastic		posterior
+covnodec	covnodec	outputs/covariance_nodec/s1/lld_nodec_dm	posterior	1.0	0.001	stochastic		posterior
+covnodec	covnodec	outputs/covariance_nodec/s1/lld_nodec_dtm	posterior	1.0	0.001	stochastic		posterior
+covnodec	covnodec	outputs/covariance_nodec/s1/lld_nodec_ln_glasso1	posterior	1.0	0.001	stochastic		posterior
+covnodec	covnodec	outputs/covariance_nodec/s1/lld_nodec_ltn_glasso1	posterior	1.0	0.001	stochastic		posterior
+covnodec	covnodec	outputs/covariance_nodec/s2/lld_nodec_dm	posterior	1.0	0.001	stochastic		posterior
+covnodec	covnodec	outputs/covariance_nodec/s2/lld_nodec_dtm	posterior	1.0	0.001	stochastic		posterior
+covnodec	covnodec	outputs/covariance_nodec/s2/lld_nodec_ln_glasso1	posterior	1.0	0.001	stochastic		posterior
+covnodec	covnodec	outputs/covariance_nodec/s2/lld_nodec_ltn_glasso1	posterior	1.0	0.001	stochastic		posterior
+factorial	healthy	outputs/full_healthy_factorial/s0/healthy_dm_studyon_neural	posterior	1.0	0.001	stochastic	dm	posterior
+factorial	healthy	outputs/full_healthy_factorial/s1/healthy_dm_studyon_neural	posterior	1.0	0.001	stochastic	dm	posterior
+factorial	healthy	outputs/full_healthy_factorial/s2/healthy_dm_studyon_neural	posterior	1.0	0.001	stochastic	dm	posterior
+factorial	healthy	outputs/full_healthy_factorial/s3/healthy_dm_studyon_neural	posterior	1.0	0.001	stochastic	dm	posterior
+factorial	healthy	outputs/full_healthy_factorial/s4/healthy_dm_studyon_neural	posterior	1.0	0.001	stochastic	dm	posterior
+factorial	healthy	outputs/full_healthy_factorial/s0/healthy_dm_studyon_nonneural	posterior	1.0	0.001	stochastic	dm	posterior
+factorial	healthy	outputs/full_healthy_factorial/s1/healthy_dm_studyon_nonneural	posterior	1.0	0.001	stochastic	dm	posterior
+factorial	healthy	outputs/full_healthy_factorial/s2/healthy_dm_studyon_nonneural	posterior	1.0	0.001	stochastic	dm	posterior
+factorial	healthy	outputs/full_healthy_factorial/s3/healthy_dm_studyon_nonneural	posterior	1.0	0.001	stochastic	dm	posterior
+factorial	healthy	outputs/full_healthy_factorial/s4/healthy_dm_studyon_nonneural	posterior	1.0	0.001	stochastic	dm	posterior
+factorial	healthy	outputs/full_healthy_factorial/s0/healthy_dm_studyoff_neural	posterior	1.0	0.001	stochastic	dm	posterior
+factorial	healthy	outputs/full_healthy_factorial/s1/healthy_dm_studyoff_neural	posterior	1.0	0.001	stochastic	dm	posterior
+factorial	healthy	outputs/full_healthy_factorial/s2/healthy_dm_studyoff_neural	posterior	1.0	0.001	stochastic	dm	posterior
+factorial	healthy	outputs/full_healthy_factorial/s3/healthy_dm_studyoff_neural	posterior	1.0	0.001	stochastic	dm	posterior
+factorial	healthy	outputs/full_healthy_factorial/s4/healthy_dm_studyoff_neural	posterior	1.0	0.001	stochastic	dm	posterior
+factorial	healthy	outputs/full_healthy_factorial/s0/healthy_dm_studyoff_nonneural	posterior	1.0	0.001	stochastic	dm	posterior
+factorial	healthy	outputs/full_healthy_factorial/s1/healthy_dm_studyoff_nonneural	posterior	1.0	0.001	stochastic	dm	posterior
+factorial	healthy	outputs/full_healthy_factorial/s2/healthy_dm_studyoff_nonneural	posterior	1.0	0.001	stochastic	dm	posterior
+factorial	healthy	outputs/full_healthy_factorial/s3/healthy_dm_studyoff_nonneural	posterior	1.0	0.001	stochastic	dm	posterior
+factorial	healthy	outputs/full_healthy_factorial/s4/healthy_dm_studyoff_nonneural	posterior	1.0	0.001	stochastic	dm	posterior
+factorial	healthy	outputs/full_healthy_factorial/s0/healthy_dtm_studyon_neural	posterior	1.0	0.001	stochastic	dtm	posterior
+factorial	healthy	outputs/full_healthy_factorial/s1/healthy_dtm_studyon_neural	posterior	1.0	0.001	stochastic	dtm	posterior
+factorial	healthy	outputs/full_healthy_factorial/s2/healthy_dtm_studyon_neural	posterior	1.0	0.001	stochastic	dtm	posterior
+factorial	healthy	outputs/full_healthy_factorial/s3/healthy_dtm_studyon_neural	posterior	1.0	0.001	stochastic	dtm	posterior
+factorial	healthy	outputs/full_healthy_factorial/s4/healthy_dtm_studyon_neural	posterior	1.0	0.001	stochastic	dtm	posterior
+factorial	healthy	outputs/full_healthy_factorial/s0/healthy_dtm_studyon_nonneural	posterior	1.0	0.001	stochastic	dtm	posterior
+factorial	healthy	outputs/full_healthy_factorial/s1/healthy_dtm_studyon_nonneural	posterior	1.0	0.001	stochastic	dtm	posterior
+factorial	healthy	outputs/full_healthy_factorial/s2/healthy_dtm_studyon_nonneural	posterior	1.0	0.001	stochastic	dtm	posterior
+factorial	healthy	outputs/full_healthy_factorial/s3/healthy_dtm_studyon_nonneural	posterior	1.0	0.001	stochastic	dtm	posterior
+factorial	healthy	outputs/full_healthy_factorial/s4/healthy_dtm_studyon_nonneural	posterior	1.0	0.001	stochastic	dtm	posterior
+factorial	healthy	outputs/full_healthy_factorial/s0/healthy_dtm_studyoff_neural	posterior	1.0	0.001	stochastic	dtm	posterior
+factorial	healthy	outputs/full_healthy_factorial/s1/healthy_dtm_studyoff_neural	posterior	1.0	0.001	stochastic	dtm	posterior
+factorial	healthy	outputs/full_healthy_factorial/s2/healthy_dtm_studyoff_neural	posterior	1.0	0.001	stochastic	dtm	posterior
+factorial	healthy	outputs/full_healthy_factorial/s3/healthy_dtm_studyoff_neural	posterior	1.0	0.001	stochastic	dtm	posterior
+factorial	healthy	outputs/full_healthy_factorial/s4/healthy_dtm_studyoff_neural	posterior	1.0	0.001	stochastic	dtm	posterior
+factorial	healthy	outputs/full_healthy_factorial/s0/healthy_dtm_studyoff_nonneural	posterior	1.0	0.001	stochastic	dtm	posterior
+factorial	healthy	outputs/full_healthy_factorial/s1/healthy_dtm_studyoff_nonneural	posterior	1.0	0.001	stochastic	dtm	posterior
+factorial	healthy	outputs/full_healthy_factorial/s2/healthy_dtm_studyoff_nonneural	posterior	1.0	0.001	stochastic	dtm	posterior
+factorial	healthy	outputs/full_healthy_factorial/s3/healthy_dtm_studyoff_nonneural	posterior	1.0	0.001	stochastic	dtm	posterior
+factorial	healthy	outputs/full_healthy_factorial/s4/healthy_dtm_studyoff_nonneural	posterior	1.0	0.001	stochastic	dtm	posterior
+factorial	healthy	outputs/full_healthy_factorial/s0/healthy_ln_studyon_neural	posterior	1.0	0.001	stochastic	ln	posterior
+factorial	healthy	outputs/full_healthy_factorial/s1/healthy_ln_studyon_neural	posterior	1.0	0.001	stochastic	ln	posterior
+factorial	healthy	outputs/full_healthy_factorial/s2/healthy_ln_studyon_neural	posterior	1.0	0.001	stochastic	ln	posterior
+factorial	healthy	outputs/full_healthy_factorial/s3/healthy_ln_studyon_neural	posterior	1.0	0.001	stochastic	ln	posterior
+factorial	healthy	outputs/full_healthy_factorial/s4/healthy_ln_studyon_neural	posterior	1.0	0.001	stochastic	ln	posterior
+factorial	healthy	outputs/full_healthy_factorial/s0/healthy_ln_studyon_nonneural	posterior	1.0	0.001	stochastic	ln	posterior
+factorial	healthy	outputs/full_healthy_factorial/s1/healthy_ln_studyon_nonneural	posterior	1.0	0.001	stochastic	ln	posterior
+factorial	healthy	outputs/full_healthy_factorial/s2/healthy_ln_studyon_nonneural	posterior	1.0	0.001	stochastic	ln	posterior
+factorial	healthy	outputs/full_healthy_factorial/s3/healthy_ln_studyon_nonneural	posterior	1.0	0.001	stochastic	ln	posterior
+factorial	healthy	outputs/full_healthy_factorial/s4/healthy_ln_studyon_nonneural	posterior	1.0	0.001	stochastic	ln	posterior
+factorial	healthy	outputs/full_healthy_factorial/s0/healthy_ln_studyoff_neural	posterior	1.0	0.001	stochastic	ln	posterior
+factorial	healthy	outputs/full_healthy_factorial/s1/healthy_ln_studyoff_neural	posterior	1.0	0.001	stochastic	ln	posterior
+factorial	healthy	outputs/full_healthy_factorial/s2/healthy_ln_studyoff_neural	posterior	1.0	0.001	stochastic	ln	posterior
+factorial	healthy	outputs/full_healthy_factorial/s3/healthy_ln_studyoff_neural	posterior	1.0	0.001	stochastic	ln	posterior
+factorial	healthy	outputs/full_healthy_factorial/s4/healthy_ln_studyoff_neural	posterior	1.0	0.001	stochastic	ln	posterior
+factorial	healthy	outputs/full_healthy_factorial/s0/healthy_ln_studyoff_nonneural	posterior	1.0	0.001	stochastic	ln	posterior
+factorial	healthy	outputs/full_healthy_factorial/s1/healthy_ln_studyoff_nonneural	posterior	1.0	0.001	stochastic	ln	posterior
+factorial	healthy	outputs/full_healthy_factorial/s2/healthy_ln_studyoff_nonneural	posterior	1.0	0.001	stochastic	ln	posterior
+factorial	healthy	outputs/full_healthy_factorial/s3/healthy_ln_studyoff_nonneural	posterior	1.0	0.001	stochastic	ln	posterior
+factorial	healthy	outputs/full_healthy_factorial/s4/healthy_ln_studyoff_nonneural	posterior	1.0	0.001	stochastic	ln	posterior
+factorial	healthy	outputs/full_healthy_factorial/s0/healthy_ltn_studyon_neural	posterior	1.0	0.001	stochastic	ltn	posterior
+factorial	healthy	outputs/full_healthy_factorial/s1/healthy_ltn_studyon_neural	posterior	1.0	0.001	stochastic	ltn	posterior
+factorial	healthy	outputs/full_healthy_factorial/s2/healthy_ltn_studyon_neural	posterior	1.0	0.001	stochastic	ltn	posterior
+factorial	healthy	outputs/full_healthy_factorial/s3/healthy_ltn_studyon_neural	posterior	1.0	0.001	stochastic	ltn	posterior
+factorial	healthy	outputs/full_healthy_factorial/s4/healthy_ltn_studyon_neural	posterior	1.0	0.001	stochastic	ltn	posterior
+factorial	healthy	outputs/full_healthy_factorial/s0/healthy_ltn_studyon_nonneural	posterior	1.0	0.001	stochastic	ltn	posterior
+factorial	healthy	outputs/full_healthy_factorial/s1/healthy_ltn_studyon_nonneural	posterior	1.0	0.001	stochastic	ltn	posterior
+factorial	healthy	outputs/full_healthy_factorial/s2/healthy_ltn_studyon_nonneural	posterior	1.0	0.001	stochastic	ltn	posterior
+factorial	healthy	outputs/full_healthy_factorial/s3/healthy_ltn_studyon_nonneural	posterior	1.0	0.001	stochastic	ltn	posterior
+factorial	healthy	outputs/full_healthy_factorial/s4/healthy_ltn_studyon_nonneural	posterior	1.0	0.001	stochastic	ltn	posterior
+factorial	healthy	outputs/healthy_full/s0/healthy_nonnewborn/healthy_nonnewborn_ltn_neural_learned	posterior	1.0	0.001	stochastic	ltn	posterior
+factorial	healthy	outputs/healthy_full/s1/healthy_nonnewborn/healthy_nonnewborn_ltn_neural_learned	posterior	1.0	0.001	stochastic	ltn	posterior
+factorial	healthy	outputs/healthy_full/s2/healthy_nonnewborn/healthy_nonnewborn_ltn_neural_learned	posterior	1.0	0.001	stochastic	ltn	posterior
+factorial	healthy	outputs/healthy_full/s3/healthy_nonnewborn/healthy_nonnewborn_ltn_neural_learned	posterior	1.0	0.001	stochastic	ltn	posterior
+factorial	healthy	outputs/healthy_full/s4/healthy_nonnewborn/healthy_nonnewborn_ltn_neural_learned	posterior	1.0	0.001	stochastic	ltn	posterior
+factorial	healthy	outputs/healthy_full/s0/healthy_nonnewborn/healthy_nonnewborn_ltn_nonneural_learned	posterior	1.0	0.001	stochastic	ltn	posterior
+factorial	healthy	outputs/healthy_full/s1/healthy_nonnewborn/healthy_nonnewborn_ltn_nonneural_learned	posterior	1.0	0.001	stochastic	ltn	posterior
+factorial	healthy	outputs/healthy_full/s2/healthy_nonnewborn/healthy_nonnewborn_ltn_nonneural_learned	posterior	1.0	0.001	stochastic	ltn	posterior
+factorial	healthy	outputs/healthy_full/s3/healthy_nonnewborn/healthy_nonnewborn_ltn_nonneural_learned	posterior	1.0	0.001	stochastic	ltn	posterior
+factorial	healthy	outputs/healthy_full/s4/healthy_nonnewborn/healthy_nonnewborn_ltn_nonneural_learned	posterior	1.0	0.001	stochastic	ltn	posterior
+factorial	healthy	outputs/full_healthy_factorial/s0/healthy_pln_studyon_neural	posterior	1.0	0.001	stochastic	pln	posterior
+factorial	healthy	outputs/full_healthy_factorial/s1/healthy_pln_studyon_neural	posterior	1.0	0.001	stochastic	pln	posterior
+factorial	healthy	outputs/full_healthy_factorial/s2/healthy_pln_studyon_neural	posterior	1.0	0.001	stochastic	pln	posterior
+factorial	healthy	outputs/full_healthy_factorial/s3/healthy_pln_studyon_neural	posterior	1.0	0.001	stochastic	pln	posterior
+factorial	healthy	outputs/full_healthy_factorial/s4/healthy_pln_studyon_neural	posterior	1.0	0.001	stochastic	pln	posterior
+factorial	healthy	outputs/full_healthy_factorial/s0/healthy_pln_studyon_nonneural	posterior	1.0	0.001	stochastic	pln	posterior
+factorial	healthy	outputs/full_healthy_factorial/s1/healthy_pln_studyon_nonneural	posterior	1.0	0.001	stochastic	pln	posterior
+factorial	healthy	outputs/full_healthy_factorial/s2/healthy_pln_studyon_nonneural	posterior	1.0	0.001	stochastic	pln	posterior
+factorial	healthy	outputs/full_healthy_factorial/s3/healthy_pln_studyon_nonneural	posterior	1.0	0.001	stochastic	pln	posterior
+factorial	healthy	outputs/full_healthy_factorial/s4/healthy_pln_studyon_nonneural	posterior	1.0	0.001	stochastic	pln	posterior
+factorial	healthy	outputs/full_healthy_factorial/s0/healthy_pln_studyoff_neural	posterior	1.0	0.001	stochastic	pln	posterior
+factorial	healthy	outputs/full_healthy_factorial/s1/healthy_pln_studyoff_neural	posterior	1.0	0.001	stochastic	pln	posterior
+factorial	healthy	outputs/full_healthy_factorial/s2/healthy_pln_studyoff_neural	posterior	1.0	0.001	stochastic	pln	posterior
+factorial	healthy	outputs/full_healthy_factorial/s3/healthy_pln_studyoff_neural	posterior	1.0	0.001	stochastic	pln	posterior
+factorial	healthy	outputs/full_healthy_factorial/s4/healthy_pln_studyoff_neural	posterior	1.0	0.001	stochastic	pln	posterior
+factorial	healthy	outputs/full_healthy_factorial/s0/healthy_pln_studyoff_nonneural	posterior	1.0	0.001	stochastic	pln	posterior
+factorial	healthy	outputs/full_healthy_factorial/s1/healthy_pln_studyoff_nonneural	posterior	1.0	0.001	stochastic	pln	posterior
+factorial	healthy	outputs/full_healthy_factorial/s2/healthy_pln_studyoff_nonneural	posterior	1.0	0.001	stochastic	pln	posterior
+factorial	healthy	outputs/full_healthy_factorial/s3/healthy_pln_studyoff_nonneural	posterior	1.0	0.001	stochastic	pln	posterior
+factorial	healthy	outputs/full_healthy_factorial/s4/healthy_pln_studyoff_nonneural	posterior	1.0	0.001	stochastic	pln	posterior
+factorial	healthy	outputs/full_healthy_factorial/s0/healthy_plntree_studyon_neural	posterior	1.0	0.001	stochastic	plntree	posterior
+factorial	healthy	outputs/full_healthy_factorial/s1/healthy_plntree_studyon_neural	posterior	1.0	0.001	stochastic	plntree	posterior
+factorial	healthy	outputs/full_healthy_factorial/s2/healthy_plntree_studyon_neural	posterior	1.0	0.001	stochastic	plntree	posterior
+factorial	healthy	outputs/full_healthy_factorial/s3/healthy_plntree_studyon_neural	posterior	1.0	0.001	stochastic	plntree	posterior
+factorial	healthy	outputs/full_healthy_factorial/s4/healthy_plntree_studyon_neural	posterior	1.0	0.001	stochastic	plntree	posterior
+factorial	healthy	outputs/full_healthy_factorial/s0/healthy_plntree_studyoff_neural	posterior	1.0	0.001	stochastic	plntree	posterior
+factorial	healthy	outputs/full_healthy_factorial/s1/healthy_plntree_studyoff_neural	posterior	1.0	0.001	stochastic	plntree	posterior
+factorial	healthy	outputs/full_healthy_factorial/s2/healthy_plntree_studyoff_neural	posterior	1.0	0.001	stochastic	plntree	posterior
+factorial	healthy	outputs/full_healthy_factorial/s3/healthy_plntree_studyoff_neural	posterior	1.0	0.001	stochastic	plntree	posterior
+factorial	healthy	outputs/full_healthy_factorial/s4/healthy_plntree_studyoff_neural	posterior	1.0	0.001	stochastic	plntree	posterior
+single	single_LLD	outputs/nodec/s0/LLD/hh3_LLD_dm_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_LLD	outputs/nodec/s1/LLD/hh3_LLD_dm_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_LLD	outputs/nodec/s2/LLD/hh3_LLD_dm_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_LLD	outputs/nodec/s3/LLD/hh3_LLD_dm_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_LLD	outputs/nodec/s4/LLD/hh3_LLD_dm_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_LLD	outputs/nodec/s0/LLD/hh3_LLD_dm_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_LLD	outputs/nodec/s1/LLD/hh3_LLD_dm_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_LLD	outputs/nodec/s2/LLD/hh3_LLD_dm_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_LLD	outputs/nodec/s3/LLD/hh3_LLD_dm_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_LLD	outputs/nodec/s4/LLD/hh3_LLD_dm_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_LLD	outputs/nodec/s0/LLD/hh3_LLD_dtm_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_LLD	outputs/nodec/s1/LLD/hh3_LLD_dtm_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_LLD	outputs/nodec/s2/LLD/hh3_LLD_dtm_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_LLD	outputs/nodec/s3/LLD/hh3_LLD_dtm_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_LLD	outputs/nodec/s4/LLD/hh3_LLD_dtm_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_LLD	outputs/nodec/s0/LLD/hh3_LLD_dtm_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_LLD	outputs/nodec/s1/LLD/hh3_LLD_dtm_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_LLD	outputs/nodec/s2/LLD/hh3_LLD_dtm_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_LLD	outputs/nodec/s3/LLD/hh3_LLD_dtm_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_LLD	outputs/nodec/s4/LLD/hh3_LLD_dtm_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_LLD	outputs/nodec/s0/LLD/hh3_LLD_ln_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_LLD	outputs/nodec/s1/LLD/hh3_LLD_ln_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_LLD	outputs/nodec/s2/LLD/hh3_LLD_ln_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_LLD	outputs/nodec/s3/LLD/hh3_LLD_ln_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_LLD	outputs/nodec/s4/LLD/hh3_LLD_ln_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_LLD	outputs/nodec/s0/LLD/hh3_LLD_ln_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_LLD	outputs/nodec/s1/LLD/hh3_LLD_ln_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_LLD	outputs/nodec/s2/LLD/hh3_LLD_ln_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_LLD	outputs/nodec/s3/LLD/hh3_LLD_ln_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_LLD	outputs/nodec/s4/LLD/hh3_LLD_ln_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_LLD	outputs/nodec/s0/LLD/hh3_LLD_ltn_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_LLD	outputs/nodec/s1/LLD/hh3_LLD_ltn_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_LLD	outputs/nodec/s2/LLD/hh3_LLD_ltn_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_LLD	outputs/nodec/s3/LLD/hh3_LLD_ltn_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_LLD	outputs/nodec/s4/LLD/hh3_LLD_ltn_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_LLD	outputs/nodec/s0/LLD/hh3_LLD_ltn_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_LLD	outputs/nodec/s1/LLD/hh3_LLD_ltn_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_LLD	outputs/nodec/s2/LLD/hh3_LLD_ltn_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_LLD	outputs/nodec/s3/LLD/hh3_LLD_ltn_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_LLD	outputs/nodec/s4/LLD/hh3_LLD_ltn_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_LLD	outputs/nodec/s0/LLD/hh3_LLD_pln_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_LLD	outputs/nodec/s1/LLD/hh3_LLD_pln_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_LLD	outputs/nodec/s2/LLD/hh3_LLD_pln_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_LLD	outputs/nodec/s3/LLD/hh3_LLD_pln_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_LLD	outputs/nodec/s4/LLD/hh3_LLD_pln_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_LLD	outputs/nodec/s0/LLD/hh3_LLD_pln_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_LLD	outputs/nodec/s1/LLD/hh3_LLD_pln_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_LLD	outputs/nodec/s2/LLD/hh3_LLD_pln_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_LLD	outputs/nodec/s3/LLD/hh3_LLD_pln_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_LLD	outputs/nodec/s4/LLD/hh3_LLD_pln_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_LLD	outputs/nodec/s0/LLD/hh3_LLD_plntree_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_LLD	outputs/nodec/s1/LLD/hh3_LLD_plntree_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_LLD	outputs/nodec/s2/LLD/hh3_LLD_plntree_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_LLD	outputs/nodec/s3/LLD/hh3_LLD_plntree_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_LLD	outputs/nodec/s4/LLD/hh3_LLD_plntree_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Mehta	outputs/nodec/s0/Mehta/hh3_Mehta_dm_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Mehta	outputs/nodec/s1/Mehta/hh3_Mehta_dm_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Mehta	outputs/nodec/s2/Mehta/hh3_Mehta_dm_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Mehta	outputs/nodec/s3/Mehta/hh3_Mehta_dm_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Mehta	outputs/nodec/s4/Mehta/hh3_Mehta_dm_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Mehta	outputs/nodec/s0/Mehta/hh3_Mehta_dm_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Mehta	outputs/nodec/s1/Mehta/hh3_Mehta_dm_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Mehta	outputs/nodec/s2/Mehta/hh3_Mehta_dm_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Mehta	outputs/nodec/s3/Mehta/hh3_Mehta_dm_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Mehta	outputs/nodec/s4/Mehta/hh3_Mehta_dm_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Mehta	outputs/nodec/s0/Mehta/hh3_Mehta_dtm_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Mehta	outputs/nodec/s1/Mehta/hh3_Mehta_dtm_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Mehta	outputs/nodec/s2/Mehta/hh3_Mehta_dtm_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Mehta	outputs/nodec/s3/Mehta/hh3_Mehta_dtm_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Mehta	outputs/nodec/s4/Mehta/hh3_Mehta_dtm_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Mehta	outputs/nodec/s0/Mehta/hh3_Mehta_dtm_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Mehta	outputs/nodec/s1/Mehta/hh3_Mehta_dtm_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Mehta	outputs/nodec/s2/Mehta/hh3_Mehta_dtm_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Mehta	outputs/nodec/s3/Mehta/hh3_Mehta_dtm_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Mehta	outputs/nodec/s4/Mehta/hh3_Mehta_dtm_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Mehta	outputs/nodec/s0/Mehta/hh3_Mehta_ln_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Mehta	outputs/nodec/s1/Mehta/hh3_Mehta_ln_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Mehta	outputs/nodec/s2/Mehta/hh3_Mehta_ln_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Mehta	outputs/nodec/s3/Mehta/hh3_Mehta_ln_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Mehta	outputs/nodec/s4/Mehta/hh3_Mehta_ln_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Mehta	outputs/nodec/s0/Mehta/hh3_Mehta_ln_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Mehta	outputs/nodec/s1/Mehta/hh3_Mehta_ln_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Mehta	outputs/nodec/s2/Mehta/hh3_Mehta_ln_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Mehta	outputs/nodec/s3/Mehta/hh3_Mehta_ln_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Mehta	outputs/nodec/s4/Mehta/hh3_Mehta_ln_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Mehta	outputs/nodec/s0/Mehta/hh3_Mehta_ltn_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Mehta	outputs/nodec/s1/Mehta/hh3_Mehta_ltn_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Mehta	outputs/nodec/s2/Mehta/hh3_Mehta_ltn_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Mehta	outputs/nodec/s3/Mehta/hh3_Mehta_ltn_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Mehta	outputs/nodec/s4/Mehta/hh3_Mehta_ltn_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Mehta	outputs/nodec/s0/Mehta/hh3_Mehta_ltn_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Mehta	outputs/nodec/s1/Mehta/hh3_Mehta_ltn_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Mehta	outputs/nodec/s2/Mehta/hh3_Mehta_ltn_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Mehta	outputs/nodec/s3/Mehta/hh3_Mehta_ltn_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Mehta	outputs/nodec/s4/Mehta/hh3_Mehta_ltn_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Mehta	outputs/nodec/s0/Mehta/hh3_Mehta_pln_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Mehta	outputs/nodec/s1/Mehta/hh3_Mehta_pln_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Mehta	outputs/nodec/s2/Mehta/hh3_Mehta_pln_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Mehta	outputs/nodec/s3/Mehta/hh3_Mehta_pln_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Mehta	outputs/nodec/s4/Mehta/hh3_Mehta_pln_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Mehta	outputs/nodec/s0/Mehta/hh3_Mehta_pln_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Mehta	outputs/nodec/s1/Mehta/hh3_Mehta_pln_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Mehta	outputs/nodec/s2/Mehta/hh3_Mehta_pln_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Mehta	outputs/nodec/s3/Mehta/hh3_Mehta_pln_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Mehta	outputs/nodec/s4/Mehta/hh3_Mehta_pln_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Mehta	outputs/nodec/s0/Mehta/hh3_Mehta_plntree_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Mehta	outputs/nodec/s1/Mehta/hh3_Mehta_plntree_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Mehta	outputs/nodec/s2/Mehta/hh3_Mehta_plntree_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Mehta	outputs/nodec/s3/Mehta/hh3_Mehta_plntree_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Mehta	outputs/nodec/s4/Mehta/hh3_Mehta_plntree_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Xie	outputs/nodec/s0/Xie/hh3_Xie_dm_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Xie	outputs/nodec/s1/Xie/hh3_Xie_dm_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Xie	outputs/nodec/s2/Xie/hh3_Xie_dm_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Xie	outputs/nodec/s3/Xie/hh3_Xie_dm_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Xie	outputs/nodec/s4/Xie/hh3_Xie_dm_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Xie	outputs/nodec/s0/Xie/hh3_Xie_dm_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Xie	outputs/nodec/s1/Xie/hh3_Xie_dm_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Xie	outputs/nodec/s2/Xie/hh3_Xie_dm_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Xie	outputs/nodec/s3/Xie/hh3_Xie_dm_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Xie	outputs/nodec/s4/Xie/hh3_Xie_dm_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Xie	outputs/nodec/s0/Xie/hh3_Xie_dtm_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Xie	outputs/nodec/s1/Xie/hh3_Xie_dtm_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Xie	outputs/nodec/s2/Xie/hh3_Xie_dtm_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Xie	outputs/nodec/s3/Xie/hh3_Xie_dtm_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Xie	outputs/nodec/s4/Xie/hh3_Xie_dtm_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Xie	outputs/nodec/s0/Xie/hh3_Xie_dtm_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Xie	outputs/nodec/s1/Xie/hh3_Xie_dtm_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Xie	outputs/nodec/s2/Xie/hh3_Xie_dtm_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Xie	outputs/nodec/s3/Xie/hh3_Xie_dtm_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Xie	outputs/nodec/s4/Xie/hh3_Xie_dtm_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Xie	outputs/nodec/s0/Xie/hh3_Xie_ln_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Xie	outputs/nodec/s1/Xie/hh3_Xie_ln_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Xie	outputs/nodec/s2/Xie/hh3_Xie_ln_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Xie	outputs/nodec/s3/Xie/hh3_Xie_ln_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Xie	outputs/nodec/s4/Xie/hh3_Xie_ln_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Xie	outputs/nodec/s0/Xie/hh3_Xie_ln_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Xie	outputs/nodec/s1/Xie/hh3_Xie_ln_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Xie	outputs/nodec/s2/Xie/hh3_Xie_ln_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Xie	outputs/nodec/s3/Xie/hh3_Xie_ln_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Xie	outputs/nodec/s4/Xie/hh3_Xie_ln_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Xie	outputs/nodec/s0/Xie/hh3_Xie_ltn_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Xie	outputs/nodec/s1/Xie/hh3_Xie_ltn_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Xie	outputs/nodec/s2/Xie/hh3_Xie_ltn_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Xie	outputs/nodec/s3/Xie/hh3_Xie_ltn_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Xie	outputs/nodec/s4/Xie/hh3_Xie_ltn_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Xie	outputs/nodec/s0/Xie/hh3_Xie_ltn_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Xie	outputs/nodec/s1/Xie/hh3_Xie_ltn_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Xie	outputs/nodec/s2/Xie/hh3_Xie_ltn_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Xie	outputs/nodec/s3/Xie/hh3_Xie_ltn_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Xie	outputs/nodec/s4/Xie/hh3_Xie_ltn_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Xie	outputs/nodec/s0/Xie/hh3_Xie_pln_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Xie	outputs/nodec/s1/Xie/hh3_Xie_pln_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Xie	outputs/nodec/s2/Xie/hh3_Xie_pln_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Xie	outputs/nodec/s3/Xie/hh3_Xie_pln_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Xie	outputs/nodec/s4/Xie/hh3_Xie_pln_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Xie	outputs/nodec/s0/Xie/hh3_Xie_pln_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Xie	outputs/nodec/s1/Xie/hh3_Xie_pln_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Xie	outputs/nodec/s2/Xie/hh3_Xie_pln_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Xie	outputs/nodec/s3/Xie/hh3_Xie_pln_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Xie	outputs/nodec/s4/Xie/hh3_Xie_pln_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Xie	outputs/nodec/s0/Xie/hh3_Xie_plntree_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Xie	outputs/nodec/s1/Xie/hh3_Xie_plntree_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Xie	outputs/nodec/s2/Xie/hh3_Xie_plntree_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Xie	outputs/nodec/s3/Xie/hh3_Xie_plntree_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Xie	outputs/nodec/s4/Xie/hh3_Xie_plntree_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Vatanen	outputs/c4nodec/s0/Vatanen/c4_Vatanen_dm_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Vatanen	outputs/c4nodec/s1/Vatanen/c4_Vatanen_dm_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Vatanen	outputs/c4nodec/s2/Vatanen/c4_Vatanen_dm_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Vatanen	outputs/c4nodec/s3/Vatanen/c4_Vatanen_dm_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Vatanen	outputs/c4nodec/s4/Vatanen/c4_Vatanen_dm_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Vatanen	outputs/c4nodec/s0/Vatanen/c4_Vatanen_dm_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Vatanen	outputs/c4nodec/s1/Vatanen/c4_Vatanen_dm_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Vatanen	outputs/c4nodec/s2/Vatanen/c4_Vatanen_dm_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Vatanen	outputs/c4nodec/s3/Vatanen/c4_Vatanen_dm_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Vatanen	outputs/c4nodec/s4/Vatanen/c4_Vatanen_dm_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Vatanen	outputs/c4nodec/s0/Vatanen/c4_Vatanen_dtm_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Vatanen	outputs/c4nodec/s1/Vatanen/c4_Vatanen_dtm_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Vatanen	outputs/c4nodec/s2/Vatanen/c4_Vatanen_dtm_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Vatanen	outputs/c4nodec/s3/Vatanen/c4_Vatanen_dtm_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Vatanen	outputs/c4nodec/s4/Vatanen/c4_Vatanen_dtm_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Vatanen	outputs/c4nodec/s0/Vatanen/c4_Vatanen_dtm_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Vatanen	outputs/c4nodec/s1/Vatanen/c4_Vatanen_dtm_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Vatanen	outputs/c4nodec/s2/Vatanen/c4_Vatanen_dtm_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Vatanen	outputs/c4nodec/s3/Vatanen/c4_Vatanen_dtm_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Vatanen	outputs/c4nodec/s4/Vatanen/c4_Vatanen_dtm_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Vatanen	outputs/c4nodec/s0/Vatanen/c4_Vatanen_ln_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Vatanen	outputs/c4nodec/s1/Vatanen/c4_Vatanen_ln_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Vatanen	outputs/c4nodec/s2/Vatanen/c4_Vatanen_ln_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Vatanen	outputs/c4nodec/s3/Vatanen/c4_Vatanen_ln_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Vatanen	outputs/c4nodec/s4/Vatanen/c4_Vatanen_ln_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Vatanen	outputs/c4nodec/s0/Vatanen/c4_Vatanen_ln_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Vatanen	outputs/c4nodec/s1/Vatanen/c4_Vatanen_ln_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Vatanen	outputs/c4nodec/s2/Vatanen/c4_Vatanen_ln_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Vatanen	outputs/c4nodec/s3/Vatanen/c4_Vatanen_ln_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Vatanen	outputs/c4nodec/s4/Vatanen/c4_Vatanen_ln_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Vatanen	outputs/c4nodec/s0/Vatanen/c4_Vatanen_ltn_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Vatanen	outputs/c4nodec/s1/Vatanen/c4_Vatanen_ltn_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Vatanen	outputs/c4nodec/s2/Vatanen/c4_Vatanen_ltn_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Vatanen	outputs/c4nodec/s3/Vatanen/c4_Vatanen_ltn_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Vatanen	outputs/c4nodec/s4/Vatanen/c4_Vatanen_ltn_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Vatanen	outputs/c4nodec/s0/Vatanen/c4_Vatanen_ltn_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Vatanen	outputs/c4nodec/s1/Vatanen/c4_Vatanen_ltn_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Vatanen	outputs/c4nodec/s2/Vatanen/c4_Vatanen_ltn_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Vatanen	outputs/c4nodec/s3/Vatanen/c4_Vatanen_ltn_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Vatanen	outputs/c4nodec/s4/Vatanen/c4_Vatanen_ltn_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Vatanen	outputs/c4nodec/s0/Vatanen/c4_Vatanen_pln_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Vatanen	outputs/c4nodec/s1/Vatanen/c4_Vatanen_pln_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Vatanen	outputs/c4nodec/s2/Vatanen/c4_Vatanen_pln_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Vatanen	outputs/c4nodec/s3/Vatanen/c4_Vatanen_pln_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Vatanen	outputs/c4nodec/s4/Vatanen/c4_Vatanen_pln_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Vatanen	outputs/c4nodec/s0/Vatanen/c4_Vatanen_pln_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Vatanen	outputs/c4nodec/s1/Vatanen/c4_Vatanen_pln_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Vatanen	outputs/c4nodec/s2/Vatanen/c4_Vatanen_pln_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Vatanen	outputs/c4nodec/s3/Vatanen/c4_Vatanen_pln_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Vatanen	outputs/c4nodec/s4/Vatanen/c4_Vatanen_pln_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Vatanen	outputs/c4nodec/s0/Vatanen/c4_Vatanen_plntree_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Vatanen	outputs/c4nodec/s1/Vatanen/c4_Vatanen_plntree_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Vatanen	outputs/c4nodec/s2/Vatanen/c4_Vatanen_plntree_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Vatanen	outputs/c4nodec/s3/Vatanen/c4_Vatanen_plntree_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Vatanen	outputs/c4nodec/s4/Vatanen/c4_Vatanen_plntree_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_HMP	outputs/c4nodec/s0/HMP/c4_HMP_dm_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_HMP	outputs/c4nodec/s1/HMP/c4_HMP_dm_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_HMP	outputs/c4nodec/s2/HMP/c4_HMP_dm_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_HMP	outputs/c4nodec/s3/HMP/c4_HMP_dm_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_HMP	outputs/c4nodec/s4/HMP/c4_HMP_dm_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_HMP	outputs/c4nodec/s0/HMP/c4_HMP_dm_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_HMP	outputs/c4nodec/s1/HMP/c4_HMP_dm_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_HMP	outputs/c4nodec/s2/HMP/c4_HMP_dm_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_HMP	outputs/c4nodec/s3/HMP/c4_HMP_dm_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_HMP	outputs/c4nodec/s4/HMP/c4_HMP_dm_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_HMP	outputs/c4nodec/s0/HMP/c4_HMP_dtm_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_HMP	outputs/c4nodec/s1/HMP/c4_HMP_dtm_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_HMP	outputs/c4nodec/s2/HMP/c4_HMP_dtm_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_HMP	outputs/c4nodec/s3/HMP/c4_HMP_dtm_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_HMP	outputs/c4nodec/s4/HMP/c4_HMP_dtm_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_HMP	outputs/c4nodec/s0/HMP/c4_HMP_dtm_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_HMP	outputs/c4nodec/s1/HMP/c4_HMP_dtm_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_HMP	outputs/c4nodec/s2/HMP/c4_HMP_dtm_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_HMP	outputs/c4nodec/s3/HMP/c4_HMP_dtm_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_HMP	outputs/c4nodec/s4/HMP/c4_HMP_dtm_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_HMP	outputs/c4nodec/s0/HMP/c4_HMP_ln_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_HMP	outputs/c4nodec/s1/HMP/c4_HMP_ln_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_HMP	outputs/c4nodec/s2/HMP/c4_HMP_ln_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_HMP	outputs/c4nodec/s3/HMP/c4_HMP_ln_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_HMP	outputs/c4nodec/s4/HMP/c4_HMP_ln_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_HMP	outputs/c4nodec/s0/HMP/c4_HMP_ln_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_HMP	outputs/c4nodec/s1/HMP/c4_HMP_ln_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_HMP	outputs/c4nodec/s2/HMP/c4_HMP_ln_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_HMP	outputs/c4nodec/s3/HMP/c4_HMP_ln_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_HMP	outputs/c4nodec/s4/HMP/c4_HMP_ln_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_HMP	outputs/c4nodec/s0/HMP/c4_HMP_ltn_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_HMP	outputs/c4nodec/s1/HMP/c4_HMP_ltn_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_HMP	outputs/c4nodec/s2/HMP/c4_HMP_ltn_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_HMP	outputs/c4nodec/s3/HMP/c4_HMP_ltn_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_HMP	outputs/c4nodec/s4/HMP/c4_HMP_ltn_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_HMP	outputs/c4nodec/s0/HMP/c4_HMP_ltn_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_HMP	outputs/c4nodec/s1/HMP/c4_HMP_ltn_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_HMP	outputs/c4nodec/s2/HMP/c4_HMP_ltn_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_HMP	outputs/c4nodec/s3/HMP/c4_HMP_ltn_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_HMP	outputs/c4nodec/s4/HMP/c4_HMP_ltn_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_HMP	outputs/c4nodec/s0/HMP/c4_HMP_pln_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_HMP	outputs/c4nodec/s1/HMP/c4_HMP_pln_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_HMP	outputs/c4nodec/s2/HMP/c4_HMP_pln_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_HMP	outputs/c4nodec/s3/HMP/c4_HMP_pln_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_HMP	outputs/c4nodec/s4/HMP/c4_HMP_pln_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_HMP	outputs/c4nodec/s0/HMP/c4_HMP_pln_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_HMP	outputs/c4nodec/s1/HMP/c4_HMP_pln_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_HMP	outputs/c4nodec/s2/HMP/c4_HMP_pln_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_HMP	outputs/c4nodec/s3/HMP/c4_HMP_pln_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_HMP	outputs/c4nodec/s4/HMP/c4_HMP_pln_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_HMP	outputs/c4nodec/s0/HMP/c4_HMP_plntree_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_HMP	outputs/c4nodec/s1/HMP/c4_HMP_plntree_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_HMP	outputs/c4nodec/s2/HMP/c4_HMP_plntree_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_HMP	outputs/c4nodec/s3/HMP/c4_HMP_plntree_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_HMP	outputs/c4nodec/s4/HMP/c4_HMP_plntree_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Yachida	outputs/c4nodec/s0/Yachida/c4_Yachida_dm_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Yachida	outputs/c4nodec/s1/Yachida/c4_Yachida_dm_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Yachida	outputs/c4nodec/s2/Yachida/c4_Yachida_dm_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Yachida	outputs/c4nodec/s3/Yachida/c4_Yachida_dm_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Yachida	outputs/c4nodec/s4/Yachida/c4_Yachida_dm_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Yachida	outputs/c4nodec/s0/Yachida/c4_Yachida_dm_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Yachida	outputs/c4nodec/s1/Yachida/c4_Yachida_dm_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Yachida	outputs/c4nodec/s2/Yachida/c4_Yachida_dm_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Yachida	outputs/c4nodec/s3/Yachida/c4_Yachida_dm_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Yachida	outputs/c4nodec/s4/Yachida/c4_Yachida_dm_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Yachida	outputs/c4nodec/s0/Yachida/c4_Yachida_dtm_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Yachida	outputs/c4nodec/s1/Yachida/c4_Yachida_dtm_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Yachida	outputs/c4nodec/s2/Yachida/c4_Yachida_dtm_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Yachida	outputs/c4nodec/s3/Yachida/c4_Yachida_dtm_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Yachida	outputs/c4nodec/s4/Yachida/c4_Yachida_dtm_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Yachida	outputs/c4nodec/s0/Yachida/c4_Yachida_dtm_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Yachida	outputs/c4nodec/s1/Yachida/c4_Yachida_dtm_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Yachida	outputs/c4nodec/s2/Yachida/c4_Yachida_dtm_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Yachida	outputs/c4nodec/s3/Yachida/c4_Yachida_dtm_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Yachida	outputs/c4nodec/s4/Yachida/c4_Yachida_dtm_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Yachida	outputs/c4nodec/s0/Yachida/c4_Yachida_ln_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Yachida	outputs/c4nodec/s1/Yachida/c4_Yachida_ln_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Yachida	outputs/c4nodec/s2/Yachida/c4_Yachida_ln_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Yachida	outputs/c4nodec/s3/Yachida/c4_Yachida_ln_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Yachida	outputs/c4nodec/s4/Yachida/c4_Yachida_ln_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Yachida	outputs/c4nodec/s0/Yachida/c4_Yachida_ln_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Yachida	outputs/c4nodec/s1/Yachida/c4_Yachida_ln_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Yachida	outputs/c4nodec/s2/Yachida/c4_Yachida_ln_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Yachida	outputs/c4nodec/s3/Yachida/c4_Yachida_ln_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Yachida	outputs/c4nodec/s4/Yachida/c4_Yachida_ln_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Yachida	outputs/c4nodec/s0/Yachida/c4_Yachida_ltn_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Yachida	outputs/c4nodec/s1/Yachida/c4_Yachida_ltn_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Yachida	outputs/c4nodec/s2/Yachida/c4_Yachida_ltn_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Yachida	outputs/c4nodec/s3/Yachida/c4_Yachida_ltn_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Yachida	outputs/c4nodec/s4/Yachida/c4_Yachida_ltn_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Yachida	outputs/c4nodec/s0/Yachida/c4_Yachida_ltn_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Yachida	outputs/c4nodec/s1/Yachida/c4_Yachida_ltn_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Yachida	outputs/c4nodec/s2/Yachida/c4_Yachida_ltn_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Yachida	outputs/c4nodec/s3/Yachida/c4_Yachida_ltn_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Yachida	outputs/c4nodec/s4/Yachida/c4_Yachida_ltn_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Yachida	outputs/c4nodec/s0/Yachida/c4_Yachida_pln_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Yachida	outputs/c4nodec/s1/Yachida/c4_Yachida_pln_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Yachida	outputs/c4nodec/s2/Yachida/c4_Yachida_pln_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Yachida	outputs/c4nodec/s3/Yachida/c4_Yachida_pln_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Yachida	outputs/c4nodec/s4/Yachida/c4_Yachida_pln_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Yachida	outputs/c4nodec/s0/Yachida/c4_Yachida_pln_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Yachida	outputs/c4nodec/s1/Yachida/c4_Yachida_pln_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Yachida	outputs/c4nodec/s2/Yachida/c4_Yachida_pln_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Yachida	outputs/c4nodec/s3/Yachida/c4_Yachida_pln_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Yachida	outputs/c4nodec/s4/Yachida/c4_Yachida_pln_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Yachida	outputs/c4nodec/s0/Yachida/c4_Yachida_plntree_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Yachida	outputs/c4nodec/s1/Yachida/c4_Yachida_plntree_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Yachida	outputs/c4nodec/s2/Yachida/c4_Yachida_plntree_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Yachida	outputs/c4nodec/s3/Yachida/c4_Yachida_plntree_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_Yachida	outputs/c4nodec/s4/Yachida/c4_Yachida_plntree_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_JieZ	outputs/c4nodec/s0/JieZ/c4_JieZ_dm_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_JieZ	outputs/c4nodec/s1/JieZ/c4_JieZ_dm_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_JieZ	outputs/c4nodec/s2/JieZ/c4_JieZ_dm_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_JieZ	outputs/c4nodec/s3/JieZ/c4_JieZ_dm_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_JieZ	outputs/c4nodec/s4/JieZ/c4_JieZ_dm_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_JieZ	outputs/c4nodec/s0/JieZ/c4_JieZ_dm_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_JieZ	outputs/c4nodec/s1/JieZ/c4_JieZ_dm_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_JieZ	outputs/c4nodec/s2/JieZ/c4_JieZ_dm_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_JieZ	outputs/c4nodec/s3/JieZ/c4_JieZ_dm_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_JieZ	outputs/c4nodec/s4/JieZ/c4_JieZ_dm_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_JieZ	outputs/c4nodec/s0/JieZ/c4_JieZ_dtm_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_JieZ	outputs/c4nodec/s1/JieZ/c4_JieZ_dtm_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_JieZ	outputs/c4nodec/s2/JieZ/c4_JieZ_dtm_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_JieZ	outputs/c4nodec/s3/JieZ/c4_JieZ_dtm_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_JieZ	outputs/c4nodec/s4/JieZ/c4_JieZ_dtm_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_JieZ	outputs/c4nodec/s0/JieZ/c4_JieZ_dtm_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_JieZ	outputs/c4nodec/s1/JieZ/c4_JieZ_dtm_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_JieZ	outputs/c4nodec/s2/JieZ/c4_JieZ_dtm_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_JieZ	outputs/c4nodec/s3/JieZ/c4_JieZ_dtm_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_JieZ	outputs/c4nodec/s4/JieZ/c4_JieZ_dtm_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_JieZ	outputs/c4nodec/s0/JieZ/c4_JieZ_ln_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_JieZ	outputs/c4nodec/s1/JieZ/c4_JieZ_ln_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_JieZ	outputs/c4nodec/s2/JieZ/c4_JieZ_ln_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_JieZ	outputs/c4nodec/s3/JieZ/c4_JieZ_ln_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_JieZ	outputs/c4nodec/s4/JieZ/c4_JieZ_ln_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_JieZ	outputs/c4nodec/s0/JieZ/c4_JieZ_ln_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_JieZ	outputs/c4nodec/s1/JieZ/c4_JieZ_ln_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_JieZ	outputs/c4nodec/s2/JieZ/c4_JieZ_ln_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_JieZ	outputs/c4nodec/s3/JieZ/c4_JieZ_ln_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_JieZ	outputs/c4nodec/s4/JieZ/c4_JieZ_ln_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_JieZ	outputs/c4nodec/s0/JieZ/c4_JieZ_ltn_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_JieZ	outputs/c4nodec/s1/JieZ/c4_JieZ_ltn_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_JieZ	outputs/c4nodec/s2/JieZ/c4_JieZ_ltn_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_JieZ	outputs/c4nodec/s3/JieZ/c4_JieZ_ltn_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_JieZ	outputs/c4nodec/s4/JieZ/c4_JieZ_ltn_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_JieZ	outputs/c4nodec/s0/JieZ/c4_JieZ_ltn_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_JieZ	outputs/c4nodec/s1/JieZ/c4_JieZ_ltn_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_JieZ	outputs/c4nodec/s2/JieZ/c4_JieZ_ltn_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_JieZ	outputs/c4nodec/s3/JieZ/c4_JieZ_ltn_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_JieZ	outputs/c4nodec/s4/JieZ/c4_JieZ_ltn_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_JieZ	outputs/c4nodec/s0/JieZ/c4_JieZ_pln_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_JieZ	outputs/c4nodec/s1/JieZ/c4_JieZ_pln_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_JieZ	outputs/c4nodec/s2/JieZ/c4_JieZ_pln_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_JieZ	outputs/c4nodec/s3/JieZ/c4_JieZ_pln_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_JieZ	outputs/c4nodec/s4/JieZ/c4_JieZ_pln_nodec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_JieZ	outputs/c4nodec/s0/JieZ/c4_JieZ_pln_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_JieZ	outputs/c4nodec/s1/JieZ/c4_JieZ_pln_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_JieZ	outputs/c4nodec/s2/JieZ/c4_JieZ_pln_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_JieZ	outputs/c4nodec/s3/JieZ/c4_JieZ_pln_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_JieZ	outputs/c4nodec/s4/JieZ/c4_JieZ_pln_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_JieZ	outputs/c4nodec/s0/JieZ/c4_JieZ_plntree_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_JieZ	outputs/c4nodec/s1/JieZ/c4_JieZ_plntree_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_JieZ	outputs/c4nodec/s2/JieZ/c4_JieZ_plntree_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_JieZ	outputs/c4nodec/s3/JieZ/c4_JieZ_plntree_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior
+single	single_JieZ	outputs/c4nodec/s4/JieZ/c4_JieZ_plntree_mlpdec_uncond	posterior	1.0	0.001	stochastic		posterior

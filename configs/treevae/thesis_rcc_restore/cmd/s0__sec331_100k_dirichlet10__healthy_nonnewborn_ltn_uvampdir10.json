@@ -1,0 +1,82 @@
+{
+  "min_prevalence": 0.15,
+  "exclude_studies": [],
+  "loader": "cmd",
+  "data_dir": "curatedMetagenomicData_output",
+  "tree_path": "assets/metaphlan3_tree.nwk",
+  "body_site": "stool",
+  "min_study_participants": 50,
+  "one_per_subject": true,
+  "batch_presence_order": "before_prevalence",
+  "batch_col": "study_name",
+  "label_col": "disease",
+  "row_filter_col": "age_category",
+  "row_filter_vals": [
+    "adult",
+    "child",
+    "schoolage",
+    "senior"
+  ],
+  "row_filter_diseases": [
+    "healthy"
+  ],
+  "batch_presence_combine": "AND",
+  "count_depth": 100000,
+  "seed": 42,
+  "epochs": 600,
+  "lr": 0.002,
+  "val_frac": 0.15,
+  "patience": 60,
+  "kl_warmup": 20,
+  "beta": 1.0,
+  "zu_prior_scale": 0.0,
+  "learn_zu_prior_scale": false,
+  "sn_head_weight": 0.0,
+  "latent_dim": 10,
+  "hidden": 128,
+  "n_layers": 2,
+  "batch_size": 256,
+  "sample_mode": "iid",
+  "subject_col": "subject_id",
+  "dedup_seed": 0,
+  "dedup_before_cohort_filter": true,
+  "enc_cond": "cov",
+  "unconditional_sn": false,
+  "min_real_depth": 5000,
+  "min_richness": 10,
+  "loss_mode": "elbo",
+  "zero_inflated": false,
+  "u_prior": "vamp_dirichlet",
+  "model": "tree",
+  "uz_type": "mhattn",
+  "psi_cov": "glasso",
+  "glasso_lambda": 1.0,
+  "psi_explicit_effects": true,
+  "psi_cov_effect": false,
+  "psi_dist": "legacy",
+  "out_dir": "outputs/thesis_rcc_restore/s0/sec331_100k_dirichlet10/healthy_nonnewborn/healthy_nonnewborn_ltn_uvampdir10",
+  "_model_tag": "ltn",
+  "_comment": "HELD-OUT replicate s0 (test_frac=0.3) of configs/treevae/sec331_100k_dirichlet10/cmd/healthy_nonnewborn_ltn_uvampdir10.json -- see experiments/gen_holdout_configs.py. Chapter 3.3.3 dimension-10 Dirichlet prior experiment. Reference=healthy_nonnewborn_ltn_glasso1_uzmhattn; only latent_dim/u_prior change; arm=uvampdir10; free_bits=0; enc_cov=diag.",
+  "n_pseudo": 100,
+  "pseudo_cov": "marginal",
+  "enc_cov": "diag",
+  "free_bits": 0.0,
+  "_section": "3.3.3",
+  "_arm": "uvampdir10",
+  "holdout": {
+    "test_frac": 0.3,
+    "seed": 0
+  },
+  "train_seed": 0,
+  "_holdout_source": {
+    "config": "configs/treevae/sec331_100k_dirichlet10/cmd/healthy_nonnewborn_ltn_uvampdir10.json",
+    "run_dir": "outputs/sec331_100k_dirichlet10/healthy_nonnewborn/healthy_nonnewborn_ltn_uvampdir10",
+    "tags": [
+      "prior"
+    ]
+  },
+  "_thesis_rcc_restore": {
+    "original_config": "configs/treevae/holdout/cmd/s0__sec331_100k_dirichlet10__healthy_nonnewborn_ltn_uvampdir10.json",
+    "source_run_dir": "outputs/sec331_100k_dirichlet10/healthy_nonnewborn/healthy_nonnewborn_ltn_uvampdir10"
+  }
+}

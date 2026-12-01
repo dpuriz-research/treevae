@@ -1,0 +1,484 @@
+{
+  "sources": [
+    {
+      "path": "outputs/hmc_uncond/s0/hmc_qc/hmc_qc_dm_neural_standard/metrics_paper_test.json",
+      "sha256": "b20cbacda22a438f0302e5f744a873c674f86c117268d95258636b135eeac90b"
+    },
+    {
+      "path": "outputs/hmc_uncond/s0/hmc_qc/hmc_qc_dm_neural_standard/metrics_cov_test.json",
+      "sha256": "12e25381a7bb064e89c0449a79d77ed49eb1a7ada92bb04d2310f9fe89919a8e"
+    },
+    {
+      "path": "outputs/hmc_uncond/s0/hmc_qc/hmc_qc_dm_neural_standard/metrics_mmd_test.json",
+      "sha256": "3c31e4ee0c837a8424c6c283deabe4a39e67938a533ccd36d4be919d060cb2ad"
+    },
+    {
+      "path": "outputs/hmc_uncond/s1/hmc_qc/hmc_qc_dm_neural_standard/metrics_paper_test.json",
+      "sha256": "81c33c5d7a8461612a4398e40977b70818614a05b283ad42c95fa1e171174a79"
+    },
+    {
+      "path": "outputs/hmc_uncond/s1/hmc_qc/hmc_qc_dm_neural_standard/metrics_cov_test.json",
+      "sha256": "60c60d0d0e0f3d0050fe9fe381585a7275a038e6c27c731d34015b5dbb59866a"
+    },
+    {
+      "path": "outputs/hmc_uncond/s1/hmc_qc/hmc_qc_dm_neural_standard/metrics_mmd_test.json",
+      "sha256": "f329bb1f88171c92f40035438db6c3f3ef595138d85dee19250c5315febf05a6"
+    },
+    {
+      "path": "outputs/hmc_uncond/s2/hmc_qc/hmc_qc_dm_neural_standard/metrics_paper_test.json",
+      "sha256": "28276a3ed05a5834e9a8577fe1535cc2d96865c886357896f8a71ded088afe0d"
+    },
+    {
+      "path": "outputs/hmc_uncond/s2/hmc_qc/hmc_qc_dm_neural_standard/metrics_cov_test.json",
+      "sha256": "c6b1339b9891f5165660bfd7b000347a91601d54f4bf459069621be2b4b71189"
+    },
+    {
+      "path": "outputs/hmc_uncond/s2/hmc_qc/hmc_qc_dm_neural_standard/metrics_mmd_test.json",
+      "sha256": "532797a5277f721418b0fe4fd6a2c0828f9bbc121ba3e100f6d672cd00cab814"
+    },
+    {
+      "path": "outputs/hmc_uncond/s3/hmc_qc/hmc_qc_dm_neural_standard/metrics_paper_test.json",
+      "sha256": "8ed489509422ed8d68cefdb64be1b9ba883f967dbf79f3e04b9969ff53151adf"
+    },
+    {
+      "path": "outputs/hmc_uncond/s3/hmc_qc/hmc_qc_dm_neural_standard/metrics_cov_test.json",
+      "sha256": "3a59357acadb16b7bed8b3f0908a7cb5c5d7e55df8b75e1848da352047c6f5b2"
+    },
+    {
+      "path": "outputs/hmc_uncond/s3/hmc_qc/hmc_qc_dm_neural_standard/metrics_mmd_test.json",
+      "sha256": "5321a98149b175bcacba47d059cb33f677d8c75ba335c3ea5dca2a3e7615d17c"
+    },
+    {
+      "path": "outputs/hmc_uncond/s4/hmc_qc/hmc_qc_dm_neural_standard/metrics_paper_test.json",
+      "sha256": "d31ae3f519f8a23bee4cc8446bbb5d82cda058a283ec0bfc1dab70b4929813d4"
+    },
+    {
+      "path": "outputs/hmc_uncond/s4/hmc_qc/hmc_qc_dm_neural_standard/metrics_cov_test.json",
+      "sha256": "7322302edac8896dd624ea94fa3e3c5afd5a699633891335d29a5fcdc8b68d7c"
+    },
+    {
+      "path": "outputs/hmc_uncond/s4/hmc_qc/hmc_qc_dm_neural_standard/metrics_mmd_test.json",
+      "sha256": "00ee7b0f97a76ae6182c7ad9f606ac8b7b2a3530716971b9e6d6d39ada38c1ff"
+    },
+    {
+      "path": "outputs/hmc_uncond/s0/hmc_qc/hmc_qc_dtm_neural_standard/metrics_paper_test.json",
+      "sha256": "7d4f10d8e9ce6b0e0f94ab6e7f85206e165f05a57554ee7f741e85eff47077ba"
+    },
+    {
+      "path": "outputs/hmc_uncond/s0/hmc_qc/hmc_qc_dtm_neural_standard/metrics_cov_test.json",
+      "sha256": "0aa388b6a1b2a37bdfdabdd43117880b007a49ddd74979d78e2256ca4d53e157"
+    },
+    {
+      "path": "outputs/hmc_uncond/s0/hmc_qc/hmc_qc_dtm_neural_standard/metrics_mmd_test.json",
+      "sha256": "13426f3826644bf3dba5d604626fa85b2d04400f2292ac977046280148fb5fec"
+    },
+    {
+      "path": "outputs/hmc_uncond/s1/hmc_qc/hmc_qc_dtm_neural_standard/metrics_paper_test.json",
+      "sha256": "a6f02119de2f3be79242bd188eee7cc373ea89dee4a0dbec7decde4f57fc9567"
+    },
+    {
+      "path": "outputs/hmc_uncond/s1/hmc_qc/hmc_qc_dtm_neural_standard/metrics_cov_test.json",
+      "sha256": "8bf1a4e9aa4b8c5f3df3fb067e1c34f5217a3406f6015e7dc8d1c2bb43cc32ff"
+    },
+    {
+      "path": "outputs/hmc_uncond/s1/hmc_qc/hmc_qc_dtm_neural_standard/metrics_mmd_test.json",
+      "sha256": "6d9646b9bd6906ec6c9b96d4609582718d7bb3d6eee0a11e2a13b79efc6f75c8"
+    },
+    {
+      "path": "outputs/hmc_uncond/s2/hmc_qc/hmc_qc_dtm_neural_standard/metrics_paper_test.json",
+      "sha256": "a9a3555457be9efa7090ae081fbf7a1e20752b3fe073ef3fa4b3fef32ffab2e5"
+    },
+    {
+      "path": "outputs/hmc_uncond/s2/hmc_qc/hmc_qc_dtm_neural_standard/metrics_cov_test.json",
+      "sha256": "af7684c6fe1359c53f655757c74569d4fc0590562000b6dbb97c53f10c6aec65"
+    },
+    {
+      "path": "outputs/hmc_uncond/s2/hmc_qc/hmc_qc_dtm_neural_standard/metrics_mmd_test.json",
+      "sha256": "6ba2fe60f5315b2c032c1a5f675bb86e2fb93bb7dadfe63c91e271876e859479"
+    },
+    {
+      "path": "outputs/hmc_uncond/s3/hmc_qc/hmc_qc_dtm_neural_standard/metrics_paper_test.json",
+      "sha256": "0b67dfbf13f3cd42abf3e2b96497ec9c866c12f2e9231219b7b8124d0331f08f"
+    },
+    {
+      "path": "outputs/hmc_uncond/s3/hmc_qc/hmc_qc_dtm_neural_standard/metrics_cov_test.json",
+      "sha256": "38fb2c5ffa7081c644c3e899c7ddb8e7d0266df0e0aa6ed55bc19d85532a33a0"
+    },
+    {
+      "path": "outputs/hmc_uncond/s3/hmc_qc/hmc_qc_dtm_neural_standard/metrics_mmd_test.json",
+      "sha256": "1f6107f65d5e113b8b9afe33d7d14b67c257e400fc198beea86d5c94ab5b9fe1"
+    },
+    {
+      "path": "outputs/hmc_uncond/s4/hmc_qc/hmc_qc_dtm_neural_standard/metrics_paper_test.json",
+      "sha256": "1a576aa48aaf0fe571f4e60160826747acc8d992d0cbf9b77181aa367151e737"
+    },
+    {
+      "path": "outputs/hmc_uncond/s4/hmc_qc/hmc_qc_dtm_neural_standard/metrics_cov_test.json",
+      "sha256": "f2562db95000a72d5c81a9f3fb4dfb9c09c6787d64056673cf6108e45152ad21"
+    },
+    {
+      "path": "outputs/hmc_uncond/s4/hmc_qc/hmc_qc_dtm_neural_standard/metrics_mmd_test.json",
+      "sha256": "a9fdd6d32c5b134205fbfe6690242cb030599416fe6f07fd3214e4d206c79915"
+    },
+    {
+      "path": "outputs/hmc_uncond/s0/hmc_qc/hmc_qc_ln_neural_standard/metrics_paper_test.json",
+      "sha256": "22d377b7922b7062e544c937f904f344f0c4e22060bf58c081cca86e54834bc3"
+    },
+    {
+      "path": "outputs/hmc_uncond/s0/hmc_qc/hmc_qc_ln_neural_standard/metrics_cov_test.json",
+      "sha256": "93ad0ee8daa1d9d8765536f917a0bb0e6e72ed99cd80c0f8fd37049448ebdf15"
+    },
+    {
+      "path": "outputs/hmc_uncond/s0/hmc_qc/hmc_qc_ln_neural_standard/metrics_mmd_test.json",
+      "sha256": "9e10585b9a54db95110b1e2226b4024e69f643266677ed349e50ff9975406b22"
+    },
+    {
+      "path": "outputs/hmc_uncond/s1/hmc_qc/hmc_qc_ln_neural_standard/metrics_paper_test.json",
+      "sha256": "f7372d875258b754ecc1c22a607d7296098058d3844fc893d4a5a4f63648bf34"
+    },
+    {
+      "path": "outputs/hmc_uncond/s1/hmc_qc/hmc_qc_ln_neural_standard/metrics_cov_test.json",
+      "sha256": "9afc68fd0b303a90ef7e4c3514fe2744baa2b1de009b186680ad8c44f521d3ad"
+    },
+    {
+      "path": "outputs/hmc_uncond/s1/hmc_qc/hmc_qc_ln_neural_standard/metrics_mmd_test.json",
+      "sha256": "6cc9793064686e885d297416220970f5c26a4953d373e73afd3f23d1d7f3d980"
+    },
+    {
+      "path": "outputs/hmc_uncond/s2/hmc_qc/hmc_qc_ln_neural_standard/metrics_paper_test.json",
+      "sha256": "4dadec0e552fd01b853abed5c6882773dc4f12b6a22010ae61b41827b1b70ea0"
+    },
+    {
+      "path": "outputs/hmc_uncond/s2/hmc_qc/hmc_qc_ln_neural_standard/metrics_cov_test.json",
+      "sha256": "f0a75947890afdfe86abcada9cb85f791efc1762e2675caea6de400b740aa682"
+    },
+    {
+      "path": "outputs/hmc_uncond/s2/hmc_qc/hmc_qc_ln_neural_standard/metrics_mmd_test.json",
+      "sha256": "6695427207fe0415e81b750f7b65aa668d9f8721a497ec85e44d232049050170"
+    },
+    {
+      "path": "outputs/hmc_uncond/s3/hmc_qc/hmc_qc_ln_neural_standard/metrics_paper_test.json",
+      "sha256": "dce510f7016f2704ba2e89c1be2a4133c12fcf7d2769df7d8fbc01a4090b10c6"
+    },
+    {
+      "path": "outputs/hmc_uncond/s3/hmc_qc/hmc_qc_ln_neural_standard/metrics_cov_test.json",
+      "sha256": "1a2ea6c1eaa99d79f6b83daf7a30ff36ca30dc84aa1a57ecf832e66bd795e4b4"
+    },
+    {
+      "path": "outputs/hmc_uncond/s3/hmc_qc/hmc_qc_ln_neural_standard/metrics_mmd_test.json",
+      "sha256": "68c13965cac2eca110434b362732adc99dbb2ecc3560bd328030e478fa44c226"
+    },
+    {
+      "path": "outputs/hmc_uncond/s4/hmc_qc/hmc_qc_ln_neural_standard/metrics_paper_test.json",
+      "sha256": "0c7d1284c31127cef5cef533d217399dd67c56d4b265a2850f3dcf673ff800a1"
+    },
+    {
+      "path": "outputs/hmc_uncond/s4/hmc_qc/hmc_qc_ln_neural_standard/metrics_cov_test.json",
+      "sha256": "a2ff8cdd5e8805b87af4459c735bc86e35965c5a11dcf14fd62f3438507ec125"
+    },
+    {
+      "path": "outputs/hmc_uncond/s4/hmc_qc/hmc_qc_ln_neural_standard/metrics_mmd_test.json",
+      "sha256": "4eb28e054d16ec7401e9749c097a86a797bd7fddbbb68b2e358b3fb2f046bc62"
+    },
+    {
+      "path": "outputs/hmc_uncond/s0/hmc_qc/hmc_qc_ltn_neural_standard/metrics_paper_test.json",
+      "sha256": "ca177fe4170a9ee0061737e964ba62256bb525f8d57b468c65b193390dbac6ba"
+    },
+    {
+      "path": "outputs/hmc_uncond/s0/hmc_qc/hmc_qc_ltn_neural_standard/metrics_cov_test.json",
+      "sha256": "9ec5a03563a987d57468f34adc344c8498c5784a008afa8ec58f88f849a880e6"
+    },
+    {
+      "path": "outputs/hmc_uncond/s0/hmc_qc/hmc_qc_ltn_neural_standard/metrics_mmd_test.json",
+      "sha256": "7fef4f70c6582ada0310ee0915d587e6d50d6356a06277db7038d2ebd6c9315b"
+    },
+    {
+      "path": "outputs/hmc_uncond/s1/hmc_qc/hmc_qc_ltn_neural_standard/metrics_paper_test.json",
+      "sha256": "ab47444d0f0019b058d620243af1b5e05ecbe19f2e66996cf57bb2988f042e2b"
+    },
+    {
+      "path": "outputs/hmc_uncond/s1/hmc_qc/hmc_qc_ltn_neural_standard/metrics_cov_test.json",
+      "sha256": "524a128b60f1a16af47a206bfa38c2c2e269af8857f1d2379f62c3d904a751dd"
+    },
+    {
+      "path": "outputs/hmc_uncond/s1/hmc_qc/hmc_qc_ltn_neural_standard/metrics_mmd_test.json",
+      "sha256": "c27219408338fdd0b3b2db3a1382f1525b75d7b4232e582b2333ff492fcb8c6b"
+    },
+    {
+      "path": "outputs/hmc_uncond/s2/hmc_qc/hmc_qc_ltn_neural_standard/metrics_paper_test.json",
+      "sha256": "c9c16d02bafaf6c87effad3e72f9851cbb7f50253bb0c5fc4b07dbc8737fb33b"
+    },
+    {
+      "path": "outputs/hmc_uncond/s2/hmc_qc/hmc_qc_ltn_neural_standard/metrics_cov_test.json",
+      "sha256": "05ee3c635b5ba46aad4052cac2687b6b5006497e591428c73dd758a1a9b8e20e"
+    },
+    {
+      "path": "outputs/hmc_uncond/s2/hmc_qc/hmc_qc_ltn_neural_standard/metrics_mmd_test.json",
+      "sha256": "dacf14df91a40119a76f92193ca897c9e30355fd2deb0bed23662708e21a6464"
+    },
+    {
+      "path": "outputs/hmc_uncond/s3/hmc_qc/hmc_qc_ltn_neural_standard/metrics_paper_test.json",
+      "sha256": "044463b395f1fdae49b0c38d38bffd37ca2fae44da5357a3ddba4f1ebd9c89e6"
+    },
+    {
+      "path": "outputs/hmc_uncond/s3/hmc_qc/hmc_qc_ltn_neural_standard/metrics_cov_test.json",
+      "sha256": "842d7b779d5b7fb48b539687dd1aebf72bbcf9baf2b09d62920ab1fdfbb28925"
+    },
+    {
+      "path": "outputs/hmc_uncond/s3/hmc_qc/hmc_qc_ltn_neural_standard/metrics_mmd_test.json",
+      "sha256": "a258b1772c5a61ebc9322efe545003f23693eaeec55023099c3f6625470517d3"
+    },
+    {
+      "path": "outputs/hmc_uncond/s4/hmc_qc/hmc_qc_ltn_neural_standard/metrics_paper_test.json",
+      "sha256": "ee89c688555af5d804265438917a2b7836c293dc58664751497cb69f57cc8568"
+    },
+    {
+      "path": "outputs/hmc_uncond/s4/hmc_qc/hmc_qc_ltn_neural_standard/metrics_cov_test.json",
+      "sha256": "dae28d1d4252200f7ad4678a146f60d7df87fd8742cb451bf803effd751b50d8"
+    },
+    {
+      "path": "outputs/hmc_uncond/s4/hmc_qc/hmc_qc_ltn_neural_standard/metrics_mmd_test.json",
+      "sha256": "2f02f44204d6356dab97b5927ae2aa160343f2f1c660f25bd47b825dab9f9a31"
+    },
+    {
+      "path": "outputs/hmc_uncond/s0/hmc_qc/hmc_qc_ltn_neural_learned/metrics_paper_test.json",
+      "sha256": "09f594f96bf110e23c9cdc79dfc090acd551c0b5ebcac8eb00fe66053770da3b"
+    },
+    {
+      "path": "outputs/hmc_uncond/s0/hmc_qc/hmc_qc_ltn_neural_learned/metrics_cov_test.json",
+      "sha256": "b1ae96835494d3d873a98962d9a83213b838f8d956ec643c48fffd8a4f414f5b"
+    },
+    {
+      "path": "outputs/hmc_uncond/s0/hmc_qc/hmc_qc_ltn_neural_learned/metrics_mmd_test.json",
+      "sha256": "ceae4251c974341a55b5a114f3ac18d47ef1b2bfd0b9829df1fa04f624bc2e7e"
+    },
+    {
+      "path": "outputs/hmc_uncond/s1/hmc_qc/hmc_qc_ltn_neural_learned/metrics_paper_test.json",
+      "sha256": "30c0fc12303a4bf8cda0594ab7e19759b90cbe8a23412b54a2ce7f0f7d0b6413"
+    },
+    {
+      "path": "outputs/hmc_uncond/s1/hmc_qc/hmc_qc_ltn_neural_learned/metrics_cov_test.json",
+      "sha256": "70d4a9c7e74e996b20b5ad1912ba6486c9c3c2f040e12cbbf31ad2e8fae7e4c0"
+    },
+    {
+      "path": "outputs/hmc_uncond/s1/hmc_qc/hmc_qc_ltn_neural_learned/metrics_mmd_test.json",
+      "sha256": "22b9af751314da9e737d507f29512579acd3d6cd83de18d2e8b64f8b647ee6c9"
+    },
+    {
+      "path": "outputs/hmc_uncond/s2/hmc_qc/hmc_qc_ltn_neural_learned/metrics_paper_test.json",
+      "sha256": "518738ae68b3db4d431a5c07cd988d0fd1c154a89b6e38b15ac8a9d95093f5b1"
+    },
+    {
+      "path": "outputs/hmc_uncond/s2/hmc_qc/hmc_qc_ltn_neural_learned/metrics_cov_test.json",
+      "sha256": "957dec07a51a7c83885b656732f16cf2620df5b469fbd6a837140a8c3fe46bb4"
+    },
+    {
+      "path": "outputs/hmc_uncond/s2/hmc_qc/hmc_qc_ltn_neural_learned/metrics_mmd_test.json",
+      "sha256": "93d34561638854a77f7b58f7a89ea2802eb700cd71f21300d3671419762ca152"
+    },
+    {
+      "path": "outputs/hmc_uncond/s3/hmc_qc/hmc_qc_ltn_neural_learned/metrics_paper_test.json",
+      "sha256": "d82bec6fb1086f94f89074a6e2013999add3cd60ad63fe46b72274e56aec4175"
+    },
+    {
+      "path": "outputs/hmc_uncond/s3/hmc_qc/hmc_qc_ltn_neural_learned/metrics_cov_test.json",
+      "sha256": "095b63771766ca654f0c7a9292f6cd0b85f932314d7a5004c68aea8c9987831c"
+    },
+    {
+      "path": "outputs/hmc_uncond/s3/hmc_qc/hmc_qc_ltn_neural_learned/metrics_mmd_test.json",
+      "sha256": "0205e217e503dbb89b180dcd93f745a0542ec51ea2140973298f6f78f242e310"
+    },
+    {
+      "path": "outputs/hmc_uncond/s4/hmc_qc/hmc_qc_ltn_neural_learned/metrics_paper_test.json",
+      "sha256": "eabdbb78166933f952a237e300667307c8378a1ece76e03b30e1551c29a40fbd"
+    },
+    {
+      "path": "outputs/hmc_uncond/s4/hmc_qc/hmc_qc_ltn_neural_learned/metrics_cov_test.json",
+      "sha256": "da3bd8c8dd6343110a283b7584214b7167847e677303479619020273cca52dc5"
+    },
+    {
+      "path": "outputs/hmc_uncond/s4/hmc_qc/hmc_qc_ltn_neural_learned/metrics_mmd_test.json",
+      "sha256": "f48ca34bc413032aac0fe04a70a9a0cace0ee57fdede44dc3a97e58a086d3986"
+    },
+    {
+      "path": "outputs/hmc_uncond/s0/hmc_qc/hmc_qc_ltn_nonneural_learned/metrics_paper_test.json",
+      "sha256": "05dfe37ca9b7ae6cb2c200362f818a7faa69849b81f953ede3995f451e4d19d0"
+    },
+    {
+      "path": "outputs/hmc_uncond/s0/hmc_qc/hmc_qc_ltn_nonneural_learned/metrics_cov_test.json",
+      "sha256": "85e30afb37d1d8ecdb63c704aa8f203de68f2c96a7ad9592f00af577f7d98809"
+    },
+    {
+      "path": "outputs/hmc_uncond/s0/hmc_qc/hmc_qc_ltn_nonneural_learned/metrics_mmd_test.json",
+      "sha256": "a87a8f380b408b3edbaeb8f545528b71ba72928301d310d68415a0b95e9a93da"
+    },
+    {
+      "path": "outputs/hmc_uncond/s1/hmc_qc/hmc_qc_ltn_nonneural_learned/metrics_paper_test.json",
+      "sha256": "ddbfd27a6a9f6b8216848553f8dacde4f2ac583f899e65d292df7cab12c64901"
+    },
+    {
+      "path": "outputs/hmc_uncond/s1/hmc_qc/hmc_qc_ltn_nonneural_learned/metrics_cov_test.json",
+      "sha256": "63d4f6a74c0413b9f8a448d3f860d0fa44852f1d6850065ca66f5645f7867def"
+    },
+    {
+      "path": "outputs/hmc_uncond/s1/hmc_qc/hmc_qc_ltn_nonneural_learned/metrics_mmd_test.json",
+      "sha256": "c89216e3d9a537d9bb4e785e58edde29c0f3bfd73d8d27e757f719683ee0864f"
+    },
+    {
+      "path": "outputs/hmc_uncond/s2/hmc_qc/hmc_qc_ltn_nonneural_learned/metrics_paper_test.json",
+      "sha256": "14db9bb1ac9ebc9820ac7784153c1a51e2c0a4bb00d103df6aaaa6e69e99e310"
+    },
+    {
+      "path": "outputs/hmc_uncond/s2/hmc_qc/hmc_qc_ltn_nonneural_learned/metrics_cov_test.json",
+      "sha256": "fd36b1fbaa4f43e28e31c5213635c723dec3bb94df09e3a13abdfe0d6c1acd12"
+    },
+    {
+      "path": "outputs/hmc_uncond/s2/hmc_qc/hmc_qc_ltn_nonneural_learned/metrics_mmd_test.json",
+      "sha256": "2ae3170fdd47ffd856d2aa69ad2757a63f82a8ad0fcc2e4814a7e0c464d903f7"
+    },
+    {
+      "path": "outputs/hmc_uncond/s3/hmc_qc/hmc_qc_ltn_nonneural_learned/metrics_paper_test.json",
+      "sha256": "f53288c02ef3f5c5d6f173c7b6d770d181be78a7f3b4492ff3e90b79294ca258"
+    },
+    {
+      "path": "outputs/hmc_uncond/s3/hmc_qc/hmc_qc_ltn_nonneural_learned/metrics_cov_test.json",
+      "sha256": "651a86d71ca19c01f63082b9bd67c2becd7f025976762783b91591dee80fd5c0"
+    },
+    {
+      "path": "outputs/hmc_uncond/s3/hmc_qc/hmc_qc_ltn_nonneural_learned/metrics_mmd_test.json",
+      "sha256": "d01340697b059afc8485f5a96e5523137fbb3485f43804f003fd2bea88c5aeb3"
+    },
+    {
+      "path": "outputs/hmc_uncond/s4/hmc_qc/hmc_qc_ltn_nonneural_learned/metrics_paper_test.json",
+      "sha256": "83c57ed655556dd83c5b23499f9573aa7b9dee046749fc87da17db96d4647118"
+    },
+    {
+      "path": "outputs/hmc_uncond/s4/hmc_qc/hmc_qc_ltn_nonneural_learned/metrics_cov_test.json",
+      "sha256": "199bceefe8bcf6a45cb7cec5678858a4cbb01cae94fef9bac73b1a7d5f3d3a9c"
+    },
+    {
+      "path": "outputs/hmc_uncond/s4/hmc_qc/hmc_qc_ltn_nonneural_learned/metrics_mmd_test.json",
+      "sha256": "871c732e8d27bb75d394c807fe6bdaf418514e96a9fd8c487f6ae58be3a714c9"
+    },
+    {
+      "path": "outputs/hmc_uncond/s0/hmc_qc/hmc_qc_pln_neural_standard/metrics_paper_test.json",
+      "sha256": "d8e99a1724732512a25e0ae9d2b161a491cd5bcc3bf2bc7137f8f0cec5531732"
+    },
+    {
+      "path": "outputs/hmc_uncond/s0/hmc_qc/hmc_qc_pln_neural_standard/metrics_cov_test.json",
+      "sha256": "890aeb3d3aa69f227b180e8ef43b5b198ea98e8730a1010fdfece5b0e9ce4533"
+    },
+    {
+      "path": "outputs/hmc_uncond/s0/hmc_qc/hmc_qc_pln_neural_standard/metrics_mmd_test.json",
+      "sha256": "394043d034a66f4476024f8769949826f3f31177200951e0434d42646aa9e07b"
+    },
+    {
+      "path": "outputs/hmc_uncond/s1/hmc_qc/hmc_qc_pln_neural_standard/metrics_paper_test.json",
+      "sha256": "85f1459aa7f178b0a383f4fa50409cbddf20e04802960d83a2747f0b00e25dfc"
+    },
+    {
+      "path": "outputs/hmc_uncond/s1/hmc_qc/hmc_qc_pln_neural_standard/metrics_cov_test.json",
+      "sha256": "639eb68708942eb3865d2c8e56dc3af71694bce606befed10dab2fab9b7a938c"
+    },
+    {
+      "path": "outputs/hmc_uncond/s1/hmc_qc/hmc_qc_pln_neural_standard/metrics_mmd_test.json",
+      "sha256": "54bbe9e4a54d96abb8e276977f29b2a6d21391673f1e675d97186911ec31b915"
+    },
+    {
+      "path": "outputs/hmc_uncond/s2/hmc_qc/hmc_qc_pln_neural_standard/metrics_paper_test.json",
+      "sha256": "f34c0ea144f8021b775583d68a438f566250aa5ef0251bb7eabfe45984c8864f"
+    },
+    {
+      "path": "outputs/hmc_uncond/s2/hmc_qc/hmc_qc_pln_neural_standard/metrics_cov_test.json",
+      "sha256": "177e39e79a1f434b67f2c3a1629f6079ef8850e6b860f08710c2df75b29c4d7a"
+    },
+    {
+      "path": "outputs/hmc_uncond/s2/hmc_qc/hmc_qc_pln_neural_standard/metrics_mmd_test.json",
+      "sha256": "6eda8d61bb0d6c1f1ecfdf8dd61f295f73e49e740155636f580618fb174914de"
+    },
+    {
+      "path": "outputs/hmc_uncond/s3/hmc_qc/hmc_qc_pln_neural_standard/metrics_paper_test.json",
+      "sha256": "b46b94235d3395f50471734881c3e67d8ef11eeca1ee69cb35a1de5dc7d7c62f"
+    },
+    {
+      "path": "outputs/hmc_uncond/s3/hmc_qc/hmc_qc_pln_neural_standard/metrics_cov_test.json",
+      "sha256": "ffdde78cec1522f33935d354bbdb818402f2b761b60258924597b7feae68eb52"
+    },
+    {
+      "path": "outputs/hmc_uncond/s3/hmc_qc/hmc_qc_pln_neural_standard/metrics_mmd_test.json",
+      "sha256": "3895e327599d51bf77186943fe39889e1a060dd52be84b56c1fe91f64b9196dc"
+    },
+    {
+      "path": "outputs/hmc_uncond/s4/hmc_qc/hmc_qc_pln_neural_standard/metrics_paper_test.json",
+      "sha256": "b42af801d5bbd03299e23a2920deea1f867269e790cad0f94c3246d9d086042c"
+    },
+    {
+      "path": "outputs/hmc_uncond/s4/hmc_qc/hmc_qc_pln_neural_standard/metrics_cov_test.json",
+      "sha256": "34efa04f47551ae5c01288bfbb44a81a2de46cba2dd2788e94e2da3f9ea1be68"
+    },
+    {
+      "path": "outputs/hmc_uncond/s4/hmc_qc/hmc_qc_pln_neural_standard/metrics_mmd_test.json",
+      "sha256": "fe17e925f6d756c69284790171adcb0b9f23b583d6be5751bb75ea8b1c62a134"
+    },
+    {
+      "path": "outputs/hmc_uncond/s0/hmc_qc/hmc_qc_plntree_neural_standard/metrics_paper_test.json",
+      "sha256": "3262a9b3e04583ab66e73bf2be7b9fc11d38ea640a681ba8ba80078bf4c5c760"
+    },
+    {
+      "path": "outputs/hmc_uncond/s0/hmc_qc/hmc_qc_plntree_neural_standard/metrics_cov_test.json",
+      "sha256": "6f0281dbc25b802fca6ac48a102584517d6b41e4a1579e731264768c63770f0f"
+    },
+    {
+      "path": "outputs/hmc_uncond/s0/hmc_qc/hmc_qc_plntree_neural_standard/metrics_mmd_test.json",
+      "sha256": "aba6ee655b5cab425bff8f0a62b39a3163a210cff621d0efa0eef2f8c5ce5739"
+    },
+    {
+      "path": "outputs/hmc_uncond/s1/hmc_qc/hmc_qc_plntree_neural_standard/metrics_paper_test.json",
+      "sha256": "618f0f8432be17696202b53a05b8c81aa4e182f06f6625c084cb8a498b6953a3"
+    },
+    {
+      "path": "outputs/hmc_uncond/s1/hmc_qc/hmc_qc_plntree_neural_standard/metrics_cov_test.json",
+      "sha256": "9b926153c1e5a228350723dea6cd9aef84d183e7f8fea7a77f8a855871cd47f1"
+    },
+    {
+      "path": "outputs/hmc_uncond/s1/hmc_qc/hmc_qc_plntree_neural_standard/metrics_mmd_test.json",
+      "sha256": "007d37d3ff5eecac433eddc66c36abe3dbd87bd523b918dfb6655350dbd4b340"
+    },
+    {
+      "path": "outputs/hmc_uncond/s2/hmc_qc/hmc_qc_plntree_neural_standard/metrics_paper_test.json",
+      "sha256": "7ee528009f6d37b40061dbeec30937aff0c4c74b971ef7670181959b7136cce1"
+    },
+    {
+      "path": "outputs/hmc_uncond/s2/hmc_qc/hmc_qc_plntree_neural_standard/metrics_cov_test.json",
+      "sha256": "baf911e020f6432e99eab359deed378da42adb63929e04685aaf6dc01cc83d7c"
+    },
+    {
+      "path": "outputs/hmc_uncond/s2/hmc_qc/hmc_qc_plntree_neural_standard/metrics_mmd_test.json",
+      "sha256": "d604deac02d082933c968209fce101903ecc68be1acd44dc3d835b0d358d21f7"
+    },
+    {
+      "path": "outputs/hmc_uncond/s3/hmc_qc/hmc_qc_plntree_neural_standard/metrics_paper_test.json",
+      "sha256": "9c840f2a6f176c85c226b54f58cd43136aacf96d2069c7cf8435ef26439930ec"
+    },
+    {
+      "path": "outputs/hmc_uncond/s3/hmc_qc/hmc_qc_plntree_neural_standard/metrics_cov_test.json",
+      "sha256": "68c7dc218f5d7718ba9faf3a45747e1480f9d19444526d0cb39fdf5e7acc24d5"
+    },
+    {
+      "path": "outputs/hmc_uncond/s3/hmc_qc/hmc_qc_plntree_neural_standard/metrics_mmd_test.json",
+      "sha256": "eea60f508704e05468680094814e33243f3993373445e475ae39310c4c32ff3a"
+    },
+    {
+      "path": "outputs/hmc_uncond/s4/hmc_qc/hmc_qc_plntree_neural_standard/metrics_paper_test.json",
+      "sha256": "445d7ba6b0be0db5c7a628a8bcb63f163a587c8773c6025a7fbdd207e13dbc7b"
+    },
+    {
+      "path": "outputs/hmc_uncond/s4/hmc_qc/hmc_qc_plntree_neural_standard/metrics_cov_test.json",
+      "sha256": "d2a8462d20ad7907be8e0e4ed3a7ba2a9ff614f8eefc0bc6b4136014c57bd7c9"
+    },
+    {
+      "path": "outputs/hmc_uncond/s4/hmc_qc/hmc_qc_plntree_neural_standard/metrics_mmd_test.json",
+      "sha256": "fb166576526c62abf1b0b0ceacf9d988579fb68577998541f2e271b3296012f4"
+    }
+  ]
+}

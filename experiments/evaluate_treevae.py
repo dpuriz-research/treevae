@@ -36,7 +36,7 @@ except Exception:
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
-from treevae import load_bundle, TreeRatioVAE   # noqa: E402
+from treevae import load_bundle, build_model   # noqa: E402
 from treevae.logging_utils import setup_logging, log_context, stamp_fig, stamp_df   # noqa: E402
 
 import matplotlib
@@ -140,13 +140,17 @@ def debatched_section(model, bundle, out_dir, batches, cap, rng, device):
     sel       = np.concatenate(sel)
     counts    = counts_all[sel]
     bt        = torch.as_tensor(b_all[sel], dtype=torch.long, device=device)
-    st        = bundle["dataset"].s_n[sel].to(device)   # labels for enc_cond="label"
     study_lab = np.array([str(idx2study.get(int(x), x)) for x in b_all[sel]])
     dis_lab   = disease[sel] if disease is not None else None
 
-    u                  = model.encode_u(counts.to(device), bt, st).cpu().numpy()
-    deb_props, deb_cnt = model.reconstruct(counts.to(device), bt, re_mode="zero",
-                                           return_counts=True, s=st)
+    # u is the BATCH-CORRECTED latent (the encoder is FiLM'd on the batch, the
+    # decoder never sees it), so decoding u directly — cov_free=True, i.e.
+    # skipping the u->z covariate residual — is an EXACT batch-free
+    # reconstruction, not the approximate post-hoc subtraction the retired
+    # random-effect path performed.
+    u                  = model.encode_u(counts.to(device), bt).cpu().numpy()
+    deb_props, deb_cnt = model.reconstruct(counts.to(device), bt, cov_free=True,
+                                           return_counts=True)
     deb_props, deb_cnt = deb_props.cpu().numpy(), deb_cnt.cpu().numpy()
     real_props         = (counts / counts.sum(1, keepdim=True)).numpy()
 
@@ -164,8 +168,8 @@ def debatched_section(model, bundle, out_dir, batches, cap, rng, device):
     _scatter_cat(ax[0], cor, study_lab[ci],
                  f"real compositions — by batch\nbatch silhouette={sil_real:.3f}")
     _scatter_cat(ax[1], cod, study_lab[ci],
-                 f"DEBATCHED (r_b=0) — by batch\nbatch silhouette={sil_deb:.3f} (lower=mixed)")
-    fig.suptitle("Beta diversity (Bray–Curtis PCoA): does debatching remove batch separation?",
+                 f"BATCH-FREE (decode u) — by batch\nbatch silhouette={sil_deb:.3f} (lower=mixed)")
+    fig.suptitle("Beta diversity (Bray–Curtis PCoA): does the batch-free space remove batch separation?",
                  y=1.02, fontsize=13)
     fig.tight_layout(); stamp_fig(fig); fig.savefig(out_dir / "debatched_beta_compositions.png",
                                     dpi=130, bbox_inches="tight")
@@ -219,16 +223,23 @@ def _per_batch_value(md, col, nb):
 
 
 def plot_batch_effects(model, bundle, out_dir, color_by):
-    """Cluster studies by their batch random-effect posterior means r_b = E[q(r_b)].
+    """Cluster studies by their LATENT BATCH SIGNATURE — the mean u→z residual
+    eps each batch induces (model.covariate_effect_matrix), which replaced the
+    retired per-batch random-effect posterior means.
 
     Grid of PCA scatters (same coords), one panel per metadata covariate, so you
     can see which axis the study clustering tracks; plus a Ward dendrogram.
     Points = studies, size ∝ #samples.
     """
     from scipy.cluster.hierarchy import linkage, dendrogram
+    from treevae.model import covariate_effect_matrix
 
-    re_mean = model.re.mean.weight.detach().cpu().numpy()    # (n_batches, re_dim)
-    tau     = float(torch.exp(model.re.prior_logsigma).mean())
+    eff = covariate_effect_matrix(model)
+    if eff is None:
+        print("[treevae] (skipping batch-effect clustering — unconditional model)")
+        return
+    re_mean = eff.numpy()                                    # (n_levels, d)
+    tau     = float(np.linalg.norm(re_mean, axis=1).mean())
     nb      = re_mean.shape[0]
     md      = bundle["metadata"]
     idx2study = md.groupby("batch_idx")["batch_label"].first().to_dict()
@@ -276,7 +287,7 @@ def plot_batch_effects(model, bundle, out_dir, color_by):
     for ax in axes.ravel()[len(covs):]:
         ax.axis("off")
     fig.suptitle(f"Batch random-effect posterior means r_b (PCA of {re_mean.shape[1]}D); "
-                 f"point size ∝ #samples; learned prior SD τ≈{tau:.2f}", y=1.0, fontsize=12)
+                 f"point size ∝ #samples; mean ‖eps_b‖≈{tau:.2f}", y=1.0, fontsize=12)
     fig.tight_layout(); stamp_fig(fig); fig.savefig(out_dir / "batch_effects_pca.png", dpi=140, bbox_inches="tight")
 
     # ── Ward dendrogram (study names) ──────────────────────────────────────────
@@ -289,7 +300,7 @@ def plot_batch_effects(model, bundle, out_dir, color_by):
                                     bbox_inches="tight")
 
     print(f"\n[treevae] batch effects: {nb} studies × {re_mean.shape[1]} dims; "
-          f"prior SD τ≈{tau:.3f}; ‖r_b‖ range [{norms.min():.2f}, {norms.max():.2f}]")
+          f"mean ‖eps_b‖≈{tau:.3f}; range [{norms.min():.2f}, {norms.max():.2f}]")
     print(f"[treevae] coloured PCA by: {', '.join(n for n, _ in covs)}")
     print(f"[treevae] wrote batch_effects_pca.png, batch_effects_dendrogram.png, "
           f"batch_effects_means.csv to {out_dir}")
@@ -301,6 +312,8 @@ def main():
     ap.add_argument("--out-dir", default=None)
     ap.add_argument("--top-batches", type=int, default=8,
                     help="number of largest study batches to evaluate")
+    ap.add_argument("--all-batches", action="store_true",
+                    help="evaluate every retained study batch; overrides --top-batches")
     ap.add_argument("--studies", default=None,
                     help="comma-separated study_name list to evaluate (overrides --top-batches)")
     ap.add_argument("--cap", type=int, default=300,
@@ -324,24 +337,10 @@ def main():
     ckpt = torch.load(run / "best_model.pt", map_location=device, weights_only=False)
     cfg  = ckpt["config"]
     log.info(f"run: {run}  out_dir: {out_dir}  mode: {args.mode}  "
-             f"batch_mode: {cfg.get('batch_mode','fixed')}")
+             f"loss_mode: {cfg.get('loss_mode','elbo')}  "
+             f"uz_type: {cfg.get('uz_type','xattn1')}")
     bundle = load_bundle(cfg, ROOT)
-    model = TreeRatioVAE(
-        n_nodes=bundle["n_nodes"], K=bundle["K"], n_batches=bundle["n_batches"],
-        left_mask=bundle["left_mask"], parent_mask=bundle["parent_mask"],
-        latent_dim=cfg["latent_dim"], hidden=cfg["hidden"], n_layers=cfg["n_layers"],
-        count_depth=cfg["count_depth"],
-        batch_mode=cfg.get("batch_mode", "fixed"), re_dim=cfg.get("re_dim", 16),
-        n_labels=ckpt.get("n_labels", bundle.get("n_labels", 1)),
-        uz_type=ckpt.get("uz_type", cfg.get("uz_type", "film")),
-        enc_cond=ckpt.get("enc_cond", cfg.get("enc_cond", "batch")),
-        zu_prior_scale=cfg.get("zu_prior_scale", 0.0),
-        learn_zu_prior_scale=cfg.get("learn_zu_prior_scale", False),
-        kl_z_weight=cfg.get("kl_z_weight", 1.0),
-        psi_explicit_effects=cfg.get("psi_explicit_effects", False),
-        psi_noise_rank=cfg.get("psi_noise_rank", 8)).to(device)
-    model.load_state_dict(ckpt["state_dict"])
-    model.eval()
+    model = build_model(ckpt, bundle, device)
 
     counts_all = bundle["dataset"].counts
     b_all      = bundle["b_n"].numpy()
@@ -365,7 +364,8 @@ def main():
             print(f"[treevae] WARNING: studies not in this model's data: {missing}")
     else:
         uniq, cnt = np.unique(b_all, return_counts=True)
-        batches   = list(uniq[np.argsort(cnt)[::-1]][: args.top_batches])
+        ranked    = uniq[np.argsort(cnt)[::-1]]
+        batches   = list(ranked if args.all_batches else ranked[: args.top_batches])
 
     # gather real + generated counts per batch
     per_batch = {}        # bid -> (real_counts, gen_counts)
@@ -376,8 +376,8 @@ def main():
         real_c = counts_all[idx].numpy()
         n = len(idx)
         _, gen_c = model.generate(int(bid), n, mode=args.mode,
-                                  vamp_counts=counts_all, vamp_b=bundle["b_n"],
-                                  vamp_s=bundle["dataset"].s_n, return_counts=True)
+                                  vamp_counts=counts_all, vamp_s=bundle["b_n"],
+                                  return_counts=True)
         per_batch[bid] = (real_c, gen_c.cpu().numpy())
     print(f"[treevae] evaluating {len(batches)} batches "
           f"({', '.join(short(b) for b in batches)})")
@@ -465,12 +465,14 @@ def main():
     print(bdf.to_string(index=False))
     print(f"\n[treevae] wrote alpha_by_batch.png, beta_by_batch.png, beta_summary.png to {out_dir}")
 
-    # debatched evaluation (only meaningful for random-effect models)
-    if cfg.get("batch_mode") == "random_effect":
+    # batch-free evaluation: every conditional model now has an exact batch-free
+    # space (u), so this runs for all of them; unconditional models have no
+    # covariate residual to remove, so there is nothing to show.
+    if getattr(model, "n_levels", 1) > 1 and hasattr(model, "reconstruct"):
         debatched_section(model, bundle, out_dir, batches, args.cap, rng, device)
         plot_batch_effects(model, bundle, out_dir, args.color_by)
     else:
-        print("[treevae] (skipping debatched eval — model batch_mode is 'fixed')")
+        print("[treevae] (skipping batch-free eval — model is unconditional)")
 
 
 if __name__ == "__main__":

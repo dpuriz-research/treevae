@@ -1,0 +1,21 @@
+{
+  "expected_fits": 12,
+  "scored_fits": 12,
+  "complete": true,
+  "cohort": "LifeLinesDeep_2016",
+  "samples": 1135,
+  "taxa": 138,
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "decoder": "none",
+  "study_map": "none",
+  "u_prior": "learned diagonal Gaussian",
+  "generation_neural_parameters": 0,
+  "encoder": "neural, training/inference only",
+  "baseline_match_to_original_pilot": true,
+  "count_depth": "observed n_reads",
+  "scoring_threads": 1
+}

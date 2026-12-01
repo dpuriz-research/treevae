@@ -1,0 +1,131 @@
+taxon,prev,mean_abund
+Bacteria.Actinomycetota.Coriobacteriia.Coriobacteriales.Coriobacteriaceae.Collinsella,0.5365455689234883,0.009017647
+Bacteria.Actinomycetota.Coriobacteriia.Coriobacteriales.Eggerthellaceae.Senegalimassilia,0.18878273177636234,0.0006016605
+Bacteria.Bacillota.Bacilli.Erysipelotrichales.Erysipelotrichaceae.Holdemanella,0.23026264055988047,0.003017921
+Bacteria.Bacillota.Bacilli.Lactobacillales.Streptococcaceae.Streptococcus,0.8380907446724857,0.03268443
+Bacteria.Bacillota.Bacilli.RF39.Incertae Sedis.Incertae Sedis,0.21561689077612645,0.0021174368
+Bacteria.Bacillota.Clostridia.Christensenellales.Christensenellaceae.Christensenellaceae R-7 group,0.45343831092238734,0.0063026026
+Bacteria.Bacillota.Clostridia.Clostridia UCG-014.Incertae Sedis.Incertae Sedis,0.3806518833058111,0.0061902567
+Bacteria.Bacillota.Clostridia.Clostridiales.Clostridiaceae.Clostridium,0.6114059919792404,0.012089843
+Bacteria.Bacillota.Clostridia.Lachnospirales.Lachnospiraceae.Agathobacter,0.5912754580482819,0.018778514
+Bacteria.Bacillota.Clostridia.Lachnospirales.Lachnospiraceae.Blautia,0.8117185656994574,0.04365061
+Bacteria.Bacillota.Clostridia.Lachnospirales.Lachnospiraceae.Coprococcus,0.5011008885743493,0.0053333906
+Bacteria.Bacillota.Clostridia.Lachnospirales.Lachnospiraceae.Dorea,0.5894275379413384,0.006640164
+Bacteria.Bacillota.Clostridia.Lachnospirales.Lachnospiraceae.Lachnospiraceae NK4A136 group,0.5389734214044193,0.0059540025
+Bacteria.Bacillota.Clostridia.Lachnospirales.Lachnospiraceae.Mediterraneibacter,0.6447865062514744,0.008018973
+Bacteria.Bacillota.Clostridia.Lachnospirales.Lachnospiraceae.Roseburia,0.5654635527246992,0.008620399
+Bacteria.Bacillota.Clostridia.Lachnospirales.Lachnospiraceae.[Eubacterium] eligens group,0.40438979319021784,0.0030571725
+Bacteria.Bacillota.Clostridia.Lachnospirales.Lachnospiraceae.[Eubacterium] ruminantium group,0.16714830541794448,0.0012299307
+Bacteria.Bacillota.Clostridia.NA.NA.NA,0.2776499960682551,0.00056851545
+Bacteria.Bacillota.Clostridia.Oscillospirales.Oscillospiraceae.Colidextribacter,0.45169851380042464,0.0011039332
+Bacteria.Bacillota.Clostridia.Oscillospirales.Oscillospiraceae.UCG-002,0.5053275143508689,0.009873508
+Bacteria.Bacillota.Clostridia.Oscillospirales.Ruminococcaceae.Faecalibacterium,0.7093752457340567,0.04617378
+Bacteria.Bacillota.Clostridia.Oscillospirales.Ruminococcaceae.Gemmiger,0.5741527089722419,0.014252089
+Bacteria.Bacillota.Clostridia.Oscillospirales.Ruminococcaceae.NA,0.4373476448847999,0.0042703515
+Bacteria.Bacillota.Clostridia.Oscillospirales.Ruminococcaceae.Ruminococcus,0.5733467012660218,0.0135952635
+Bacteria.Bacillota.Clostridia.Oscillospirales.Ruminococcaceae.[Eubacterium] siraeum group,0.30479869466069043,0.0018239516
+Bacteria.Bacillota.Clostridia.Oscillospirales.UCG-010.Incertae Sedis,0.26818432020130534,0.0011692847
+Bacteria.Bacillota.Clostridia.Peptostreptococcales-Tissierellales.Peptostreptococcaceae.Romboutsia,0.4887158921129197,0.00495205
+Bacteria.Bacillota.NA.NA.NA.NA,0.1741468113548793,0.00060775084
+Bacteria.Bacillota.Negativicutes.Acidaminococcales.Acidaminococcaceae.Phascolarctobacterium,0.4085672721553826,0.008265963
+Bacteria.Bacteroidota.Bacteroidia.Bacteroidales.Bacteroidaceae.Bacteroides,0.8455610599984273,0.14945519
+Bacteria.Bacteroidota.Bacteroidia.Bacteroidales.Prevotellaceae.Incertae Sedis,0.17885507588267674,0.00512877
+Bacteria.Bacteroidota.Bacteroidia.Bacteroidales.Prevotellaceae.Segatella,0.3958972241880947,0.040344216
+Bacteria.Bacteroidota.Bacteroidia.Bacteroidales.Rikenellaceae.Alistipes,0.5845718329794763,0.016215041
+Bacteria.Bacteroidota.Bacteroidia.Bacteroidales.Tannerellaceae.Parabacteroides,0.6227097585908626,0.013075909
+Bacteria.NA.NA.NA.NA.NA,0.41869151529448767,0.06876614
+Bacteria.Pseudomonadota.Gammaproteobacteria.Enterobacterales.Enterobacteriaceae.Klebsiella,0.3172328379334749,0.018180314
+Bacteria.Pseudomonadota.Gammaproteobacteria.Enterobacterales.Enterobacteriaceae.NA,0.1844873004639459,0.0072590616
+Bacteria.Pseudomonadota.Gammaproteobacteria.Enterobacterales.Pasteurellaceae.Haemophilus,0.43225603522843437,0.0045687063
+Bacteria.Actinomycetota.Actinobacteria.Micrococcales.Micrococcaceae.Rothia,0.22722536761814893,0.0011539494
+Bacteria.Actinomycetota.Coriobacteriia.Coriobacteriales.Eggerthellaceae.Eggerthella,0.2996186207438861,0.0008360796
+Bacteria.Bacillota.Bacilli.Erysipelotrichales.Erysipelatoclostridiaceae.Catenibacterium,0.15062514744043407,0.0021461477
+Bacteria.Bacillota.Bacilli.Lactobacillales.Enterococcaceae.Enterococcus,0.36824722811983956,0.018481305
+Bacteria.Bacillota.Bacilli.Lactobacillales.Lactobacillaceae.Lactobacillus,0.22975151372178973,0.0036460832
+Bacteria.Bacillota.Bacilli.Staphylococcales.Gemellaceae.Gemella,0.2078615239443265,0.00054167904
+Bacteria.Bacillota.Bacilli.Staphylococcales.Staphylococcaceae.Staphylococcus,0.18499842730203664,0.0058415406
+Bacteria.Bacillota.Clostridia.Lachnospirales.Lachnospiraceae.NA,0.707655107336636,0.00923901
+Bacteria.Bacillota.Clostridia.Oscillospirales.Butyricicoccaceae.Agathobaculum,0.5487831249508532,0.0020133
+Bacteria.Bacillota.Clostridia.Oscillospirales.Oscillospiraceae.Intestinimonas,0.37942321302193915,0.00093979685
+Bacteria.Bacillota.Clostridia.Oscillospirales.Oscillospiraceae.NA,0.22986946606904143,0.00036696251
+Bacteria.Bacillota.Clostridia.Oscillospirales.Oscillospiraceae.NK4A214 group,0.38805339309585596,0.0022654738
+Bacteria.Bacillota.Clostridia.Oscillospirales.Ruminococcaceae.Acutalibacter,0.5744672485649132,0.0027442365
+Bacteria.Bacillota.Clostridia.Oscillospirales.Ruminococcaceae.Incertae Sedis,0.3930368797672407,0.0017595236
+Bacteria.Pseudomonadota.Gammaproteobacteria.Enterobacterales.Enterobacteriaceae.Escherichia-Shigella,0.7172190768262955,0.05513763
+Bacteria.Verrucomicrobiota.Verrucomicrobiia.Verrucomicrobiales.Akkermansiaceae.Akkermansia,0.427537941338366,0.014150969
+Bacteria.Bacillota.Bacilli.Erysipelotrichales.Erysipelatoclostridiaceae.Erysipelotrichaceae UCG-003,0.4108771722890619,0.0036234437
+Bacteria.Bacillota.Clostridia.Oscillospirales.[Eubacterium] coprostanoligenes group.Incertae Sedis,0.5650212314225053,0.008338535
+Bacteria.Bacillota.Clostridia.Peptostreptococcales-Tissierellales.Anaerovoracaceae.Family XIII AD3011 group,0.3989050090430133,0.00068192603
+Bacteria.Bacillota.Clostridia.Peptostreptococcales-Tissierellales.Peptostreptococcaceae.Intestinibacter,0.46723873555083745,0.0029777167
+Bacteria.Bacteroidota.Bacteroidia.Bacteroidales.Muribaculaceae.Incertae Sedis,0.21284501061571126,0.0035263617
+Bacteria.Actinomycetota.Actinobacteria.Actinomycetales.Actinomycetaceae.Schaalia,0.346907682629551,0.002163656
+Bacteria.Bacillota.Clostridia.Lachnospirales.Lachnospiraceae.Anaerostipes,0.6618502791538885,0.009096588
+Bacteria.Bacillota.Clostridia.Lachnospirales.Lachnospiraceae.Fusicatenibacter,0.5463552724699221,0.0067470963
+Bacteria.Bacillota.Clostridia.Lachnospirales.Lachnospiraceae.Marvinbryantia,0.23765432098765432,0.00042705602
+Bacteria.Bacillota.Negativicutes.Veillonellales-Selenomonadales.Veillonellaceae.Dialister,0.45025359754659117,0.010305214
+Bacteria.Bacillota.Negativicutes.Veillonellales-Selenomonadales.Veillonellaceae.Megasphaera,0.22649799481009672,0.004629916
+Bacteria.Bacillota.Bacilli.Erysipelotrichales.Erysipelotrichaceae.Turicibacter,0.2981737044900527,0.00082122936
+Bacteria.Bacillota.Clostridia.Lachnospirales.Lachnospiraceae.Faecalimonas,0.29118502791538886,0.0012429925
+Bacteria.Bacillota.Clostridia.Peptostreptococcales-Tissierellales.Peptostreptococcaceae.Terrisporobacter,0.22161280176142173,0.0010405871
+Bacteria.Bacillota.Bacilli.Lactobacillales.Streptococcaceae.Lactococcus,0.22069867107022095,0.0028909526
+Bacteria.Bacillota.Clostridia.Lachnospirales.Lachnospiraceae.CAG-56,0.24483958480773768,0.00081164425
+Bacteria.Bacillota.Clostridia.Lachnospirales.Lachnospiraceae.Lachnoclostridium,0.5284658331367461,0.0030042573
+Bacteria.Bacillota.Clostridia.Lachnospirales.Lachnospiraceae.Lachnospira,0.4516591963513407,0.0033931094
+Bacteria.Bacillota.Clostridia.Lachnospirales.Lachnospiraceae.Lachnospiraceae FCS020 group,0.2857297318549972,0.000363785
+Bacteria.Bacillota.Clostridia.Oscillospirales.Ruminococcaceae.Ruthenibacterium,0.41976291578202407,0.0015412912
+Bacteria.Actinomycetota.Actinobacteria.Bifidobacteriales.Bifidobacteriaceae.Bifidobacterium,0.7728532672800189,0.08668378
+Bacteria.Bacillota.Bacilli.Lactobacillales.Lactobacillaceae.Ligilactobacillus,0.18087009514822677,0.003932261
+Bacteria.Thermodesulfobacteriota.Desulfovibrionia.Desulfovibrionales.Desulfovibrionaceae.Bilophila,0.3901470472595738,0.001307479
+Bacteria.Bacillota.Clostridia.Lachnospirales.Lachnospiraceae.Anaerobutyricum,0.5532358260596053,0.006492256
+Bacteria.Bacillota.Clostridia.Lachnospirales.Lachnospiraceae.Extibacter,0.18836989856098135,0.0009214695
+Bacteria.Bacillota.Clostridia.Lachnospirales.Lachnospiraceae.Lachnospiraceae UCG-004,0.37238538963592044,0.0013958992
+Bacteria.Bacillota.Clostridia.Lachnospirales.Lachnospiraceae.[Eubacterium] ventriosum group,0.36488558622316586,0.00094574114
+Bacteria.Bacillota.Clostridia.Lachnospirales.Lachnospiraceae.[Ruminococcus] gnavus group,0.4244416922230086,0.009276602
+Bacteria.Bacillota.Clostridia.Monoglobales.Monoglobaceae.Monoglobus,0.506556184634741,0.002144807
+Bacteria.Bacillota.Clostridia.Oscillospirales.Oscillospiraceae.UCG-005,0.4198218919556499,0.0030866733
+Bacteria.Bacillota.Clostridia.Peptostreptococcales-Tissierellales.Anaerovoracaceae.Family XIII UCG-001,0.23716285287410552,0.00015737806
+Bacteria.Bacillota.Clostridia.Lachnospirales.Lachnospiraceae.Butyribacter,0.2023177636234961,0.0005001657
+Bacteria.Bacillota.Clostridia.Lachnospirales.Lachnospiraceae.[Eubacterium] xylanophilum group,0.26850868915624754,0.0008088182
+Bacteria.Bacillota.Clostridia.Lachnospirales.Lachnospiraceae.[Ruminococcus] gauvreauii group,0.34581662341747266,0.0018645383
+Bacteria.Bacillota.Clostridia.Oscillospirales.Oscillospiraceae.UCG-003,0.3593614846268774,0.0011863235
+Bacteria.Bacillota.Bacilli.Erysipelotrichales.Erysipelatoclostridiaceae.Thomasclavelia,0.43042777384603287,0.0056610205
+Bacteria.Bacillota.Bacilli.Erysipelotrichales.Erysipelotrichaceae.[Clostridium] innocuum group,0.3072167177793505,0.0038816035
+Bacteria.Bacillota.Negativicutes.Veillonellales-Selenomonadales.Veillonellaceae.Veillonella,0.5710761185814265,0.017687218
+Bacteria.Bacteroidota.Bacteroidia.Bacteroidales.Barnesiellaceae.Barnesiella,0.31136470865770227,0.0032298376
+Bacteria.Bacillota.Clostridia.Lachnospirales.Lachnospiraceae.Hungatella,0.2019933946685539,0.0010457208
+Bacteria.Bacillota.Clostridia.Oscillospirales.Ruminococcaceae.DTU089,0.20405756074545883,0.0002805276
+Bacteria.Bacillota.Clostridia.Lachnospirales.Lachnospiraceae.GCA-900066575,0.20763544861209404,0.00018467993
+Bacteria.Bacillota.Clostridia.Lachnospirales.Lachnospiraceae.Lachnospiraceae UCG-010,0.3918475269324526,0.0008275669
+Bacteria.Thermodesulfobacteriota.Desulfovibrionia.Desulfovibrionales.Desulfovibrionaceae.Desulfovibrio,0.20055830777699143,0.0009190641
+Bacteria.Actinomycetota.Coriobacteriia.Coriobacteriales.Coriobacteriales Incertae Sedis.Incertae Sedis,0.18317999528190612,0.00031137074
+Bacteria.Bacillota.Clostridia.Clostridia vadinBB60 group.Incertae Sedis.Incertae Sedis,0.24415152944876936,0.0014384261
+Bacteria.Pseudomonadota.Alphaproteobacteria.Rhodospirillales.Incertae Sedis.Incertae Sedis,0.17023472517103092,0.001406088
+Bacteria.Pseudomonadota.Gammaproteobacteria.Burkholderiales.Sutterellaceae.Sutterella,0.37680860265785954,0.0046692844
+Bacteria.Actinomycetota.Actinobacteria.Mycobacteriales.Corynebacteriaceae.Corynebacterium,0.16919281277030745,0.0013754071
+Bacteria.Bacillota.Clostridia.Lachnospirales.Lachnospiraceae.Lachnospiraceae ND3007 group,0.38866281355665644,0.0013670806
+Bacteria.Bacillota.Clostridia.Oscillospirales.Oscillospiraceae.Oscillibacter,0.43038845639694895,0.0012947149
+Bacteria.Bacillota.Clostridia.Peptococcales.Peptococcaceae.Incertae Sedis,0.15665054651254226,9.824159e-05
+Bacteria.Bacteroidota.Bacteroidia.Bacteroidales.Prevotellaceae.Paraprevotella,0.1727608712746717,0.0020414607
+Bacteria.Bacillota.Clostridia.Lachnospirales.Defluviitaleaceae.Defluviitaleaceae UCG-011,0.17465793819297004,8.38546e-05
+Bacteria.Bacteroidota.Bacteroidia.Bacteroidales.Marinifilaceae.Odoribacter,0.38494731461822757,0.0017276054
+Bacteria.Bacteroidota.Bacteroidia.Bacteroidales.Prevotellaceae.Prevotella,0.15869505386490523,0.0044404226
+Bacteria.Bacillota.Clostridia.Lachnospirales.Lachnospiraceae.Enterocloster,0.6114846268774082,0.0057224203
+Bacteria.Pseudomonadota.Alphaproteobacteria.Rickettsiales.Mitochondria.Incertae Sedis,0.21061374538019972,0.0037639763
+Bacteria.Bacillota.Clostridia.Oscillospirales.Oscillospiraceae.Incertae Sedis,0.2388436738224424,0.0004999065
+Bacteria.Bacillota.Bacilli.Erysipelotrichales.Erysipelotrichaceae.Holdemania,0.23277895730125028,0.00015150756
+Bacteria.Bacteroidota.Bacteroidia.Bacteroidales.Marinifilaceae.Butyricimonas,0.2575391208618385,0.0007574989
+Bacteria.Fusobacteriota.Fusobacteriia.Fusobacteriales.Fusobacteriaceae.Fusobacterium,0.17772469922151451,0.0033267022
+Bacteria.Bacillota.Clostridia.Christensenellales.Christensenellaceae.Incertae Sedis,0.2213375796178344,0.00025268062
+Bacteria.Bacillota.Clostridia.Oscillospirales.Ruminococcaceae.Anaerotruncus,0.16198789022568216,0.00017435191
+Bacteria.Bacillota.Clostridia.Lachnospirales.Lachnospiraceae.Sellimonas,0.19468034913894786,0.0010688023
+Bacteria.Bacillota.Clostridia.Oscillospirales.Oscillospiraceae.Oscillospira,0.19607611858142643,0.000248542
+Bacteria.Pseudomonadota.Gammaproteobacteria.Burkholderiales.Sutterellaceae.Parasutterella,0.34241566407171503,0.0035497071
+Bacteria.Bacillota.Bacilli.Lactobacillales.Lactobacillaceae.Lacticaseibacillus,0.1633148541322639,0.0032482399
+Bacteria.Actinomycetota.Coriobacteriia.Coriobacteriales.Eggerthellaceae.Asaccharobacter,0.16786584886372571,0.00041137397
+Bacteria.Pseudomonadota.NA.NA.NA.NA,0.1879472359833294,0.0065765446
+Bacteria.Bacillota.Clostridia.Oscillospirales.Ruminococcaceae.Negativibacillus,0.2242274121255013,0.000421691
+Bacteria.Bacillota.Clostridia.Lachnospirales.Lachnospiraceae.Tyzzerella,0.1518341589997641,0.00040309216
+Bacteria.Bacillota.Clostridia.Lachnospirales.Lachnospiraceae.Eisenbergiella,0.19306833372650783,0.000664379
+Bacteria.Bacillota.Clostridia.Oscillospirales.Oscillospiraceae.Flavonifractor,0.45523708421797593,0.0016998831
+Bacteria.Bacteroidota.Bacteroidia.Bacteroidales.Barnesiellaceae.Coprobacter,0.15979594243925455,0.00035157945
+Bacteria.Bacillota.Clostridia.Oscillospirales.NA.NA,0.18381890382951954,0.0001745627

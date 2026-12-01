@@ -1,0 +1,32 @@
+{
+  "ai_prose": "todos",
+  "original_author_text": "preserve",
+  "body_files": [
+    "new_experiments.tex",
+    "results_protocol_notes.tex",
+    "root_count_thresholds.tex",
+    "nominal_threshold_results.tex",
+    "fixed_depth_candidate.tex"
+  ],
+  "caption_files": [
+    "new_directcomp.tex",
+    "new_depth.tex",
+    "new_uncond.tex",
+    "new_threshold.tex",
+    "new_threshold_nominal.tex",
+    "new_healthy_unconditional.tex",
+    "new_ltn_matched_depth.tex",
+    "new_root_probability.tex",
+    "new_nodec.tex",
+    "new_noz_mini.tex",
+    "new_deterministic_threshold.tex",
+    "new_randtree.tex",
+    "new_output_noise.tex"
+  ],
+  "captions": "minimal",
+  "hmc_results": "existing_completed_snapshots",
+  "full_tables": "appendix",
+  "todo_style": "bracketed with table links",
+  "main_metadata_tables": 2,
+  "talk_main_slides": 12
+}

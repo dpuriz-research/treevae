@@ -1,0 +1,77 @@
+{
+  "min_prevalence": 0.15,
+  "exclude_studies": [],
+  "loader": "cmd",
+  "data_dir": "curatedMetagenomicData_output",
+  "tree_path": "assets/metaphlan3_tree.nwk",
+  "body_site": "stool",
+  "min_study_participants": 50,
+  "one_per_subject": true,
+  "batch_presence_order": "before_prevalence",
+  "batch_col": "study_name",
+  "label_col": "disease",
+  "row_filter_col": "age_category",
+  "row_filter_vals": [
+    "adult",
+    "child",
+    "schoolage",
+    "senior"
+  ],
+  "row_filter_diseases": [
+    "IBD",
+    "CRC",
+    "T2D",
+    "healthy"
+  ],
+  "batch_presence_combine": "AND",
+  "count_depth": "n_reads",
+  "seed": 42,
+  "epochs": 600,
+  "lr": 0.002,
+  "val_frac": 0.15,
+  "patience": 60,
+  "kl_warmup": 20,
+  "beta": 1.0,
+  "zu_prior_scale": 0.0,
+  "learn_zu_prior_scale": false,
+  "sn_head_weight": 0.0,
+  "latent_dim": 16,
+  "hidden": 128,
+  "n_layers": 2,
+  "batch_size": 256,
+  "sample_mode": "iid",
+  "subject_col": "subject_id",
+  "dedup_seed": 0,
+  "dedup_before_cohort_filter": true,
+  "enc_cond": "cov",
+  "unconditional_sn": false,
+  "min_real_depth": 5000,
+  "min_richness": 10,
+  "loss_mode": "elbo",
+  "zero_inflated": false,
+  "u_prior": "standard",
+  "model": "pln_tree",
+  "uz_type": "mhattn",
+  "chain_cov": "lowrank",
+  "chain_rank": 8,
+  "rarefy_frac": 0.001,
+  "out_dir": "outputs/thesis_rcc_restore/s4/sec331_100k_raref/disease_nonnewborn/disease_nonnewborn_plntree_lowrank_uzmhattn_raref01pct",
+  "_model_tag": "plntree",
+  "_comment": "HELD-OUT replicate s4 (test_frac=0.3) of configs/treevae/sec331_100k_raref/cmd/disease_nonnewborn_plntree_lowrank_uzmhattn_raref01pct.json -- see experiments/gen_holdout_configs.py. section-3.3.1 sweep, axis=D/rarefaction. cohort=disease_nonnewborn; model=plntree (PLN-Tree \u2014 latent Gaussian Markov chain down the tree levels, Poisson root (arXiv 2406.17361)); output covariance=lowrank (chain_cov); batch-effect decoder uz_type=mhattn; encoder posterior q(u|x,s)=per-sample diagonal Gaussian (the shared default); count_depth='n_reads'; rarefy_frac=0.001. Gate off, loss_mode=elbo, u_prior=standard \u2014 see experiments/gen_sec331_configs.py for what is pinned and why. Scored by experiments/evaluate_paper_metrics.py on the three measures thesis.tex section 3.1.2 defines.",
+  "holdout": {
+    "test_frac": 0.3,
+    "seed": 4
+  },
+  "train_seed": 4,
+  "_holdout_source": {
+    "config": "configs/treevae/sec331_100k_raref/cmd/disease_nonnewborn_plntree_lowrank_uzmhattn_raref01pct.json",
+    "run_dir": "outputs/sec331_100k_raref/disease_nonnewborn/disease_nonnewborn_plntree_lowrank_uzmhattn_raref01pct",
+    "tags": [
+      "raref"
+    ]
+  },
+  "_thesis_rcc_restore": {
+    "original_config": "configs/treevae/holdout/cmd/s4__sec331_100k_raref__disease_nonnewborn_plntree_lowrank_uzmhattn_raref01pct.json",
+    "source_run_dir": "outputs/sec331_100k_raref/disease_nonnewborn/disease_nonnewborn_plntree_lowrank_uzmhattn_raref01pct"
+  }
+}

@@ -1,0 +1,18 @@
+\begin{table}[!ht]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\caption{Matched single-study prior generation: VAE versus Bayesian single-population models. Arithmetic means across six studies, seed 0; identical within-study 70/30 splits, 137 taxa and 100,000 reads, 500 generated samples per study. Lower BC is better; the last column counts studies favoring the VAE. DM/DTM parameter inference uses Metropolis; LTN uses P\'olya--Gamma block Gibbs (two 5,000-iteration chains). LTN maximum $\widehat R$ exceeds 1.1, so its comparison is provisional. VAE latent mixing also changes model flexibility: this is not solely an inference-algorithm ablation. VAE early stopping also reserves part of its non-test data for validation. Covariance is omitted pending complete debiased relative-abundance scores. Means $\pm$ 95\% $t$ confidence-interval half-widths across the six studies; these intervals describe between-study variability.}
+\label{tab:single-study-vae-bayes}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lrrr}
+\toprule
+Model & BC VAE & BC Bayes & BC wins \\
+\midrule
+DM & 0.0391 $\pm$ 0.0120 & 0.0816 $\pm$ 0.0259 & 6/6 \\
+DTM & 0.0242 $\pm$ 0.0113 & 0.0448 $\pm$ 0.0272 & 6/6 \\
+LTN & 0.0765 $\pm$ 0.0276 & 0.0672 $\pm$ 0.0624 & 1/6 \\
+\bottomrule
+\end{tabular}
+}
+\end{table}

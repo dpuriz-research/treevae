@@ -1,0 +1,46 @@
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {2.1}{\ignorespaces Descriptive cMD and HMC sets after sample and study QC. The cMD column is not donor-de-duplicated and is not a fitted cohort. Richness, Shannon, and zero fraction are per-study means averaged with equal weight over studies.}}{8}{table.2.1}%
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {3.1}{\ignorespaces Cohort summary; \textit {all} columns omit the study-size floor and cohort filter. Bray--Curtis and $R^2$ from a 2000-sample subsample; dashes mark metadata HMC does not carry.}}{18}{table.3.1}%
+\contentsline {table}{\numberline {3.2}{\ignorespaces Selected model settings. GL is a graphical-lasso precision penalty; PLN--Tree covariance is the level-transition covariance. All cells use a diagonal encoder, standard prior, ELBO, no zero-inflation gate, and training seed 42.}}{22}{table.3.2}%
+\contentsline {table}{\numberline {3.3}{\ignorespaces Posterior reconstruction.}}{22}{table.3.3}%
+\contentsline {table}{\numberline {3.4}{\ignorespaces Prior-generative fidelity.}}{23}{table.3.4}%
+\contentsline {table}{\numberline {3.5}{\ignorespaces Cross-validated study-label prediction, $\mathrm {Acc}_u / \mathrm {Acc}_z$. The lowest $\mathrm {Acc}_u$ in each cohort is bold.}}{23}{table.3.5}%
+\contentsline {table}{\numberline {3.6}{\ignorespaces Study signal retained relative to the raw data, $(\mathrm {Acc}_u-\mathrm {chance})/(\mathrm {Acc}_x-\mathrm {chance})$ / the same ratio for $\mathrm {Acc}_z$, where $\mathrm {Acc}_x$ is the same probe applied to the CLR-transformed observed compositions. The lowest $\bm {u}$ ratio in each cohort is bold.}}{24}{table.3.6}%
+\contentsline {table}{\numberline {3.7}{\ignorespaces Phenotype prediction.}}{24}{table.3.7}%
+\contentsline {table}{\numberline {3.8}{\ignorespaces Lowest prior-generative Bray--Curtis in the root-count sweep. Each cell gives the treatment followed by Bray--Curtis (BC) / richness RMSE (taxa) against that treatment's resampled reference. Lower is better; each metric's cohort minimum is bold.}}{25}{table.3.8}%
+\contentsline {table}{\numberline {3.9}{\ignorespaces Prior-generation root-depth contrast. Within each metric block, entries are fixed 1k / fixed 100k / observed depth. Bold marks the lowest within each model and cohort. Each depth has its own resampled reference.}}{25}{table.3.9}%
+\contentsline {table}{\numberline {3.10}{\ignorespaces Posterior-reconstruction root-depth contrast. Within each metric block, entries are fixed 1k / fixed 100k / observed depth. Bold marks the lowest within each model and cohort. Each depth has its own resampled reference.}}{25}{table.3.10}%
+\contentsline {table}{\numberline {3.11}{\ignorespaces Change from fixed 1k across the 20 model--cohort cells. Each entry is the number with larger error / median change in error; positive changes are worse. These are depth-sensitivity summaries because the reference also changes.}}{26}{table.3.11}%
+\contentsline {table}{\numberline {3.12}{\ignorespaces Effect of replacing observed-depth conditioning with the scalar Poisson root model across ten LN/LTN model--cohort pairs. Entries give the number improved / median change, where the change is Poisson minus control and negative is better.}}{28}{table.3.12}%
+\contentsline {table}{\numberline {3.13}{\ignorespaces Tail-temperature calibration.}}{30}{table.3.13}%
+\contentsline {table}{\numberline {3.14}{\ignorespaces Follow-up control architectures.}}{31}{table.3.14}%
+\contentsline {table}{\numberline {3.15}{\ignorespaces Loss-function comparison.}}{32}{table.3.15}%
+\contentsline {table}{\numberline {3.16}{\ignorespaces Fitted-prior comparison.}}{33}{table.3.16}%
+\contentsline {table}{\numberline {3.17}{\ignorespaces Random-effect amortization.}}{35}{table.3.17}%
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {C.1}{Output-covariance grid.}}{39}{table.C.1}%
+\contentsline {table}{\numberline {C.2}{\ignorespaces Poisson root-count ablation, prior generation.}}{40}{table.C.2}%
+\contentsline {table}{\numberline {C.3}{\ignorespaces Poisson root-count ablation, posterior reconstruction.}}{40}{table.C.3}%
+\contentsline {table}{\numberline {C.4}{Batch-map grid.}}{40}{table.C.4}%
+\contentsline {table}{\numberline {C.5}{Root-count grid.}}{41}{table.C.5}%
+\contentsline {table}{\numberline {C.6}{Heteroscedastic covariance grid.}}{42}{table.C.6}%
+\contentsline {table}{\numberline {C.7}{Loss-function grid, Bray--Curtis.}}{42}{table.C.7}%
+\contentsline {table}{\numberline {C.8}{Fitted-prior grid, Bray--Curtis.}}{44}{table.C.8}%
+\contentsline {table}{\numberline {C.9}{Random-effect amortization grid, Bray--Curtis.}}{45}{table.C.9}%
+\contentsline {table}{\numberline {C.10}{Temperature controls, prior generation.}}{46}{table.C.10}%
+\contentsline {table}{\numberline {C.11}{Temperature controls, posterior reconstruction.}}{46}{table.C.11}%
+\contentsline {table}{\numberline {C.12}{Tail-temperature diagnostics.}}{47}{table.C.12}%
+\contentsline {table}{\numberline {C.14}{Output-covariance grid, $h^{2}${}.}}{48}{table.C.14}%
+\contentsline {table}{\numberline {C.15}{Batch-map grid, $h^{2}${}.}}{49}{table.C.15}%
+\contentsline {table}{\numberline {C.16}{Root-count grid, $h^{2}${}.}}{50}{table.C.16}%
+\contentsline {table}{\numberline {C.17}{Loss-function grid, $h^{2}${}.}}{51}{table.C.17}%
+\contentsline {table}{\numberline {C.18}{Fitted-prior grid, $h^{2}${}.}}{52}{table.C.18}%
+\contentsline {table}{\numberline {C.13}{\ignorespaces Squared Hellinger distance.}}{53}{table.C.13}%
+\contentsline {table}{\numberline {C.19}{Random-effect amortization grid, $h^{2}${}.}}{53}{table.C.19}%
+\contentsline {table}{\numberline {C.20}{\ignorespaces Poisson root-count ablation, $h^{2}${}.}}{53}{table.C.20}%
+\contentsline {table}{\numberline {C.21}{Heteroscedastic covariance grid, $h^{2}${}.}}{53}{table.C.21}%

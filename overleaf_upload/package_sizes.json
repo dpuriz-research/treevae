@@ -1,0 +1,7 @@
+{
+  "limit_bytes": 50000000,
+  "units": "decimal MB (1 MB = 1,000,000 bytes)",
+  "thesis_bytes": 29937478,
+  "presentation_bytes": 12672548,
+  "combined_folder_bytes": 42610785
+}

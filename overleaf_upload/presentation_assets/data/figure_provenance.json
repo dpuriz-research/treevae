@@ -1,0 +1,138 @@
+{
+  "main_slides": 17,
+  "root_sweep_complete": true,
+  "figures": [
+    "best_fixed_depth.pdf",
+    "count_draw.pdf",
+    "covariance_sweep.pdf",
+    "decoder_pairs.pdf",
+    "depth_policies.pdf",
+    "eda_batch.pdf",
+    "eda_overview.pdf",
+    "eda_sparsity.pdf",
+    "healthy_unconditional.pdf",
+    "heteroscedastic.pdf",
+    "loss_sweep.pdf",
+    "no_neural_decoder.pdf",
+    "no_study_map_covariance.pdf",
+    "other_sweeps.pdf",
+    "output_noise.pdf",
+    "output_residual.pdf",
+    "prior_sweep.pdf",
+    "root_thresholds.pdf",
+    "root_thresholds_focus.pdf",
+    "stochastic_map.pdf",
+    "study_maps.pdf",
+    "temperature_axis.pdf",
+    "tree_controls.pdf",
+    "tree_labels.pdf"
+  ],
+  "sources": [
+    {
+      "path": "overleaf_upload/thesis_assets/data/new_results_per_seed.csv",
+      "sha256": "a27c26a677a5c1fe2b490fa5ef2db464c6c75ce0f379fdba3171897b1c9ed95a"
+    },
+    {
+      "path": "overleaf_upload/thesis_assets/table_3_1.json",
+      "sha256": "a9a85e61f8215b563837a726077503169e97bc3c1744215b186c5f20abfa9c45"
+    },
+    {
+      "path": "overleaf_upload/thesis_assets/holdout/sec331_conditioner_grid.tex",
+      "sha256": "05f5a52c4bf4296b45dd50fdb23ab94265528bbc9bb01fbcab4082026918a1b3"
+    },
+    {
+      "path": "overleaf_upload/thesis_assets/holdout/sec331_rootdepth_grid.tex",
+      "sha256": "1ab555939dc6db92a0521b1f215ec5ff33f7b67540bf573afac545d3494cb37f"
+    },
+    {
+      "path": "overleaf_upload/thesis_assets/holdout/sec331_loss_status.tex",
+      "sha256": "e139fca38894a5bf91fe2d206b046708d1c874c43d10d7c04fa852f0d92f2429"
+    },
+    {
+      "path": "overleaf_upload/thesis_assets/holdout/sec331_conditioner_selected.tex",
+      "sha256": "adede99df6655e63f0954861ab7b0aae4102f1796fc75d1f0fbaabd9d9049347"
+    },
+    {
+      "path": "overleaf_upload/thesis_assets/holdout/sec331_rootcount_selected.tex",
+      "sha256": "924b3776ae5bb18a0121dc464a336436ee7177ad46b63ae6e7ffa9d885f1fcbe"
+    },
+    {
+      "path": "overleaf_upload/thesis_assets/holdout/sec331_hetero_status.tex",
+      "sha256": "8597a475e051556149ef0ff2f124384fc44b3f9444854df27e441e54972bb474"
+    },
+    {
+      "path": "overleaf_upload/thesis_assets/holdout/sec331_batch_retained.tex",
+      "sha256": "e98d590126cd45ffec3beeb9b138f4d2e051805107e4c86f82a8501446817c78"
+    },
+    {
+      "path": "overleaf_upload/thesis_assets/holdout/sec331_prior_status.tex",
+      "sha256": "5f39386131fd64b68592d0fc3463c86e1121f065c184b66b1835829dcef0af9a"
+    },
+    {
+      "path": "overleaf_upload/thesis_assets/holdout/sec331_amort_status.tex",
+      "sha256": "766dcc7983eaff82f9338f548a5bfa116b6cb386bb2c856904d673fe99ca2e4d"
+    },
+    {
+      "path": "overleaf_upload/thesis_assets/holdout/sec331_likelihood.tex",
+      "sha256": "37b8c4329ddd4ef3b2aee077612f18147d5bf42bdba034de31a3bff1f07058e0"
+    },
+    {
+      "path": "overleaf_upload/thesis_assets/holdout/sec331_temperature_grid.tex",
+      "sha256": "68e02c2e983b6b5be2792114f6a39ddfeb4c2d25986f7c28446f0e53d1213bb6"
+    },
+    {
+      "path": "overleaf_upload/thesis_assets/holdout/sec331_poisson_prior.tex",
+      "sha256": "bd8fe6d8874f32fe250b0a1b7eb1cdba963cee39a95ca014e85515e7b384dd2d"
+    },
+    {
+      "path": "overleaf_upload/thesis_assets/holdout/sec331_holdout_seeds.tex",
+      "sha256": "50c2921f746d92b16a5d5fae990608d778340021011ac5af4b18e445a4107f0e"
+    },
+    {
+      "path": "overleaf_upload/thesis_assets/holdout/sec331_rarefaction_grid.tex",
+      "sha256": "1264ba6a992f4b6790a2d05ceb3fe19d11ba59d2ef33fbdbe19884059f3faaa7"
+    },
+    {
+      "path": "overleaf_upload/thesis_assets/holdout/sec331_temperature.tex",
+      "sha256": "a5c8bbfd6339d8743387076a6b60eaccbce8b0f5189390f4658339304a4045c4"
+    },
+    {
+      "path": "overleaf_upload/thesis_assets/holdout/sec331_poisson_posterior.tex",
+      "sha256": "85b15eb1482ed087c0d7d3c12a4b3cfc1f7789bd78eac18dfe3e36539a59d557"
+    },
+    {
+      "path": "overleaf_upload/thesis_assets/holdout/sec331_batch.tex",
+      "sha256": "32f2e41ea6350ef0b0237fb04335421ae4ae4b469bc6bf9bf3947a4ae40ab9a4"
+    },
+    {
+      "path": "overleaf_upload/thesis_assets/holdout/sec331_covariance_grid.tex",
+      "sha256": "778031c2f1e64fac78acfb6c39d99f37b9dae4efe2f5b564f6b384db9bda49a0"
+    },
+    {
+      "path": "overleaf_upload/thesis_assets/holdout/sec331_phenotype.tex",
+      "sha256": "bfe2f49fda6550b313052d231cde87c5d6b418aa345d162f6aa486601cc735e5"
+    }
+  ],
+  "legacy_snapshot": "Older table values are supplied snapshots; original DSI score files remain unavailable.",
+  "aggregation": "Average settings within cohort/seed, then cohorts, then five seeds. No incomplete full-sweep cell is plotted.",
+  "main_experimental_axes": [
+    "decoder",
+    "constant covariance",
+    "study map architecture",
+    "sample-dependent covariance",
+    "loss and KL schedule",
+    "latent prior",
+    "stochastic study effect",
+    "study conditioning off",
+    "neural decoder",
+    "output residual",
+    "final count draw",
+    "tree labels",
+    "root-count policy",
+    "hard probability cutoff"
+  ],
+  "backup_experimental_axes": [
+    "tail temperature",
+    "study-map covariance pilot"
+  ]
+}

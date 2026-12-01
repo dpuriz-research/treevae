@@ -1,0 +1,6 @@
+\label{sec:new-threshold}
+As a simpler alternative, a hard threshold sets every leaf probability below a cutoff $c$ to zero and renormalizes the rest:
+\[
+ p'_k=\frac{p_k\,\mathbf{1}\{p_k\geq c\}}
+                 {\sum_jp_j\,\mathbf{1}\{p_j\geq c\}}.
+\]

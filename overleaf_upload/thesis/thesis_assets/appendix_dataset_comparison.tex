@@ -1,0 +1,45 @@
+\begin{table}[!ht]
+\centering
+\setlength{\tabcolsep}{1.4pt}
+\renewcommand{\arraystretch}{1.08}
+\small
+\caption[Post-QC cMD and HMC sample sets.]{Post-QC cMD and HMC sample sets, before donor de-duplication and fitting. Diversity and sparsity are equal-weight means over studies.}
+\label{tab:dataset-comparison}
+\begin{tabular}{@{}l >{\columncolor{cmdtint}}l !{\color{gray!45}\vrule} >{\columncolor{hmctint}}l@{}}
+\toprule
+ & cMD & HMC \\
+\midrule
+Observations, $N$                 & 18,429                & 109,443 \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+Studies (batches)                 & 56                    & 322 \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+Taxa, $K$                         & 131                   & 130 \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+Taxonomic rank                    & species (MetaPhlAn3)  & genus (Greengenes2) \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+Assay                             & shotgun metagenomics  & 16S rRNA amplicon \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+Samples per study (min/med/max)   & 50 / 168 / 1,827      & 50 / 168 / 4,635 \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+Mean richness                     & 56.8                  & 49.4 \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+Mean Shannon $H$                  & 2.37                  & 2.27 \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+Mean zero fraction                & 0.57                  & 0.62 \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+Bray--Curtis, within / between study & 0.70 / 0.80        & 0.60 / 0.80 \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+Variance explained by study, $R^2$ & 0.203                & 0.494 \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+Read depth, $N_n$                 & real, per sample      & real, per sample \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+\quad min / median / max          & 17.0k / 31.6M / 376M  & 11 / 35.8k / 8.72M \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+Disease and clinical metadata     & yes                   & none \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+Age, subject identifier           & yes                   & none \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+Country                           & 32                    & 64 \\
+\bottomrule
+\end{tabular}
+\end{table}

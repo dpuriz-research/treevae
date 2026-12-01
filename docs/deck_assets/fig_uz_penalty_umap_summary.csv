@@ -1,0 +1,9 @@
+row,run,space,model,loss_mode,study_silhouette,study_silhouette_standardized,mean_uz_residual
+DTM plain ELBO,combined4_deckuz_dtm,u,dm_tree,elbo,-0.037354402244091034,-0.0381186343729496,5.853461742401123
+DTM plain ELBO,combined4_deckuz_dtm,z,dm_tree,elbo,0.29992619156837463,0.23903219401836395,5.853461742401123
+DTM ELBO + MrVI,combined4_deckuz_dtm_mrvi,u,dm_tree,elbo_mrvi,-0.02373443730175495,-0.02576042152941227,0.6664004325866699
+DTM ELBO + MrVI,combined4_deckuz_dtm_mrvi,z,dm_tree,elbo_mrvi,0.04748191684484482,0.04970841109752655,0.6664004325866699
+LTN plain ELBO,combined4_deckuz_ltn,u,tree,elbo,-0.043634235858917236,-0.04642577841877937,3.587815046310425
+LTN plain ELBO,combined4_deckuz_ltn,z,tree,elbo,0.038866911083459854,0.028090817853808403,3.587815046310425
+LTN ELBO + MrVI,combined4_deckuz_ltn_mrvi,u,tree,elbo_mrvi,-0.03881661221385002,-0.04196437448263168,3.080937147140503
+LTN ELBO + MrVI,combined4_deckuz_ltn_mrvi,z,tree,elbo_mrvi,0.028961213305592537,0.020709840580821037,3.080937147140503

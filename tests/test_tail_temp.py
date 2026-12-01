@@ -83,7 +83,7 @@ check("[6] tail_props == tail_log_props",
       bool(torch.allclose(tail_props(lp.exp(), T, c), tail_log_props(lp, T, c).exp(), atol=1e-6)))
 
 # [7] bad settings are rejected rather than silently accepted
-for bad_T, bad_c in [(0.0, 1e-3), (-1.0, 1e-3)]:
+for bad_T, bad_c in [(-1.0, 1e-3), (-1e-9, 1e-3)]:
     try:
         tail_log_props(lp, bad_T, bad_c); ok = False
     except ValueError:
@@ -95,6 +95,26 @@ for bad_c in [0.0, 1.0, 2.0]:
     except ValueError:
         ok = True
     check(f"[7] rejects c={bad_c}", ok)
+
+# [8] T=0 is a hard detection threshold: below c -> exactly 0, ratios above c
+# kept, rows renormalised, and it is the T -> 0 limit of the soft transform.
+c = 1e-3
+p = lp.exp()
+h = tail_log_props(lp, 0.0, c).exp()
+keep = p >= c
+check("[8] T=0 zeroes every p < c", bool((h[~keep] == 0).all()))
+check("[8] T=0 rows sum to 1", bool(torch.allclose(h.sum(-1), torch.ones(len(h)), atol=1e-5)))
+ratio = (h / p)[keep]
+rows = keep.nonzero()[:, 0]
+same = all(torch.allclose(ratio[rows == r], ratio[rows == r][0].expand_as(ratio[rows == r]), rtol=1e-4)
+           for r in rows.unique())
+check("[8] T=0 keeps the ratios among p >= c", same)
+check("[8] T=0 is the T->0 limit", bool(torch.allclose(tail_log_props(lp, 1e-4, c).exp(), h, atol=1e-6)))
+low = torch.log(torch.tensor([[0.2, 0.5, 0.3]]))      # every entry < c = 0.6
+got = tail_log_props(low, 0.0, 0.6).exp()
+check("[8] T=0 keeps a row's largest entry when nothing reaches c",
+      bool(torch.allclose(got, torch.tensor([[0.0, 1.0, 0.0]]))))
+check("[8] T=0 is not 'off'", not is_off(0.0))
 
 print("\nFAILED" if fail else "\nALL PASS")
 sys.exit(1 if fail else 0)

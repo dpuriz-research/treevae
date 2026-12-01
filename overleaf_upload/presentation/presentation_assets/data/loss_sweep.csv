@@ -1,0 +1,37 @@
+decoder,arm,ratio
+DM,$\lambda_z=0.1$,1.0483813332631706
+DM,$\lambda_z=1$,1.47588450873036
+DM,$\lambda_z=10$,2.538334563505542
+DM,$\beta$ constant,0.9657760831305436
+DM,$\beta$ sigmoid,0.9934724836778542
+DM,$\beta$ cyclical,1.086594408996927
+DTM,$\lambda_z=0.1$,1.1521980352762657
+DTM,$\lambda_z=1$,1.8459247374775345
+DTM,$\lambda_z=10$,3.4095927548078104
+DTM,$\beta$ constant,1.006451564274375
+DTM,$\beta$ sigmoid,1.0114181923197136
+DTM,$\beta$ cyclical,1.1068199333701187
+LN,$\lambda_z=0.1$,1.0128654294551216
+LN,$\lambda_z=1$,0.9807694448162738
+LN,$\lambda_z=10$,0.9980610527842141
+LN,$\beta$ constant,0.9678847954012917
+LN,$\beta$ sigmoid,1.0073825888085493
+LN,$\beta$ cyclical,1.0070680845139766
+LTN,$\lambda_z=0.1$,1.0070345368824467
+LTN,$\lambda_z=1$,1.0286020467457293
+LTN,$\lambda_z=10$,1.0050063990807092
+LTN,$\beta$ constant,1.0226049448028764
+LTN,$\beta$ sigmoid,1.031716689850572
+LTN,$\beta$ cyclical,1.027849445045269
+PLN,$\lambda_z=0.1$,1.010322391442595
+PLN,$\lambda_z=1$,0.9819296196705168
+PLN,$\lambda_z=10$,1.0223940078481832
+PLN,$\beta$ constant,1.0279523847279717
+PLN,$\beta$ sigmoid,1.0384418453253081
+PLN,$\beta$ cyclical,1.0021182013486514
+PLN--Tree,$\lambda_z=0.1$,1.4513714963616222
+PLN--Tree,$\lambda_z=1$,1.7351695950645394
+PLN--Tree,$\lambda_z=10$,2.6079295893891516
+PLN--Tree,$\beta$ constant,1.0273826469689014
+PLN--Tree,$\beta$ sigmoid,1.1131164171200834
+PLN--Tree,$\beta$ cyclical,1.0567139908296106

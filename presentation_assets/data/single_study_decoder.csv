@@ -1,0 +1,274 @@
+panel,row,decoder,study,value
+Prior Bray–Curtis ↓,dm,mlpdec,Vatanen,0.02995443344116211
+Prior Bray–Curtis ↓,dm,mlpdec,HMP,0.039210164546966554
+Prior Bray–Curtis ↓,dm,mlpdec,Yachida,0.040650129318237305
+Prior Bray–Curtis ↓,dm,mlpdec,JieZ,0.047541022300720215
+Prior Bray–Curtis ↓,dm,mlpdec,LLD,0.023842823505401612
+Prior Bray–Curtis ↓,dm,mlpdec,Mehta,0.0502028226852417
+Prior Bray–Curtis ↓,dm,mlpdec,Xie,0.0572833776473999
+Prior Bray–Curtis ↓,dm,nodec,Vatanen,0.2710837125778198
+Prior Bray–Curtis ↓,dm,nodec,HMP,0.3267946481704712
+Prior Bray–Curtis ↓,dm,nodec,Yachida,0.15873210430145263
+Prior Bray–Curtis ↓,dm,nodec,JieZ,0.2450133204460144
+Prior Bray–Curtis ↓,dm,nodec,LLD,0.07664258480072021
+Prior Bray–Curtis ↓,dm,nodec,Mehta,0.27071930170059205
+Prior Bray–Curtis ↓,dm,nodec,Xie,0.27989466190338136
+Prior Bray–Curtis ↓,dtm,mlpdec,Vatanen,0.009941911697387696
+Prior Bray–Curtis ↓,dtm,mlpdec,HMP,0.020818269252777098
+Prior Bray–Curtis ↓,dtm,mlpdec,Yachida,0.023185086250305176
+Prior Bray–Curtis ↓,dtm,mlpdec,JieZ,0.017950272560119628
+Prior Bray–Curtis ↓,dtm,mlpdec,LLD,0.014291775226593018
+Prior Bray–Curtis ↓,dtm,mlpdec,Mehta,0.024960589408874512
+Prior Bray–Curtis ↓,dtm,mlpdec,Xie,0.021051108837127686
+Prior Bray–Curtis ↓,dtm,nodec,Vatanen,0.3862881064414978
+Prior Bray–Curtis ↓,dtm,nodec,HMP,0.5009808540344238
+Prior Bray–Curtis ↓,dtm,nodec,Yachida,0.3570059299468994
+Prior Bray–Curtis ↓,dtm,nodec,JieZ,0.47036764621734617
+Prior Bray–Curtis ↓,dtm,nodec,LLD,0.3112818717956543
+Prior Bray–Curtis ↓,dtm,nodec,Mehta,0.6658270359039307
+Prior Bray–Curtis ↓,dtm,nodec,Xie,0.5947437047958374
+Prior Bray–Curtis ↓,ln,mlpdec,Vatanen,0.21034762859344483
+Prior Bray–Curtis ↓,ln,mlpdec,HMP,0.21458184719085693
+Prior Bray–Curtis ↓,ln,mlpdec,Yachida,0.1591130495071411
+Prior Bray–Curtis ↓,ln,mlpdec,JieZ,0.17597206830978393
+Prior Bray–Curtis ↓,ln,mlpdec,LLD,0.12677444219589235
+Prior Bray–Curtis ↓,ln,mlpdec,Mehta,0.15787136554718018
+Prior Bray–Curtis ↓,ln,mlpdec,Xie,0.1323233962059021
+Prior Bray–Curtis ↓,ln,nodec,Vatanen,0.27128690481185913
+Prior Bray–Curtis ↓,ln,nodec,HMP,0.32598893642425536
+Prior Bray–Curtis ↓,ln,nodec,Yachida,0.24756964445114135
+Prior Bray–Curtis ↓,ln,nodec,JieZ,0.2593719005584717
+Prior Bray–Curtis ↓,ln,nodec,LLD,0.2179392695426941
+Prior Bray–Curtis ↓,ln,nodec,Mehta,0.33075798749923707
+Prior Bray–Curtis ↓,ln,nodec,Xie,0.2928795576095581
+Prior Bray–Curtis ↓,ltn,mlpdec,Vatanen,0.13176376819610597
+Prior Bray–Curtis ↓,ltn,mlpdec,HMP,0.09305229187011718
+Prior Bray–Curtis ↓,ltn,mlpdec,Yachida,0.10711301565170288
+Prior Bray–Curtis ↓,ltn,mlpdec,JieZ,0.09396672248840332
+Prior Bray–Curtis ↓,ltn,mlpdec,LLD,0.06650452613830567
+Prior Bray–Curtis ↓,ltn,mlpdec,Mehta,0.07806583642959594
+Prior Bray–Curtis ↓,ltn,mlpdec,Xie,0.06857770681381226
+Prior Bray–Curtis ↓,ltn,nodec,Vatanen,0.11701099872589112
+Prior Bray–Curtis ↓,ltn,nodec,HMP,0.07538083791732789
+Prior Bray–Curtis ↓,ltn,nodec,Yachida,0.0925338864326477
+Prior Bray–Curtis ↓,ltn,nodec,JieZ,0.06979159116744996
+Prior Bray–Curtis ↓,ltn,nodec,LLD,0.05408291816711426
+Prior Bray–Curtis ↓,ltn,nodec,Mehta,0.07854400873184204
+Prior Bray–Curtis ↓,ltn,nodec,Xie,0.05221235752105713
+Prior Bray–Curtis ↓,pln,mlpdec,Vatanen,0.2348676562309265
+Prior Bray–Curtis ↓,pln,mlpdec,HMP,0.24353777170181273
+Prior Bray–Curtis ↓,pln,mlpdec,Yachida,0.18208526372909545
+Prior Bray–Curtis ↓,pln,mlpdec,JieZ,0.18436596393585206
+Prior Bray–Curtis ↓,pln,mlpdec,LLD,0.13654122352600098
+Prior Bray–Curtis ↓,pln,mlpdec,Mehta,0.16411936283111572
+Prior Bray–Curtis ↓,pln,mlpdec,Xie,0.15219887495040893
+Prior Bray–Curtis ↓,pln,nodec,Vatanen,0.2885942101478577
+Prior Bray–Curtis ↓,pln,nodec,HMP,0.3372905731201172
+Prior Bray–Curtis ↓,pln,nodec,Yachida,0.26835747957229616
+Prior Bray–Curtis ↓,pln,nodec,JieZ,0.2626948952674866
+Prior Bray–Curtis ↓,pln,nodec,LLD,0.23265743255615234
+Prior Bray–Curtis ↓,pln,nodec,Mehta,0.3335616111755371
+Prior Bray–Curtis ↓,pln,nodec,Xie,0.2999036192893982
+Prior Bray–Curtis ↓,plntree,mlpdec,Vatanen,0.030403542518615722
+Prior Bray–Curtis ↓,plntree,mlpdec,HMP,0.05031372308731079
+Prior Bray–Curtis ↓,plntree,mlpdec,Yachida,0.021724116802215577
+Prior Bray–Curtis ↓,plntree,mlpdec,JieZ,0.029110002517700195
+Prior Bray–Curtis ↓,plntree,mlpdec,LLD,0.011316633224487305
+Prior Bray–Curtis ↓,plntree,mlpdec,Mehta,0.021303725242614747
+Prior Bray–Curtis ↓,plntree,mlpdec,Xie,0.033471107482910156
+Prior Bray–Curtis ↓,ltn_mog10,mlpdec,Vatanen,0.13247785568237305
+Prior Bray–Curtis ↓,ltn_mog10,mlpdec,HMP,0.09485945701599122
+Prior Bray–Curtis ↓,ltn_mog10,mlpdec,Yachida,0.10894219875335694
+Prior Bray–Curtis ↓,ltn_mog10,mlpdec,JieZ,0.09417699575424195
+Prior Bray–Curtis ↓,ltn_mog10,mlpdec,LLD,0.08123669624328614
+Prior Bray–Curtis ↓,ltn_mog10,mlpdec,Mehta,0.07647460103034973
+Prior Bray–Curtis ↓,ltn_mog10,mlpdec,Xie,0.06690343618392944
+Prior Bray–Curtis ↓,ltn_vamp,mlpdec,Vatanen,0.11944092512130737
+Prior Bray–Curtis ↓,ltn_vamp,mlpdec,HMP,0.07281172275543213
+Prior Bray–Curtis ↓,ltn_vamp,mlpdec,Yachida,0.09015177488327027
+Prior Bray–Curtis ↓,ltn_vamp,mlpdec,JieZ,0.08692642450332641
+Prior Bray–Curtis ↓,ltn_vamp,mlpdec,LLD,0.05330219268798828
+Prior Bray–Curtis ↓,ltn_vamp,mlpdec,Mehta,0.06721836924552918
+Prior Bray–Curtis ↓,ltn_vamp,mlpdec,Xie,0.06228262186050415
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dm,mlpdec,Vatanen,0.35303224569010816
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dm,mlpdec,HMP,0.4807780617617041
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dm,mlpdec,Yachida,0.21506552106352314
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dm,mlpdec,JieZ,0.3160639044296961
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dm,mlpdec,LLD,0.13324113988530334
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dm,mlpdec,Mehta,0.43435929129292655
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dm,mlpdec,Xie,0.6873079361727009
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dm,nodec,Vatanen,1.0105407886028903
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dm,nodec,HMP,0.9936791072790221
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dm,nodec,Yachida,0.9987238448399571
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dm,nodec,JieZ,1.0014946894701633
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dm,nodec,LLD,0.993275826304641
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dm,nodec,Mehta,1.0002738188253961
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dm,nodec,Xie,1.0088719251737892
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dtm,mlpdec,Vatanen,0.42758010371723876
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dtm,mlpdec,HMP,0.5575735827278654
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dtm,mlpdec,Yachida,0.29915212832252236
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dtm,mlpdec,JieZ,0.34613331458600743
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dtm,mlpdec,LLD,0.18112478042872202
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dtm,mlpdec,Mehta,0.4824104707050836
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dtm,mlpdec,Xie,0.651542608951502
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dtm,nodec,Vatanen,1.4214913911280136
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dtm,nodec,HMP,1.2176625219454427
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dtm,nodec,Yachida,1.163550779088436
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dtm,nodec,JieZ,1.20936573314403
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dtm,nodec,LLD,0.8913187686183642
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dtm,nodec,Mehta,1.7182733332253506
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",dtm,nodec,Xie,1.9182095629967684
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ln,mlpdec,Vatanen,0.9551888185217938
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ln,mlpdec,HMP,0.9550031066844428
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ln,mlpdec,Yachida,0.9052159261002174
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ln,mlpdec,JieZ,0.9537560670411865
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ln,mlpdec,LLD,0.8201464196437772
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ln,mlpdec,Mehta,0.9703253675002234
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ln,mlpdec,Xie,0.9757951236220282
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ln,nodec,Vatanen,0.9808620068917098
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ln,nodec,HMP,0.9896221170436144
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ln,nodec,Yachida,0.9656838479759504
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ln,nodec,JieZ,0.9937421847097937
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ln,nodec,LLD,0.9277009714930088
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ln,nodec,Mehta,0.9890908104772727
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ln,nodec,Xie,0.9889007937628177
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn,mlpdec,Vatanen,0.9057315884901469
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn,mlpdec,HMP,0.7999383951514143
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn,mlpdec,Yachida,0.873219285386058
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn,mlpdec,JieZ,0.8506389008017761
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn,mlpdec,LLD,0.631087099504471
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn,mlpdec,Mehta,0.9522435616094052
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn,mlpdec,Xie,0.9150533190083923
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn,nodec,Vatanen,0.9995797555826641
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn,nodec,HMP,0.9232995296949772
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn,nodec,Yachida,0.9511154480932846
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn,nodec,JieZ,0.9496494607484264
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn,nodec,LLD,0.7392909523904672
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn,nodec,Mehta,1.1069535113821876
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn,nodec,Xie,1.1240567318107246
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",pln,mlpdec,Vatanen,0.9659375626526486
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",pln,mlpdec,HMP,0.9680096582135086
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",pln,mlpdec,Yachida,0.9236496241443121
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",pln,mlpdec,JieZ,0.966585855564292
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",pln,mlpdec,LLD,0.8172683583680799
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",pln,mlpdec,Mehta,0.972269083556393
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",pln,mlpdec,Xie,0.9876127123087297
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",pln,nodec,Vatanen,1.0005099105944464
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",pln,nodec,HMP,0.9974923993965044
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",pln,nodec,Yachida,0.9858631820333278
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",pln,nodec,JieZ,0.9969148474680344
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",pln,nodec,LLD,0.9357820987705123
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",pln,nodec,Mehta,0.9931468188836352
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",pln,nodec,Xie,0.9935121610882177
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",plntree,mlpdec,Vatanen,0.5998299033098843
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",plntree,mlpdec,HMP,0.5704596509349604
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",plntree,mlpdec,Yachida,0.36420003695832887
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",plntree,mlpdec,JieZ,0.3676905422992973
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",plntree,mlpdec,LLD,0.3019029159271186
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",plntree,mlpdec,Mehta,0.6171104132574226
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",plntree,mlpdec,Xie,0.6899694014023909
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn_mog10,mlpdec,Vatanen,0.9014030385888795
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn_mog10,mlpdec,HMP,0.811468787090255
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn_mog10,mlpdec,Yachida,0.8716762269666649
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn_mog10,mlpdec,JieZ,0.8677230199134598
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn_mog10,mlpdec,LLD,0.7044438401847923
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn_mog10,mlpdec,Mehta,0.9692965371506478
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn_mog10,mlpdec,Xie,0.9217194627239289
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn_vamp,mlpdec,Vatanen,0.9165283250676118
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn_vamp,mlpdec,HMP,0.778374480146898
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn_vamp,mlpdec,Yachida,0.864630321262305
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn_vamp,mlpdec,JieZ,0.8537611110587526
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn_vamp,mlpdec,LLD,0.5981774685142636
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn_vamp,mlpdec,Mehta,0.9331761187133079
+"Prior covariance error ↓
+(0 = real, 1 = zero covariance)",ltn_vamp,mlpdec,Xie,0.8844600892315239

@@ -17,6 +17,7 @@ should be driven by — it returns the batch codes, or a constant-zero vector un
 ``unconditional_sn``.
 """
 
+import json
 from pathlib import Path
 
 import torch
@@ -71,6 +72,10 @@ def load_bundle(cfg: dict, root: Path) -> dict:
             body_site       = cfg["body_site"],
             count_depth     = cfg["count_depth"],
             min_real_depth  = cfg.get("min_real_depth", 10_000),
+            rarefy_frac     = cfg.get("rarefy_frac", 1.0),
+            min_rarefied_depth = cfg.get("min_rarefied_depth", 10),
+            rarefy_soft_floor = cfg.get("rarefy_soft_floor"),
+            rarefy_soft_power = cfg.get("rarefy_soft_power", 4.0),
             min_richness    = cfg.get("min_richness", 0),
             seed            = cfg["seed"],
             exclude_studies = cfg.get("exclude_studies"),
@@ -91,6 +96,9 @@ def load_bundle(cfg: dict, root: Path) -> dict:
             subject_col         = cfg.get("subject_col", "subject_id"),
             dedup_seed          = cfg.get("dedup_seed", 0),
             dedup_before_cohort_filter = cfg.get("dedup_before_cohort_filter", False),
+            taxa_override = cfg.get("taxa_override"),
+            include_samples = (json.loads((root / cfg["include_samples_file"]).read_text())
+                               if cfg.get("include_samples_file") else None),
         )
     if loader == "hmc":
         if cfg.get("one_per_subject"):
@@ -106,6 +114,10 @@ def load_bundle(cfg: dict, root: Path) -> dict:
             min_depth       = cfg.get("min_depth", 0),
             min_richness    = cfg.get("min_richness", 0),
             count_depth     = cfg["count_depth"],
+            rarefy_frac     = cfg.get("rarefy_frac", 1.0),
+            min_rarefied_depth = cfg.get("min_rarefied_depth", 10),
+            rarefy_soft_floor = cfg.get("rarefy_soft_floor"),
+            rarefy_soft_power = cfg.get("rarefy_soft_power", 4.0),
             seed            = cfg["seed"],
             exclude_studies = cfg.get("exclude_studies"),
             regions         = cfg.get("regions"),
@@ -131,15 +143,18 @@ def load_bundle(cfg: dict, root: Path) -> dict:
 BUNDLE_KEYS = {
     "cmd": ("data_dir", "tree_path", "min_prevalence", "top_n", "rand_n",
             "body_site", "count_depth", "min_real_depth", "min_richness", "seed",
+            "rarefy_frac", "min_rarefied_depth", "rarefy_soft_floor", "rarefy_soft_power",
             "exclude_studies", "include_studies", "min_study_participants",
             "min_study_samples", "batch_col", "label_col",
             "batch_presence_filters", "batch_presence_combine",
             "batch_presence_min_n", "batch_presence_min_n_scope",
             "batch_presence_order", "row_filter_col", "row_filter_vals",
             "row_filter_diseases", "one_per_subject", "subject_col",
-            "dedup_seed", "dedup_before_cohort_filter"),
+            "dedup_seed", "dedup_before_cohort_filter", "taxa_override",
+            "include_samples_file"),
     "hmc": ("data_dir", "min_prevalence", "sample_type", "sample_type_exclude",
             "min_depth", "min_richness", "count_depth", "seed",
+            "rarefy_frac", "min_rarefied_depth", "rarefy_soft_floor", "rarefy_soft_power",
             "exclude_studies", "regions", "min_study_samples", "max_samples",
             "tree_mode", "tree_path", "batch_col", "exact_taxa_filter",
             "exclude_fully_unclassified_taxa", "require_all_tree_taxa",
@@ -212,9 +227,12 @@ def common_kwargs(cfg: dict, bundle: dict, n_subjects=None) -> dict:
         # silently dropped and trained a plain N(0,I) run under a name claiming
         # otherwise. Section 3.3.3 compares priors across likelihoods, so it has
         # to reach all of them. "vamp" is handled in build_vae (it wraps the
-        # class rather than being a constructor argument) and is normalised to
-        # "standard" here so the constructor's U_PRIOR_TYPES check still passes.
+        # class rather than being a constructor argument). The Gaussian
+        # VampPrior wraps a standard Gaussian latent; ``vamp_dirichlet`` wraps
+        # a Dirichlet latent and replaces Dir(1,...,1) with a mixture of
+        # Dirichlet pseudo-posteriors.
         u_prior=("standard" if cfg.get("u_prior", "standard") == "vamp"
+                 else "dirichlet" if cfg.get("u_prior") == "vamp_dirichlet"
                  else cfg.get("u_prior", "standard")),
         u_prior_components=cfg.get("u_prior_components", 8),
         u_prior_min_logvar=cfg.get("u_prior_min_logvar", -8.0),
@@ -469,7 +487,61 @@ def _tree_masks(cfg: dict, bundle: dict):
 def build_vae(model_type: str, cfg: dict, bundle: dict, n_subjects=None):
     """Instantiate a fresh VAE-family model from a config + bundle.  Shared by
     ``experiments/train_treevae.py`` and ``build_model`` below so training and
-    checkpoint reload can never drift apart."""
+    checkpoint reload can never drift apart.
+
+    ``cfg["decoder"]`` is ``"mlp"`` (default, the neural decoder) or ``"none"``
+    (treevae.nodec: z is the likelihood's parameter vector, so the latent is
+    sized to it here, overriding ``latent_dim``)."""
+    decoder = cfg.get("decoder", "mlp")
+    if decoder == "mlp":
+        model = _build_vae(model_type, cfg, bundle, n_subjects)
+    elif decoder == "none":
+        from .nodec import decoder_free_dim, make_decoder_free
+        cfg = dict(cfg, latent_dim=decoder_free_dim(model_type, bundle))
+        model = make_decoder_free(_build_vae(model_type, cfg, bundle, n_subjects), model_type)
+    else:
+        raise ValueError(f"decoder must be 'mlp' or 'none', got {decoder!r}")
+    # Generation-only: emit the composition itself instead of a count draw
+    # (model.emit_counts). Not a parameter; never touches training.
+    model.direct_compositions = bool(cfg.get("gen_direct_compositions", False))
+    # Training-only: pseudocount c on absent taxa in LTN's likelihood target
+    # (TreeRatioVAE.elbo). Refused where that branch is not the likelihood.
+    pc = float(cfg.get("zero_pseudocount", 0.0) or 0.0)
+    if pc:
+        if model_type != "tree" or getattr(model, "psi_dist", "legacy") == "dirichlet":
+            raise ValueError("zero_pseudocount is implemented for LTN (model 'tree', "
+                             f"psi_dist legacy/gaussian) only, not {model_type!r}")
+        if pc < 0:
+            raise ValueError(f"zero_pseudocount must be >= 0, got {pc}")
+    model.zero_pseudocount = pc
+    # Training-only: extra weight on LTN's output-residual KL (TreeRatioVAE.elbo);
+    # 1.0 = the plain ELBO. eta_kl_anneal = [w0, epochs] (train_treevae.py) moves
+    # it linearly from w0 to 1 instead.
+    eta_w = float(cfg.get("eta_kl_weight", 1.0))
+    if (eta_w != 1.0 or cfg.get("eta_kl_anneal")) and (
+            model_type != "tree" or getattr(model, "psi_residual", None) is None):
+        raise ValueError("eta_kl_weight / eta_kl_anneal need LTN's output residual "
+                         "(model 'tree' with psi_explicit_effects)")
+    model.eta_kl_weight = eta_w
+    # Missing metadata identifies historical checkpoints, whose beta applied
+    # jointly to latent and likelihood-level variational KLs.
+    model.beta_scope = cfg.get("beta_scope", "joint")
+    if model.beta_scope not in ("u", "joint"):
+        raise ValueError("beta_scope must be 'u' or 'joint'")
+    # Numerics only: compute the per-sample Sigma(z) KL in float64 via Cholesky
+    # (model._lowrank_diag_kl_batched). Same quantity; needed at full rank on HMC.
+    if cfg.get("hetero_f64"):
+        mods = [getattr(model, a, None) for a in ("psi_residual", "logit_residual")]
+        mods = [r for r in mods if type(r).__name__ == "HeteroLowRankCov"]
+        if not mods:
+            raise ValueError("hetero_f64 needs a heteroscedastic residual (psi_hetero / logit_hetero)")
+        for r in mods:
+            r.stable_f64 = True
+    return model
+
+
+def _build_vae(model_type: str, cfg: dict, bundle: dict, n_subjects=None):
+    """build_vae's construction, before any decoder-free conversion."""
     # A fitted prior and free_bits are mutually exclusive: the per-dimension KL
     # floor presumes a factorised N(0, I) to floor AGAINST. The constructors
     # check this too, but they cannot be the only guard -- TreeDMVAE and the PLN
@@ -488,11 +560,13 @@ def build_vae(model_type: str, cfg: dict, bundle: dict, n_subjects=None):
     # VampPrior is a CLASS WRAPPER, not a constructor argument (it replaces the
     # u-prior KL term and the prior draw), so it is applied to whichever class
     # the dispatch below selects rather than passed down with the other kwargs.
-    if _uprior == "vamp":
-        from .vamp_prior import with_vamp_prior
+    if _uprior in ("vamp", "vamp_dirichlet"):
+        from .vamp_prior import with_dirichlet_vamp_prior, with_vamp_prior
         _vkw = _vamp_kwargs(cfg, bundle)
         def _wrap(cls, kw):
-            return with_vamp_prior(cls), dict(kw, **_vkw)
+            wrapper = (with_vamp_prior if _uprior == "vamp"
+                       else with_dirichlet_vamp_prior)
+            return wrapper(cls), dict(kw, **_vkw)
     else:
         def _wrap(cls, kw):
             return cls, kw

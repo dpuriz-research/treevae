@@ -1,0 +1,47 @@
+\begin{table}[!ht]
+\centering
+\setlength{\tabcolsep}{1.4pt}
+\renewcommand{\arraystretch}{1.08}
+\small
+\setlength{\tabcolsep}{3.5pt}
+\caption[Fitted cohorts.]{Fitted cohorts and their broader QC sets. \textit{All} columns skip the study-size and cohort filters; Bray--Curtis and $R^2$ use 2,000 samples.}
+\label{tab:cohorts}
+\begin{tabular}{@{}l
+  >{\columncolor{cmdtint}}r >{\columncolor{cmdtint}}r >{\columncolor{cmdtint}}r
+  >{\columncolor{cmdtint}}r >{\columncolor{cmdtint}}r
+  !{\color{gray!45}\vrule}
+  >{\columncolor{hmctint}}r >{\columncolor{hmctint}}r@{}}
+\toprule
+ & \texttt{comb4} & \texttt{comb10} & \texttt{dis\_nn} & \texttt{hlth\_nn}
+ & \textit{cMD all} & \texttt{hmc\_qc} & \textit{HMC all} \\
+ & \multicolumn{5}{>{\columncolor{cmdtint}}c!{\color{gray!45}\vrule}}{\footnotesize cMD --- shotgun, species}
+ & \multicolumn{2}{>{\columncolor{hmctint}}c}{\footnotesize HMC --- 16S, genus} \\
+\midrule
+Observations, $N$      & 1,340 & 7,850 & 10,060 & 7,433 & 14,415 & 109,443 & 109,904 \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+Studies (batches)      & 4     & 10    & 45     & 36    & 84     & 322     & 337 \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+Taxa, $K$              & 150   & 140   & 144    & 137   & 136    & 130     & 130 \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+Median samples/study   & 297   & 658   & 114    & 110   & 83     & 168     & 159 \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+Median depth, $N_n$    & 42.9M & 29.2M & 37.4M  & 40.5M & 35.6M  & 35.8k   & 35.7k \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+Countries              & 6     & 9     & 30     & 26    & 38     & 64      & 66 \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+Healthy share          & 0.48  & 0.66  & 0.76   & 1.00  & 0.64   & ---     & --- \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+Newborns retained      & 140   & 540   & 0      & 0     & 917    & ---     & --- \\
+\midrule
+Mean richness          & 63.4  & 63.0  & 65.0   & 64.4  & 60.5   & 47.4    & 47.3 \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+Mean Shannon $H$       & 2.46  & 2.59  & 2.62   & 2.61  & 2.50   & 2.14    & 2.14 \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+Mean zero fraction     & 0.58  & 0.55  & 0.55   & 0.53  & 0.56   & 0.64    & 0.64 \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+Bray--Curtis, w / b    & .78 / .80 & .71 / .78 & .71 / .78 & .69 / .78 & .70 / .80 & .60 / .81 & .59 / .80 \\
+\arrayrulecolor{gray!28}\specialrule{0.25pt}{2.5pt}{2.5pt}\arrayrulecolor{black}
+Study $R^2$            & 0.043 & 0.146 & 0.173  & 0.192 & 0.216  & 0.486   & 0.482 \\
+\bottomrule
+\end{tabular}
+\end{table}

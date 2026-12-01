@@ -97,7 +97,16 @@ REAL_DEPTH_MODES = ("n_reads", "observed")
 #:                          the data-derived default, unchanged behaviour.
 #:   "poisson"              N ~ Poisson(lambda_b), lambda_b an ESTIMATED
 #:                          per-batch rate (see ``depth_loss``).
-DEPTH_GEN_MODES = ("empirical", "poisson")
+#:   "poisson_global"       N ~ Poisson(lambda), ONE estimated rate shared by
+#:                          every batch: the per-batch law with the study
+#:                          effect on depth removed, nested inside it.
+DEPTH_GEN_MODES = ("empirical", "poisson", "poisson_global")
+
+
+def depth_rate_index(model, s):
+    """Index into ``depth_log_lambda``: the batch under "poisson", 0 under
+    "poisson_global" (one shared rate)."""
+    return s if model.depth_gen == "poisson" else torch.zeros_like(s)
 
 #: Covariance shape of the ENCODER's approximate posterior q(u | x, s) (config
 #: key ``enc_cov``).  The prior p(u) and the decoder are untouched by this; it is
@@ -424,6 +433,25 @@ MIN_LOG_D = -6.0  # shared floor on diag(Sigma) = exp(log_d); see _PsiResidual._
 _PSI_DIST_EPS = 1e-4
 
 
+def emit_counts(model, props, depth):
+    """Counts for a GENERATED or reconstructed composition.
+
+    Normally a Multinomial(depth, props) draw (``sample_counts``). Under
+    ``model.direct_compositions`` (config ``gen_direct_compositions``, set by
+    ``loader.build_vae``) the composition itself is the sample: the returned
+    "counts" are ``props * depth`` with no sampling, so every scorer's
+    counts / counts.sum() is exactly ``props``. Generation only -- the training
+    likelihood never routes through here.
+    """
+    if not getattr(model, "direct_compositions", False):
+        return sample_counts(props, depth=depth)
+    d = depth if torch.is_tensor(depth) else torch.tensor(float(depth))
+    d = d.to(props)
+    if d.dim() == 1:
+        d = d.unsqueeze(-1)
+    return props * d
+
+
 def _lowrank_diag_kl(mu, logvar, L, d, n_dim):
     """KL( N(mu, diag(var)) || N(0, L L^T + diag(d)) ), PER ROW (B,).
 
@@ -454,7 +482,7 @@ def _lowrank_diag_kl(mu, logvar, L, d, n_dim):
     return 0.5 * (trace_term + quad - n_dim + logdet_sigma_p - logdet_sigma_q)
 
 
-def _lowrank_diag_kl_batched(mu, logvar, L, d):
+def _lowrank_diag_kl_batched(mu, logvar, L, d, stable=False):
     """KL( N(mu, diag(var)) || N(0, L L^T + diag(d)) ) with a PER-SAMPLE prior.
 
     Same Woodbury identity as ``_lowrank_diag_kl``, but L is (B, n, r) and d is
@@ -462,14 +490,28 @@ def _lowrank_diag_kl_batched(mu, logvar, L, d):
     what makes Sigma(z) possible: the decoder emits a covariance for every sample
     the way DM's decoder emits (a, b), instead of the covariance being a global
     nn.Parameter while only the mean is amortized.
+
+    ``stable=True`` (HeteroLowRankCov.stable_f64, config ``hetero_f64``) computes
+    the same quantity in float64 with a Cholesky factor of M = I + L^T D^-1 L,
+    which is SPD. At full rank on HMC, L grows until M is too ill-conditioned for
+    a float32 LU inverse (singular-pivot errors or NaN within ~8 epochs).
     """
+    out_dtype = mu.dtype
+    if stable:
+        mu, logvar, L, d = mu.double(), logvar.double(), L.double(), d.double()
     var = logvar.exp()                                   # (B, n)
     B, n, r = L.shape
     d_inv = 1.0 / d                                      # (B, n)
     A = L * d_inv.unsqueeze(-1)                          # (B, n, r)
     eye = torch.eye(r, device=L.device, dtype=L.dtype).expand(B, r, r)
     M = eye + L.transpose(-2, -1) @ A                    # (B, r, r)
-    M_inv = torch.linalg.inv(M)
+    if stable:
+        C = torch.linalg.cholesky(M)
+        M_inv = torch.cholesky_inverse(C)
+        logdet_M = 2.0 * torch.log(torch.diagonal(C, dim1=-2, dim2=-1)).sum(-1)
+    else:
+        M_inv = torch.linalg.inv(M)
+        logdet_M = torch.logdet(M)
 
     diag_sigma_inv = d_inv - (A * (A @ M_inv)).sum(-1)   # (B, n)
     trace_term = (diag_sigma_inv * var).sum(-1)          # (B,)
@@ -478,8 +520,8 @@ def _lowrank_diag_kl_batched(mu, logvar, L, d):
     quad = ((mu ** 2) * d_inv).sum(-1) \
         - ((At_mu.unsqueeze(1) @ M_inv).squeeze(1) * At_mu).sum(-1)
 
-    logdet_p = d.log().sum(-1) + torch.logdet(M)         # (B,)
-    return 0.5 * (trace_term + quad - n + logdet_p - logvar.sum(-1))
+    logdet_p = d.log().sum(-1) + logdet_M                # (B,)
+    return (0.5 * (trace_term + quad - n + logdet_p - logvar.sum(-1))).to(out_dtype)
 
 
 class _GaussianRandomEffect(nn.Module):
@@ -716,6 +758,41 @@ class _NodeResidualBase(nn.Module):
         return self.mu_head.bias.new_zeros(())
 
 
+class ZeroResidual(nn.Module):
+    """eps == 0 exactly: no output residual (``psi_cov``/``logit_cov``/
+    ``phi_cov`` = "none").
+
+    The deterministic-decoder ablation: the composition (LN, LTN) or the log
+    rates (PLN) are then a deterministic function of z, and the only noise
+    after the latent is count sampling. It keeps the residual INTERFACE
+    (posterior / sample / sample_prior / kl / penalty) so every family runs its
+    usual code with eps identically zero. No parameters; posterior variance
+    is a point mass (log-variance -30), the KL and the penalty are 0.
+    """
+
+    POINT_LOGVAR = -30.0
+
+    def __init__(self, n_nodes: int):
+        super().__init__()
+        self.n_nodes = n_nodes
+
+    def posterior(self, h):
+        mu = h.new_zeros(h.shape[0], self.n_nodes)
+        return mu, torch.full_like(mu, self.POINT_LOGVAR)
+
+    def sample(self, mu, logvar):
+        return torch.zeros_like(mu)
+
+    def sample_prior(self, n: int, device, cond=None):
+        return torch.zeros(n, self.n_nodes, device=device)
+
+    def kl(self, mu, logvar, cond=None):
+        return mu.new_zeros(())
+
+    def penalty(self):
+        return torch.zeros(())
+
+
 class DiagNodeCov(_NodeResidualBase):
     """Sigma = diag(d): the log-odds at different splits are INDEPENDENT.
 
@@ -908,7 +985,8 @@ class HeteroLowRankCov(_NodeResidualBase):
                 "psi_hetero: Sigma is a function of z, so kl() needs the decoder "
                 "hidden state. Call decode(..., return_hidden=True) first.")
         L, d = self.prior_params(cond)
-        return _lowrank_diag_kl_batched(mu, logvar, L, d).mean()
+        return _lowrank_diag_kl_batched(mu, logvar, L, d,
+                                        stable=getattr(self, "stable_f64", False)).mean()
 
     def sample_prior(self, n: int, device, cond=None):
         if cond is None:
@@ -1057,7 +1135,14 @@ def make_psi_residual(psi_cov, n_nodes, hidden, rank=8, glasso_lambda=10.0,
 
     All three expose posterior/sample/sample_prior/kl/penalty, so the caller does
     not branch on the mode.
+
+      "none"               eps == 0 (ZeroResidual): the deterministic-decoder
+                           ablation, psi = mu(z) exactly.
     """
+    if psi_cov == "none":
+        if branch_length is not None:
+            raise ValueError("branch_length_prior has no meaning without a residual")
+        return ZeroResidual(n_nodes)
     if psi_cov in (None, "lowrank"):
         return _PsiResidual(n_nodes, hidden, rank=rank,
                             branch_length=branch_length,
@@ -1107,17 +1192,21 @@ def uz_z_and_penalty(uz, pz_scale, u, s):
 def assemble_loss(model, recon, kl_u, kl_subj, kl_z, beta, extra=None):
     """The objective, dispatched on ``model.loss_mode`` (see LOSS_MODES).
 
-      "elbo"       recon + beta*(kl_u + kl_subj + extra)
-      "elbo_mrvi"  the above + beta * kl_z_weight * kl_z
-
-    ``extra`` is any model-specific KL that shares the beta/kl_warmup schedule
-    (e.g. TreeRatioVAE's psi-residual kl_eps).
+    With beta_scope="u", beta multiplies only kl_u; subject, output,
+    conditional-map KLs and the optional MrVI penalty keep their own weights.
+    beta_scope="joint" reproduces historical checkpoint objectives.
     """
-    loss = recon + beta * (kl_u + kl_subj)
+    scope = getattr(model, "beta_scope", "joint")
+    if scope not in ("u", "joint"):
+        raise ValueError(f"unknown beta_scope={scope!r}")
+    # Old checkpoints retain their recorded joint weighting. New training
+    # defaults to u-only: likelihood-level variational KLs keep unit weight.
+    aux_weight = beta if scope == "joint" else 1.0
+    loss = recon + beta * kl_u + aux_weight * kl_subj
     if extra is not None:
-        loss = loss + beta * extra
+        loss = loss + aux_weight * extra
     if model.loss_mode == "elbo_mrvi":
-        loss = loss + beta * model.kl_z_weight * kl_z
+        loss = loss + aux_weight * model.kl_z_weight * kl_z
     return loss
 
 
@@ -1215,7 +1304,7 @@ def depth_loss(model, counts, s, z=None, recon_w=None):
         zero = counts.new_zeros(())
         return zero, zero, zero, zero, zero
     N = counts.sum(-1)
-    log_lam = model.depth_log_lambda[s]
+    log_lam = model.depth_log_lambda[depth_rate_index(model, s)]
     nll = (log_lam.exp() - N * log_lam + torch.lgamma(N.double() + 1.0).float()).mean()
     zero = counts.new_zeros(())
     return nll / model.depth_ref, nll.detach().double(), zero, zero, zero
@@ -1339,7 +1428,107 @@ def kl_u_gaussian(mu, logvar, free_bits: float = 0.0):
     return kl_per_dim.sum(dim=-1).mean()
 
 
-U_PRIOR_TYPES = ("standard", "learned_gaussian", "learned_mog")
+U_PRIOR_TYPES = ("standard", "learned_gaussian", "learned_mog",
+                 "dirichlet", "learned_dirichlet")
+
+#: The two Dirichlet arms replace the LATENT ITSELF, not just the prior density.
+#: Everything else in U_PRIOR_TYPES keeps u in R^L with a Gaussian q; these put u
+#: on the simplex with a Dirichlet q, so the variational family changes with the
+#: prior. Kept in the same config key because the sweep asks one question -- what
+#: p(u) is generation sampled from -- and a Dirichlet prior is only meaningful
+#: with a Dirichlet q (a Gaussian q has support off the simplex, where the
+#: Dirichlet density is zero and the KL is infinite).
+DIRICHLET_U_PRIORS = ("dirichlet", "learned_dirichlet")
+
+
+class DirichletLatent(nn.Module):
+    """Simplex-valued ``u`` with a Dirichlet posterior and prior.
+
+        q(u | x, s) = Dir(alpha(x, s)),    p(u) = Dir(alpha_0)
+
+    ``alpha(x, s)`` comes from its own encoder head, so the Gaussian mu/logvar
+    heads stay unused on this path. ``alpha_0`` is either FIXED at one -- the
+    uniform distribution on the simplex, the Dirichlet analogue of N(0, I) --
+    or learned, in which case the prior can concentrate on the region the
+    aggregate posterior actually occupies. Learned alpha_0 is stored as a log,
+    so it stays positive without a constraint.
+
+    WHY THIS IS A DIFFERENT EXPERIMENT FROM ``learned_gaussian``. The Gaussian
+    arms keep a latent whose support is all of R^L and ask whether a better
+    density over it helps. Here the latent's support IS the simplex, which is
+    the space the decoded composition lives on, so a prior draw cannot land
+    somewhere the decoder never saw in the way an off-manifold Gaussian draw
+    can. The cost is that u is bounded and sums to one, so it carries scale
+    information only through its shape.
+
+    The KL is analytic (``torch.distributions.kl_divergence`` for two
+    Dirichlets) and the draw is reparameterised: ``Dirichlet.rsample`` uses
+    implicit reparameterisation, so gradients reach ``alpha``.
+    """
+
+    #: alpha is softplus'd and floored: alpha -> 0 makes the draw a corner of the
+    #: simplex and the digamma terms in the KL diverge.
+    MIN_CONCENTRATION = 1e-2
+
+    def __init__(self, hidden_dim: int, latent_dim: int, learned: bool = False,
+                 max_concentration: float = 1e4):
+        super().__init__()
+        self.latent_dim = int(latent_dim)
+        self.learned = bool(learned)
+        self.max_concentration = float(max_concentration)
+        self.alpha_head = nn.Linear(hidden_dim, latent_dim)
+        # Zero init => softplus(0) = log 2 ~ 0.69 per coordinate at step 0, a mild
+        # posterior near the uniform one rather than a corner of the simplex.
+        nn.init.zeros_(self.alpha_head.weight)
+        nn.init.zeros_(self.alpha_head.bias)
+        if learned:
+            self.log_alpha0 = nn.Parameter(torch.zeros(latent_dim))
+        else:
+            # Dir(1, ..., 1): uniform on the simplex, no free parameters, and
+            # registered as a buffer so it moves with .to(device) and appears in
+            # the state dict for reload symmetry with the learned arm.
+            self.register_buffer("alpha0_fixed", torch.ones(latent_dim))
+
+    # ── parameters ───────────────────────────────────────────────────────────
+    def prior_concentration(self) -> torch.Tensor:
+        if self.learned:
+            return self.log_alpha0.exp().clamp(self.MIN_CONCENTRATION,
+                                               self.max_concentration)
+        return self.alpha0_fixed
+
+    def concentration(self, h: torch.Tensor) -> torch.Tensor:
+        """Posterior alpha(x, s) from the encoder hidden state."""
+        return (F.softplus(self.alpha_head(h))
+                .clamp(self.MIN_CONCENTRATION, self.max_concentration))
+
+    # ── the three hooks the shared scaffold needs ────────────────────────────
+    def rsample(self, alpha: torch.Tensor) -> torch.Tensor:
+        return torch.distributions.Dirichlet(alpha).rsample()
+
+    def kl(self, alpha: torch.Tensor) -> torch.Tensor:
+        """Analytic KL( Dir(alpha) || Dir(alpha_0) ), averaged over the batch."""
+        q = torch.distributions.Dirichlet(alpha)
+        p = torch.distributions.Dirichlet(
+            self.prior_concentration().expand_as(alpha))
+        return torch.distributions.kl_divergence(q, p).mean()
+
+    @torch.no_grad()
+    def sample(self, n: int, device) -> torch.Tensor:
+        alpha = self.prior_concentration().to(device).expand(n, self.latent_dim)
+        return torch.distributions.Dirichlet(alpha).sample()
+
+    def mean_and_logvar(self, alpha: torch.Tensor):
+        """The Dirichlet's own mean and log variance, per coordinate.
+
+        Reported through ``encode()`` so every consumer that expects a posterior
+        summary -- the study/phenotype probes, the latent plots, the dashboard --
+        keeps working and reads the right moments, rather than the unused
+        Gaussian heads.
+        """
+        total = alpha.sum(-1, keepdim=True)
+        mean = alpha / total
+        var = mean * (1.0 - mean) / (total + 1.0)
+        return mean, var.clamp_min(1e-12).log()
 
 
 class LearnedGaussianPrior(nn.Module):
@@ -1681,10 +1870,20 @@ class _CovVAEBase(nn.Module):
                 "free_bits is only defined for the factorised standard-normal "
                 "prior. Set free_bits=0 when using a learned Gaussian/MoG prior.")
         self.u_prior_type = u_prior
-        n_prior_components = 1 if u_prior == "learned_gaussian" else u_prior_components
-        self.u_prior = (None if u_prior == "standard" else LearnedGaussianPrior(
-            latent_dim, n_components=n_prior_components,
-            min_logvar=u_prior_min_logvar))
+        self.u_dirichlet = None
+        if u_prior in DIRICHLET_U_PRIORS:
+            # The simplex arms replace the latent, so they build their own
+            # encoder head instead of a density over the Gaussian one. hidden is
+            # the encoder's output width, the same state enc_mu/enc_logvar read.
+            self.u_dirichlet = DirichletLatent(
+                hidden, latent_dim, learned=(u_prior == "learned_dirichlet"))
+            self.u_prior = None
+        else:
+            n_prior_components = (1 if u_prior == "learned_gaussian"
+                                  else u_prior_components)
+            self.u_prior = (None if u_prior == "standard" else LearnedGaussianPrior(
+                latent_dim, n_components=n_prior_components,
+                min_logvar=u_prior_min_logvar))
 
         # data-derived structural-absence tables (zi_mode batch_wide/batch_binom).
         # persistent=False: they are recomputed from the bundle at load time.
@@ -1730,10 +1929,10 @@ class _CovVAEBase(nn.Module):
         # there is no depth distribution left to estimate.
         self.depth_gen = depth_gen
         self.depth_log_lambda = None
-        if depth_gen == "poisson":
+        if depth_gen in ("poisson", "poisson_global"):
             if not isinstance(count_depth, str):
                 raise ValueError(
-                    "depth_gen='poisson' needs real per-sample depths "
+                    f"depth_gen={depth_gen!r} needs real per-sample depths "
                     f"(count_depth one of {REAL_DEPTH_MODES}); with a fixed "
                     f"count_depth={count_depth} every row carries the same N by "
                     "construction, so there is no depth distribution to fit.")
@@ -1742,8 +1941,9 @@ class _CovVAEBase(nn.Module):
             # rather than read off the answer at construction time.
             pool_mean = float(
                 (batch_depth_pool.sum() / batch_depth_pool_n.sum().clamp_min(1)).clamp_min(1.0))
+            n_rates = n_batches if depth_gen == "poisson" else 1
             self.depth_log_lambda = nn.Parameter(
-                torch.full((n_batches,), float(torch.log(torch.tensor(pool_mean)))))
+                torch.full((n_rates,), float(torch.log(torch.tensor(pool_mean)))))
             # A FIXED positive rescaling of the depth NLL.  lambda appears in no
             # other term, so scaling its objective by a constant leaves the
             # estimate lambda_hat exactly unchanged -- but it keeps d/dlog_lambda
@@ -1836,6 +2036,12 @@ class _CovVAEBase(nn.Module):
         # and not a fixed point.
         if enc_cov not in ENC_COV_MODES:
             raise ValueError(f"enc_cov must be one of {ENC_COV_MODES}, got {enc_cov!r}")
+        if enc_cov != "diag" and u_prior in DIRICHLET_U_PRIORS:
+            # enc_cov shapes a GAUSSIAN posterior covariance; a Dirichlet q has
+            # no such factor, so the request cannot be honoured at all.
+            raise ValueError(
+                f"enc_cov={enc_cov!r} is a Gaussian posterior covariance and "
+                f"u_prior={u_prior!r} replaces q with a Dirichlet.")
         if enc_cov != "diag" and getattr(self, "u_prior", None) is not None:
             # The learned Gaussian/MoG prior scores a DRAW of u against the
             # prior and subtracts a mean-field entropy computed from logvar
@@ -1901,6 +2107,10 @@ class _CovVAEBase(nn.Module):
         ELBO uses.
         """
         h = self._enc_hidden(counts, s)
+        if self.u_dirichlet is not None:
+            # A Dirichlet q has no mu/logvar heads; report its OWN moments so
+            # every caller that wants a posterior summary gets the right one.
+            return self.u_dirichlet.mean_and_logvar(self.u_dirichlet.concentration(h))
         return self.enc_mu(h), self.enc_logvar(h).clamp_min(self.u_min_logvar)
 
     def _posterior(self, h):
@@ -1911,6 +2121,14 @@ class _CovVAEBase(nn.Module):
         under "lowrank", or the (B, latent_dim, latent_dim) strictly-lower block
         of the Cholesky factor under "full".
         """
+        if self.u_dirichlet is not None:
+            # alpha rides in the `factor` slot, which every family already
+            # threads from here into _reparam_q and _u_prior_kl. That keeps the
+            # simplex latent stateless -- no cached tensor between calls -- and
+            # leaves all six elbo() bodies untouched.
+            alpha = self.u_dirichlet.concentration(h)
+            mean, logvar = self.u_dirichlet.mean_and_logvar(alpha)
+            return mean, logvar, alpha
         mu = self.enc_mu(h)
         logvar = self.enc_logvar(h).clamp_min(self.u_min_logvar)
         if self.enc_factor is None:
@@ -1921,6 +2139,19 @@ class _CovVAEBase(nn.Module):
         strict = mu.new_zeros(raw.shape[0], self.latent_dim, self.latent_dim)
         strict[:, self._tril_idx[0], self._tril_idx[1]] = raw
         return mu, logvar, strict
+
+    def _posterior_mean(self, h):
+        """The posterior mean of ``u`` from an encoder hidden state.
+
+        Every point-reconstruction path goes through this rather than reading
+        ``enc_mu`` directly, because under a Dirichlet latent the Gaussian mean
+        head exists but is never trained: using it would decode an arbitrary
+        vector and look like a merely bad reconstruction instead of a bug.
+        """
+        if self.u_dirichlet is not None:
+            return self.u_dirichlet.mean_and_logvar(
+                self.u_dirichlet.concentration(h))[0]
+        return self.enc_mu(h)
 
     @staticmethod
     def reparam(mu, logvar):
@@ -1939,7 +2170,18 @@ class _CovVAEBase(nn.Module):
         "diag"    mu + sigma * eps
         "lowrank" mu + sigma * eps_d + L eps_r          (Sigma = L L^T + diag(var))
         "full"    mu + C eps, C = strict + diag(sigma)  (Sigma = C C^T)
+
+        Under a Dirichlet latent ``factor`` carries alpha and the draw is
+        Dirichlet.rsample; a caller that passes no factor there would be asking
+        for a Gaussian draw from a simplex posterior, so it raises instead of
+        silently returning the wrong latent.
         """
+        if self.u_dirichlet is not None:
+            if factor is None:
+                raise ValueError(
+                    "u_prior is a Dirichlet latent: _reparam_q needs the alpha "
+                    "returned by _posterior() in the `factor` argument.")
+            return self.u_dirichlet.rsample(factor)
         u = self.reparam(mu, logvar)
         if factor is None or self.enc_cov == "diag":
             return u
@@ -2002,6 +2244,21 @@ class _CovVAEBase(nn.Module):
         and FlatVAE/LTNCovVAE deliberately do not, and that difference predates
         this hook and is preserved exactly.
         """
+        if getattr(self, "u_dirichlet", None) is not None:
+            if factor is None:
+                raise ValueError(
+                    "u_prior is a Dirichlet latent: _u_prior_kl needs the alpha "
+                    "returned by _posterior() in the `factor` argument.")
+            if free_bits:
+                # The constructor's own free_bits guard cannot catch this for
+                # DM/DTM/PLN, which assign self.free_bits AFTER super().__init__
+                # and so read 0.0 there. Here the value arrives from the caller,
+                # so the refusal always fires -- at step 0, before any training.
+                raise ValueError(
+                    f"free_bits={free_bits} floors a per-dimension Gaussian KL; "
+                    "a Dirichlet latent has no such decomposition. Set "
+                    "free_bits=0 with u_prior='dirichlet'/'learned_dirichlet'.")
+            return self.u_dirichlet.kl(factor)
         if getattr(self, "u_prior", None) is None:
             return self._kl_u(mu, logvar, factor, free_bits)
         return self.u_prior.kl(mu, logvar, u)
@@ -2014,6 +2271,8 @@ class _CovVAEBase(nn.Module):
         here with the prior itself so every family generates from the prior it
         was actually fitted against.
         """
+        if getattr(self, "u_dirichlet", None) is not None:
+            return self.u_dirichlet.sample(n, device)
         if getattr(self, "u_prior", None) is not None:
             return self.u_prior.sample(n)
         return torch.randn(n, self.latent_dim, device=device)
@@ -2108,8 +2367,9 @@ class _CovVAEBase(nn.Module):
             # depth_gen is a model of how a NEW sample's depth arises, and a
             # reconstruction is not a new sample.
             return counts.sum(-1, keepdim=True)
-        if self.depth_gen == "poisson":
-            rate = self.depth_log_lambda[int(batch_id)].exp().detach()
+        if self.depth_gen in ("poisson", "poisson_global"):
+            idx = int(batch_id) if self.depth_gen == "poisson" else 0
+            rate = self.depth_log_lambda[idx].exp().detach()
             return torch.poisson(rate.expand(n)).clamp_min(1.0).unsqueeze(-1)
         return bootstrap_batch_depth(self.batch_depth_pool, self.batch_depth_pool_n,
                                      batch_id, n)
@@ -2191,7 +2451,7 @@ class _CovVAEBase(nn.Module):
             # else -- see _resolve_depth.
             d = (depth if depth is not None
                  else self._resolve_depth(n=n, batch_id=batch_id, z=z, s=s_tgt))
-            return props, sample_counts(props, depth=d)
+            return props, emit_counts(self, props, d)
         return props
 
     @torch.no_grad()
@@ -2209,13 +2469,13 @@ class _CovVAEBase(nn.Module):
         the covariate.  ``cov_free=False`` keeps the sample's own batch effect.
         """
         h = self._enc_hidden(counts, s)
-        u = self.enc_mu(h)
+        u = self._posterior_mean(h)
         z = u if cov_free else self._apply_uz(u, s, h=h, posterior=True)
         props = self._gated_props(z, s, apply_gate, **kw)
         props = self._tail(props)
         if return_counts:
             d = depth if depth is not None else self._resolve_depth(counts=counts)
-            return props, sample_counts(props, depth=d)
+            return props, emit_counts(self, props, d)
         return props
 
     @torch.no_grad()
@@ -2234,12 +2494,19 @@ class _CovVAEBase(nn.Module):
         :meth:`reconstruct`.
         """
         h = self._enc_hidden(counts, s)
-        mu, logvar = self.enc_mu(h), self.enc_logvar(h).clamp_min(self.u_min_logvar)
         n = counts.shape[0]
-        mu_r = mu.repeat(n_rep, 1)
-        logvar_r = logvar.repeat(n_rep, 1)
         s_r = s.repeat(n_rep) if s is not None else None
-        u = self.reparam(mu_r, logvar_r)
+        if self.u_dirichlet is not None:
+            # Posterior predictive under the simplex latent: n_rep Dirichlet
+            # draws per row. Going through reparam() here would draw a Gaussian
+            # around the untrained mean head, which is the one place this would
+            # have shown up as a quietly poor score rather than an error.
+            alpha = self.u_dirichlet.concentration(h).repeat(n_rep, 1)
+            u = self.u_dirichlet.rsample(alpha)
+        else:
+            mu = self.enc_mu(h)
+            logvar = self.enc_logvar(h).clamp_min(self.u_min_logvar)
+            u = self.reparam(mu.repeat(n_rep, 1), logvar.repeat(n_rep, 1))
         h_r = h.repeat(n_rep, 1)
         z = u if cov_free else self._apply_uz(u, s_r, h=h_r, posterior=True,
                                                sample=True)
@@ -2270,7 +2537,7 @@ class _CovVAEBase(nn.Module):
             d = self._resolve_depth(counts=counts)
             if torch.is_tensor(d):
                 d = d.repeat(n_rep, 1)     # (n,1) real depths -> (n_rep*n, 1)
-        rep_counts = sample_counts(props, depth=d)
+        rep_counts = emit_counts(self, props, d)
         return rep_counts.view(n_rep, n, -1)
 
 
@@ -2783,7 +3050,13 @@ class TreeRatioVAE(_CovVAEBase):
                 if eps is not None:
                     psi = psi + eps
             props   = tree_ratio_to_proportions(psi, self.left_mask, self.parent_mask)
-            log_lik = ltn_log_likelihood(counts, psi, self.left_mask, self.parent_mask)
+            # zero_pseudocount (config, set by loader.build_vae; 0 = off and
+            # bit-identical): the LIKELIHOOD target gives every absent taxon c
+            # reads, so no split is unobserved or one-sided. The encoder input
+            # and every evaluation still see the real zeros.
+            pc = getattr(self, "zero_pseudocount", 0.0)
+            target = counts if not pc else counts + pc * (counts == 0).to(counts.dtype)
+            log_lik = ltn_log_likelihood(target, psi, self.left_mask, self.parent_mask)
             recon_abund = w_mean(-log_lik, recon_w)
 
         if self.psi_residual is not None:
@@ -2825,8 +3098,12 @@ class TreeRatioVAE(_CovVAEBase):
         depth_term, depth_nll, depth_recon, depth_kl, depth_sigma = depth_loss(
             self, counts, s, z=z, recon_w=recon_w)
 
+        # eta_kl_weight (config, set by loader.build_vae; 1.0 = the plain ELBO):
+        # an extra weight on the output residual's KL alone, so eta costs more
+        # than u. train_treevae.py may move it per epoch (eta_kl_anneal).
+        eta_w = getattr(self, "eta_kl_weight", 1.0)
         loss = assemble_loss(self, recon_abund + recon_pres, kl_u, kl_subj, kl_z,
-                             beta, extra=kl_eps + kl_batch_re) + cov_reg + sn_term + u_adv_term + depth_term
+                             beta, extra=eta_w * kl_eps + kl_batch_re) + cov_reg + sn_term + u_adv_term + depth_term
         return loss, diag_dict(loss, recon_abund, recon_pres, kl_u, kl_subj, kl_z,
                                zu_penalty, self.pz_scale, counts,
                                kl_eps=kl_eps + cov_reg, kl_batch_re=kl_batch_re,
@@ -2894,7 +3171,7 @@ class TreeRatioVAE(_CovVAEBase):
         "dirichlet" likewise: psi_noise only controls eps's contribution to
         (a, b), never whether _gated_props samples theta ~ Beta(a, b)."""
         h = self._enc_hidden(counts, s)
-        u = self.enc_mu(h)
+        u = self._posterior_mean(h)
         z = u if cov_free else self._apply_uz(u, s, h=h, posterior=True)
         eps = None
         if self.psi_residual is not None:
@@ -2904,7 +3181,7 @@ class TreeRatioVAE(_CovVAEBase):
         props = self._tail(props)
         if return_counts:
             d = depth if depth is not None else self._resolve_depth(counts=counts)
-            return props, sample_counts(props, depth=d)
+            return props, emit_counts(self, props, d)
         return props
 
 
@@ -3249,7 +3526,7 @@ class FlatVAE(_CovVAEBase):
         see that method's docstring for why logit_noise=False does NOT make
         props deterministic under logit_dist="gaussian"/"dirichlet"."""
         h = self._enc_hidden(counts, s)
-        u = self.enc_mu(h)
+        u = self._posterior_mean(h)
         z = u if cov_free else self._apply_uz(u, s, h=h, posterior=True)
         eps = None
         if self.logit_residual is not None:
@@ -3259,5 +3536,5 @@ class FlatVAE(_CovVAEBase):
         props = self._tail(props)
         if return_counts:
             d = depth if depth is not None else self._resolve_depth(counts=counts)
-            return props, sample_counts(props, depth=d)
+            return props, emit_counts(self, props, d)
         return props

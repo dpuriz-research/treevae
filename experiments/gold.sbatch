@@ -78,7 +78,11 @@ if [ -z "${ROOT:-}" ]; then
   exit 1
 fi
 cd "${ROOT}"
-IDX=${SLURM_ARRAY_TASK_ID:-0}
+# IDX_OFFSET (default 0): SLURM rejects array indices >= MaxArraySize (1000 on
+# DSI -- observed 2026-10-24 as "Invalid job array specification" for 1000-1049),
+# so a config set larger than that is submitted as chunks --array=0-49 carrying
+# IDX_OFFSET=1000, 1050, ... and this task runs config IDX_OFFSET + its index.
+IDX=$(( ${IDX_OFFSET:-0} + ${SLURM_ARRAY_TASK_ID:-0} ))
 # CFGDIR selects which config set this array runs (repo-relative or absolute).
 # ALWAYS point a new sweep at its OWN directory: every task re-globs at start, so
 # adding files to a directory with an array in flight reindexes the sort order and
@@ -137,20 +141,36 @@ echo "python ${PY}  ($("${PY}" --version 2>&1))"
 # configs had been synced, the glob matched nothing, every array task took the
 # "nothing to do" branch and exited 0. All 72 tasks reported COMPLETED in
 # seconds with no error anywhere. Never again: no configs == exit 1.
-if [ ! -d "${GOLD}" ]; then
-  echo "FATAL: ${GOLD} does not exist." >&2
-  echo "       Restore the active configs and re-sync." >&2
-  exit 1
-fi
+# CFGLIST (optional): a FILE of config paths, one per line, used instead of
+# globbing CFGDIR -- how a resubmission runs only the cells still missing. The
+# file is written once per submission and never edited, so indices are stable.
 CONFIGS=()
-while IFS= read -r line; do CONFIGS+=("$line"); done < <(find "${GOLD}" -maxdepth 1 -name '*.json' | sort)
+if [ -n "${CFGLIST:-}" ]; then
+  case "${CFGLIST}" in /*) LIST="${CFGLIST}" ;; *) LIST="${ROOT}/${CFGLIST}" ;; esac
+  if [ ! -f "${LIST}" ]; then
+    echo "FATAL: CFGLIST ${LIST} does not exist." >&2
+    exit 1
+  fi
+  while IFS= read -r line; do
+    case "${line}" in "") ;; /*) CONFIGS+=("${line}") ;; *) CONFIGS+=("${ROOT}/${line}") ;; esac
+  done < "${LIST}"
+  SRC_DESC="list ${CFGLIST}"
+else
+  if [ ! -d "${GOLD}" ]; then
+    echo "FATAL: ${GOLD} does not exist." >&2
+    echo "       Restore the active configs and re-sync." >&2
+    exit 1
+  fi
+  while IFS= read -r line; do CONFIGS+=("$line"); done < <(find "${GOLD}" -maxdepth 1 -name '*.json' | sort)
+  SRC_DESC="${GOLD}"
+fi
 N=${#CONFIGS[@]}
 if (( N == 0 )); then
-  echo "FATAL: no *.json in ${GOLD}." >&2
+  echo "FATAL: no configs in ${SRC_DESC}." >&2
   echo "       Restore the active configs and re-sync." >&2
   exit 1
 fi
-echo "configs ${N} found in ${GOLD}"
+echo "configs ${N} found in ${SRC_DESC}"
 
 # Only NOW is an out-of-range index benign — it means --array is wider than the
 # config set, which is a submission choice, not a broken deployment.

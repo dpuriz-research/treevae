@@ -1,0 +1,52 @@
+[
+  {
+    "slug": "00_overview",
+    "title": "Overview",
+    "category": "index"
+  },
+  {
+    "slug": "01_cohort_landscape",
+    "title": "01  Five cohorts occupy different data regimes",
+    "category": "data EDA"
+  },
+  {
+    "slug": "02_study_structure",
+    "title": "02  Study-associated structure differs across cohorts",
+    "category": "data EDA"
+  },
+  {
+    "slug": "03_prior_frontier",
+    "title": "03  Prior fidelity and richness reveal distinct failures",
+    "category": "model EDA"
+  },
+  {
+    "slug": "04_tree_effect",
+    "title": "04  Tree structure lowers prior Bray\u2013Curtis in every matched pair",
+    "category": "model comparison"
+  },
+  {
+    "slug": "05_temperature",
+    "title": "05  Tail temperature improves richness with little BC movement",
+    "category": "model EDA"
+  },
+  {
+    "slug": "06_study_mmd",
+    "title": "06  Prior distributional fit varies across studies",
+    "category": "model EDA"
+  },
+  {
+    "slug": "07_covariance_winners",
+    "title": "07  Which model matches taxon covariance within each study?",
+    "category": "model EDA"
+  },
+  {
+    "slug": "08_generation_reconstruction",
+    "title": "08  Different models lead for generation and reconstruction",
+    "category": "model comparison"
+  },
+  {
+    "slug": "09_study_signal",
+    "title": "09  Study predictability in u is a diagnostic, not a target alone",
+    "category": "model EDA"
+  }
+]

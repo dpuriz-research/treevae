@@ -1,0 +1,199 @@
+\begin{thebibliography}{25}
+\providecommand{\natexlab}[1]{#1}
+\providecommand{\url}[1]{\texttt{#1}}
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{doi: #1}\else
+  \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
+
+\bibitem[Abdill et~al.(2025)Abdill, Graham, Rubinetti, Ahmadian, Hicks, Chetty,
+  McDonald, Ferretti, Gibbons, Rossi, Krishnan, Albert, Greene, Davis, and
+  Blekhman]{abdill2025hmc}
+Richard~J. Abdill, Samantha~P. Graham, Vincent Rubinetti, Mansooreh Ahmadian,
+  Parker Hicks, Ashwin Chetty, Daniel McDonald, Pamela Ferretti, Elizabeth
+  Gibbons, Marco Rossi, Arjun Krishnan, Frank~W. Albert, Casey~S. Greene, Sean
+  Davis, and Ran Blekhman.
+\newblock Integration of 168,000 samples reveals global patterns of the human
+  gut microbiome.
+\newblock \emph{Cell}, 188\penalty0 (4):\penalty0 1100--1118.e17, 2025.
+\newblock \doi{10.1016/j.cell.2024.12.017}.
+
+\bibitem[Aitchison(1982)]{aitchison1982}
+John Aitchison.
+\newblock The statistical analysis of compositional data.
+\newblock \emph{Journal of the Royal Statistical Society: Series B},
+  44\penalty0 (2):\penalty0 139--160, 1982.
+
+\bibitem[Aitchison and Ho(1989)]{aitchison1989pln}
+John Aitchison and C.~H. Ho.
+\newblock The multivariate poisson-log normal distribution.
+\newblock \emph{Biometrika}, 76\penalty0 (4):\penalty0 643--653, 1989.
+\newblock \doi{10.1093/biomet/76.4.643}.
+
+\bibitem[Aitchison and Shen(1980)]{aitchison1980logistic}
+John Aitchison and S.~M. Shen.
+\newblock Logistic-normal distributions: Some properties and uses.
+\newblock \emph{Biometrika}, 67\penalty0 (2):\penalty0 261--272, 1980.
+\newblock \doi{10.1093/biomet/67.2.261}.
+
+\bibitem[Austin et~al.(2025)Austin, Brown~Kav, ElNaggar, Park, Biermann,
+  Uhlemann, Pe'er, and Korem]{austin2025debiasm}
+George~I. Austin, Aya Brown~Kav, Shahd ElNaggar, Heekuk Park, Jana Biermann,
+  Anne-Catrin Uhlemann, Itsik Pe'er, and Tal Korem.
+\newblock Processing-bias correction with {DEBIAS-M} improves cross-study
+  generalization of microbiome-based prediction models.
+\newblock \emph{Nature Microbiology}, 10\penalty0 (4):\penalty0 897--911, 2025.
+\newblock \doi{10.1038/s41564-025-01954-4}.
+
+\bibitem[Boyeau et~al.(2025)Boyeau, Hong, Gayoso, Kim, McFaline-Figueroa,
+  Jordan, Azizi, Ergen, and Yosef]{boyeau2024mrvi}
+Pierre Boyeau, Justin Hong, Adam Gayoso, Martin Kim, Jos\'{e}~L.
+  McFaline-Figueroa, Michael~I. Jordan, Elham Azizi, Can Ergen, and Nir Yosef.
+\newblock Deep generative modeling of sample-level heterogeneity in single-cell
+  genomics.
+\newblock \emph{Nature Methods}, 22\penalty0 (11):\penalty0 2264--2274, 2025.
+\newblock \doi{10.1038/s41592-025-02808-x}.
+
+\bibitem[Chaussard et~al.(2025)Chaussard, Bonnet, Gassiat, and
+  Le~Corff]{chaussard2025plntree}
+Alexandre Chaussard, Anna Bonnet, Elisabeth Gassiat, and Sylvain Le~Corff.
+\newblock Tree-based variational inference for poisson log-normal models.
+\newblock \emph{Statistics and Computing}, 35\penalty0 (5):\penalty0 135, 2025.
+\newblock \doi{10.1007/s11222-025-10668-w}.
+
+\bibitem[Gulrajani et~al.(2017)Gulrajani, Ahmed, Arjovsky, Dumoulin, and
+  Courville]{gulrajani2017wgan}
+Ishaan Gulrajani, Faruk Ahmed, Martin Arjovsky, Vincent Dumoulin, and Aaron~C.
+  Courville.
+\newblock Improved training of {W}asserstein {GAN}s.
+\newblock In \emph{Advances in Neural Information Processing Systems},
+  volume~30, 2017.
+
+\bibitem[Huo et~al.(2026)Huo, Tan, Zhu, Li, Chen, Yan, and Sun]{huo2026mbddpm}
+Ban Huo, Yuting Tan, Rong Zhu, Dai Li, Yuying Chen, Shuang Yan, and Han Sun.
+\newblock {MB-DDPM}: Microbiome simulation based on the denoising diffusion
+  probabilistic model.
+\newblock \emph{Information Fusion}, 127:\penalty0 103880, 2026.
+\newblock \doi{10.1016/j.inffus.2025.103880}.
+
+\bibitem[Johnson et~al.(2007)Johnson, Li, and Rabinovic]{johnson2007combat}
+W.~Evan Johnson, Cheng Li, and Ariel Rabinovic.
+\newblock Adjusting batch effects in microarray expression data using empirical
+  bayes methods.
+\newblock \emph{Biostatistics}, 8\penalty0 (1):\penalty0 118--127, 2007.
+\newblock \doi{10.1093/biostatistics/kxj037}.
+
+\bibitem[Ling et~al.(2022)Ling, Lu, Zhao, Lulla, Plantinga, Fu, Zhang, Liu,
+  Song, Li, Chen, Randolph, Koay, White, Launer, Fodor, Meyer, and
+  Wu]{ling2022conqur}
+Wodan Ling, Jiuyao Lu, Ni~Zhao, Anju Lulla, Anna~M. Plantinga, Weijia Fu,
+  Angela Zhang, Hongjiao Liu, Hoseung Song, Zhigang Li, Jun Chen, Timothy~W.
+  Randolph, Wei Li~Adeline Koay, James~R. White, Lenore~J. Launer, Anthony~A.
+  Fodor, Katie~A. Meyer, and Michael~C. Wu.
+\newblock Batch effects removal for microbiome data via conditional quantile
+  regression.
+\newblock \emph{Nature Communications}, 13:\penalty0 5418, 2022.
+\newblock \doi{10.1038/s41467-022-33071-9}.
+
+\bibitem[Ma et~al.(2022)Ma, Shungin, Mallick, Schirmer, Nguyen, Kolde,
+  Franzosa, Vlamakis, Xavier, and Huttenhower]{ma2022mmuphin}
+Siyuan Ma, Dmitry Shungin, Himel Mallick, Melanie Schirmer, Long~H. Nguyen,
+  Raivo Kolde, Eric Franzosa, Hera Vlamakis, Ramnik Xavier, and Curtis
+  Huttenhower.
+\newblock Population structure discovery in meta-analyzed microbial communities
+  and inflammatory bowel disease using {MMUPHin}.
+\newblock \emph{Genome Biology}, 23\penalty0 (1):\penalty0 208, 2022.
+\newblock \doi{10.1186/s13059-022-02753-4}.
+
+\bibitem[Mao and Ma(2022)]{mao2020dtmm}
+Jialiang Mao and Li~Ma.
+\newblock Dirichlet-tree multinomial mixtures for clustering microbiome
+  compositions.
+\newblock \emph{The Annals of Applied Statistics}, 16\penalty0 (3):\penalty0
+  1476--1499, 2022.
+\newblock \doi{10.1214/21-AOAS1552}.
+
+\bibitem[Mosimann(1962)]{mosimann1962}
+James~E. Mosimann.
+\newblock On the compound multinomial distribution, the multivariate
+  {$\beta$}-distribution, and correlations among proportions.
+\newblock \emph{Biometrika}, 49\penalty0 (1/2):\penalty0 65--82, 1962.
+\newblock \doi{10.1093/biomet/49.1-2.65}.
+
+\bibitem[Pasolli et~al.(2017)Pasolli, Schiffer, Manghi, et~al.]{pasolli2017cmd}
+Edoardo Pasolli, Lucas Schiffer, Paolo Manghi, et~al.
+\newblock Accessible, curated metagenomic data through {ExperimentHub}.
+\newblock \emph{Nature Methods}, 14\penalty0 (11):\penalty0 1023--1024, 2017.
+
+\bibitem[Perez et~al.(2018)Perez, Strub, de~Vries, Dumoulin, and
+  Courville]{perez2018film}
+Ethan Perez, Florian Strub, Harm de~Vries, Vincent Dumoulin, and Aaron
+  Courville.
+\newblock {FiLM}: Visual reasoning with a general conditioning layer.
+\newblock In \emph{Proceedings of the AAAI Conference on Artificial
+  Intelligence}, volume~32, 2018.
+\newblock \doi{10.1609/aaai.v32i1.11671}.
+
+\bibitem[Polson et~al.(2013)Polson, Scott, and Windle]{polson2013}
+Nicholas~G. Polson, James~G. Scott, and Jesse Windle.
+\newblock Bayesian inference for logistic models using {P}\'{o}lya--{G}amma
+  latent variables.
+\newblock \emph{Journal of the American Statistical Association}, 108\penalty0
+  (504):\penalty0 1339--1349, 2013.
+
+\bibitem[Rong et~al.(2021)Rong, Jiang, Xu, Xiao, Xie, Liu, Li, and
+  Zhan]{rong2021mbgan}
+Ruichen Rong, Shuang Jiang, Lin Xu, Guanghua Xiao, Yang Xie, Dajiang~J. Liu,
+  Qiwei Li, and Xiaowei Zhan.
+\newblock {MB-GAN}: Microbiome simulation via generative adversarial network.
+\newblock \emph{GigaScience}, 10\penalty0 (2), 2021.
+
+\bibitem[Tomczak and Welling(2018)]{tomczak2018vamp}
+Jakub~M. Tomczak and Max Welling.
+\newblock {VAE} with a {V}amp{P}rior.
+\newblock In \emph{Proceedings of the 21st International Conference on
+  Artificial Intelligence and Statistics (AISTATS)}, volume~84 of
+  \emph{Proceedings of Machine Learning Research}, pages 1214--1223. PMLR,
+  2018.
+
+\bibitem[Vidal et~al.(2026)Vidal, Phanthanourak, Gharib, Webel, Assis,
+  Ayala-Ruano, Cunha, and Santos]{vidal2026abaco}
+Edir Vidal, Angel~L. Phanthanourak, Atieh Gharib, Henry Webel, Juliana Assis,
+  Sebasti{\'a}n Ayala-Ruano, Andr{\'e}~F. Cunha, and Alberto Santos.
+\newblock {ABaCo}: Addressing heterogeneity challenges in metagenomic data
+  integration with adversarial generative models.
+\newblock \emph{Nucleic Acids Research}, 54\penalty0 (5):\penalty0 gkag227,
+  2026.
+\newblock \doi{10.1093/nar/gkag227}.
+
+\bibitem[Wang and Zhao(2017)]{wang2017}
+Tao Wang and Hongyu Zhao.
+\newblock A dirichlet-tree multinomial regression model for associating dietary
+  nutrients with gut microorganisms.
+\newblock \emph{Biometrics}, 73\penalty0 (3):\penalty0 792--801, 2017.
+
+\bibitem[Wang et~al.(2021)Wang, Mao, and Ma]{wang2021ltn}
+Zhuoqun Wang, Jialiang Mao, and Li~Ma.
+\newblock A tree-based model for addressing sparsity and taxa covariance in
+  microbiome compositional count data.
+\newblock \emph{arXiv preprint arXiv:2106.15051}, 2021.
+
+\bibitem[Xu et~al.(2025)Xu, Wei, and Ma]{xu2025rdr}
+Yuliang Xu, Yun Wei, and Li~Ma.
+\newblock Distributional evaluation of generative models via relative density
+  ratio.
+\newblock \emph{arXiv preprint arXiv:2510.25507}, 2025.
+
+\bibitem[Yuan and Wang(2025)]{yuan2025metadict}
+Bo~Yuan and Shulei Wang.
+\newblock Microbiome data integration via shared dictionary learning.
+\newblock \emph{Nature Communications}, 16:\penalty0 8147, 2025.
+\newblock \doi{10.1038/s41467-025-63425-y}.
+
+\bibitem[Zhang et~al.(2020)Zhang, Parmigiani, and Johnson]{zhang2020combatseq}
+Yuqing Zhang, Giovanni Parmigiani, and W.~Evan Johnson.
+\newblock {ComBat-seq}: Batch effect adjustment for {RNA-seq} count data.
+\newblock \emph{NAR Genomics and Bioinformatics}, 2\penalty0 (3):\penalty0
+  lqaa078, 2020.
+\newblock \doi{10.1093/nargab/lqaa078}.
+
+\end{thebibliography}

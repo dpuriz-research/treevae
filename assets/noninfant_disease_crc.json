@@ -1,0 +1,36 @@
+{
+  "batch_col": "study_name",
+  "batch_min_n": 50,
+  "batch_presence_combine": "AND",
+  "batch_presence_filters": [
+    {
+      "col": "disease",
+      "vals": [
+        "IBD",
+        "CRC",
+        "T2D",
+        "healthy"
+      ]
+    }
+  ],
+  "dataset": "cMD",
+  "kind": "model_free_beta",
+  "richness_range": [
+    1,
+    129
+  ],
+  "row_filter_col": "age_category",
+  "row_filter_diseases": [
+    "IBD",
+    "CRC",
+    "T2D",
+    "healthy"
+  ],
+  "row_filter_vals": [
+    "adult",
+    "child",
+    "schoolage",
+    "senior"
+  ],
+  "selected_batches": []
+}

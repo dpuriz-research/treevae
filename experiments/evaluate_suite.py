@@ -2,10 +2,8 @@
 """
 evaluate_suite.py — Wider fidelity suite to compare tree vs non-tree generators.
 
-Aligned with the TaxaPLN study (arXiv 2507.03588): for several generative models
-trained on the SAME data bundle, generate batch-conditional samples and score how
-faithfully they reproduce the real data, on metrics the paper emphasises plus a
-few standard distributional ones:
+For several generative models trained on the SAME data bundle, generate
+batch-conditional samples and score how faithfully they reproduce the real data:
 
   ALPHA diversity   Shannon, Simpson, richness — KS statistic + Mann–Whitney U
                     p-value comparing real vs generated per-sample distributions.
@@ -51,8 +49,12 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt   # noqa: E402
 
 REAL_C = "#3b75af"
-MODEL_C = {"tree": "#2ca02c", "flat": "#d62728", "mbgan": "#9467bd"}
-NICE = {"tree": "Tree VAE", "flat": "Tree-free", "mbgan": "MB-GAN"}
+MODEL_C = {"tree": "#2ca02c", "flat": "#d62728", "mbgan": "#9467bd",
+           "dm_tree": "#1f77b4", "dm_flat": "#17becf",
+           "ltn_cov": "#e377c2", "ln_cov": "#7f7f7f"}
+NICE = {"tree": "LTN", "flat": "LN", "mbgan": "MB-GAN",
+        "dm_tree": "DTM", "dm_flat": "DM",
+        "ltn_cov": "LTN-Cov", "ln_cov": "LN-Cov"}
 
 
 # ── metrics ───────────────────────────────────────────────────────────────────
@@ -122,7 +124,7 @@ def generate_pooled(model, bundle, batches, cap, rng, device):
             idx = rng.choice(idx, cap, replace=False)
         reals.append(counts_all[idx].numpy())
         _, gc = model.generate(int(bid), len(idx), mode="vamp",
-                               vamp_counts=counts_all, vamp_b=b_all, return_counts=True)
+                               vamp_counts=counts_all, vamp_s=b_all, return_counts=True)
         gens.append(gc.cpu().numpy())
     return np.concatenate(reals), np.concatenate(gens)
 
@@ -207,7 +209,7 @@ def main():
 
     df = pd.DataFrame(rows)
     stamp_df(df).to_csv(out / "fidelity_suite.csv", index=False)
-    print("\n=== fidelity suite (TaxaPLN-aligned) ===")
+    print("\n=== fidelity suite ===")
     show = ["model", "shannon_KS (↓)", "simpson_KS (↓)", "richness_err (↓)",
             "zero_frac_gen", "BC_gap (↓)", "Aitchison_gap (↓)", "MMD2_clr (↓)",
             "taxon_mean_r (↑)", "taxon_prev_r (↑)", "C2ST_acc (→0.5)"]

@@ -127,8 +127,15 @@ class TreeDMVAE(TreeRatioVAE):
         """Returns (a, b, gate_logits).  ``eps`` is accepted for interface parity
         with TreeRatioVAE (the DM head has no psi-space residual)."""
         h_dec = self.dec(z)
-        ab = F.softplus(self.dec_ab(h_dec)) + _EPS
-        a, bb = ab[..., :self.n_nodes], ab[..., self.n_nodes:]
+        if getattr(self, "no_decoder", False):
+            # decoder-free (treevae.nodec): z is the per-node mean logit and
+            # nu = exp(log_nu) the per-node concentration.
+            mu = torch.sigmoid(z)
+            nu = self.log_nu.clamp(max=20.0).exp()
+            a, bb = mu * nu + _EPS, (1.0 - mu) * nu + _EPS
+        else:
+            ab = F.softplus(self.dec_ab(h_dec)) + _EPS
+            a, bb = ab[..., :self.n_nodes], ab[..., self.n_nodes:]
         if self.branch_scale is not None:
             a, bb = a / self.branch_scale, bb / self.branch_scale
         return a, bb, self._gate_logits(s, h_dec)
@@ -201,7 +208,11 @@ class FlatDMVAE(FlatVAE):
 
     def decode(self, z, s=None):
         h_dec = self.dec(z)
-        alpha = F.softplus(self.dec_alpha(h_dec)) + _EPS
+        if getattr(self, "no_decoder", False):
+            # decoder-free (treevae.nodec): z is the log concentration.
+            alpha = z.clamp(max=20.0).exp() + _EPS
+        else:
+            alpha = F.softplus(self.dec_alpha(h_dec)) + _EPS
         return alpha, self._gate_logits(s, h_dec)
 
     def elbo(self, counts, s=None, beta=1.0, n_train=None, subj=None):

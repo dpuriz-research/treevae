@@ -1,0 +1,9 @@
+{
+  "main_slides": 12,
+  "backup_slides": 6,
+  "planned_minutes": 18.5,
+  "tables_1_2_in_main": true,
+  "todos": "bracketed with Cref links",
+  "existing_hmc_results_in_talk": true,
+  "nonneural_tree_control": "40 fits complete; included in thesis; excluded from talk"
+}

@@ -14,40 +14,26 @@ overlays just stay hidden (see :func:`torch_available`).
 from __future__ import annotations
 
 import numpy as np
+import pandas as pd
 import streamlit as st
 
 from .paths import OUTPUTS_DIR, ROOT
 
 # nice labels + stable colours per model family (mirrors evaluate_suite.py)
-NICE = {"tree": "Tree VAE", "flat": "Tree-free", "mbgan": "MB-GAN",
-        "dm_tree": "DirTree-MN", "dm_flat": "Dir-MN",
-        "flat_pln": "FlatPLN", "tree_ln": "TreeLN",
-        "ltn_mn": "LTN-MN", "ltn_paper": "PaperLTN",
-        # "paper mix" row — direct psi-space latent, linear mean, explicit
-        # covariance, variational. ln_paper/dm_paper are the same classes on
-        # stick-breaking (tree-free) masks.
-        "ln_paper": "PaperLN", "dtm_paper": "PaperDTM", "dm_paper": "PaperDM",
-        # conjugate / blocked-Gibbs row — no network anywhere.
-        "ltn_pg": "LTN-Gibbs", "ln_pg": "LN-Gibbs",
-        "dtm_gibbs": "DTM-Gibbs", "dm_gibbs": "DM-Gibbs"}
-COLOR = {"tree": "#2ca02c", "flat": "#d62728", "mbgan": "#9467bd",
-         "dm_tree": "#1f77b4", "dm_flat": "#ff7f0e",
-         "flat_pln": "#7f7f7f", "tree_ln": "#17becf",
-         "ltn_mn": "#bcbd22", "ltn_paper": "#111827",
-         "ln_paper": "#4b5563", "dtm_paper": "#0e7490", "dm_paper": "#b45309",
-         "ltn_pg": "#7c3aed", "ln_pg": "#a78bfa",
-         "dtm_gibbs": "#0891b2", "dm_gibbs": "#ea580c"}
+NICE = {"tree": "LTN", "flat": "LN", "dm_tree": "DTM", "dm_flat": "DM",
+        "ltn_cov": "LTN-Cov", "ln_cov": "LN-Cov", "mbgan": "MB-GAN"}
+COLOR = {"tree": "#2ca02c", "flat": "#d62728", "dm_tree": "#1f77b4",
+         "dm_flat": "#17becf", "ltn_cov": "#e377c2", "ln_cov": "#7f7f7f",
+         "mbgan": "#9467bd"}
 REAL_COLOR = "#3b75af"
 
-#: Model families deliberately kept OUT of the dashboard comparison set. TaxaPLN
-#: (PLN-Tree) is architecturally independent of everything else here -- taxonomic
-#: RANK levels rather than the binary tree-ratio decomposition, its own GRU ladder
-#: posterior, and no `uz_type`/`sample_wait`/`encode()` -- so it never shared an
-#: axis with the inference x likelihood zoo and is not part of the comparison.
-#: Filtered at DISCOVERY (find_model_runs) so it cannot reappear on any page.
-#: The source (treevae/plntree.py) and its configs are left in place; nothing was
-#: deleted, and removing this tuple restores it.
-EXCLUDED_MODEL_TYPES = ("taxapln", "taxapln_zi")
+#: Old checkpoints remain useful research artifacts, but the dashboard must not
+#: try to reconstruct implementations outside the active family boundary.
+EXCLUDED_MODEL_TYPES = (
+    "tree_ln", "ltn_mn", "ltn_paper", "ltn_pg", "ln_pg",
+    "dtm_gibbs", "dm_gibbs", "ln_paper", "dtm_paper", "dm_paper", "cfm",
+    "plntree", "plntree_zi", "taxapln", "taxapln_zi", "flatpln", "dtmm",
+)
 
 
 def _fresh_treevae_loader():
@@ -70,16 +56,8 @@ def _fresh_treevae_loader():
         "components",
         "treevae.model",
         "treevae.dm",
-        "treevae.plntree",
-        "treevae.flatpln",
-        "treevae.treeln",
-        "treevae.ltnmn",
-        "treevae.ltnpaper",
-        "treevae.ltn_pg",
-        "treevae.dm_gibbs",
-        "treevae.gibbs_common",
-        "treevae.dm_paper",
-        "treevae.dtmm",
+        "treevae.ltn_cov",
+        "treevae.mbgan",
         "treevae.loader",
     )
     reloaded = {}
@@ -131,6 +109,14 @@ _COHORT_SIG_KEYS = (
     "data_dir", "tree_path", "body_site", "min_prevalence",
     "min_study_participants", "exclude_studies", "include_studies",
     "batch_col", "min_level",
+    # HMC-only QC knobs (src/treevae/loader.py's "hmc" branch) -- WITHOUT these,
+    # hmc_denovo and hmc_qc hash to the IDENTICAL signature (both share
+    # data_dir/tree_path/batch_col), so the dashboard would silently group their
+    # runs into one cohort bucket and treat their batch indices as
+    # interchangeable even though hmc_qc's QC cuts change which projects survive
+    # and how many batches there are. Discovered 2026-08-20.
+    "sample_type", "sample_type_exclude", "min_depth", "min_richness",
+    "min_study_samples", "regions", "max_samples", "tree_mode",
     # NOTE: label_col is deliberately EXCLUDED -- it selects which covariate
     # becomes s_n (the model's conditioning target), not which samples/taxa/
     # batches are retained (row_filter_diseases/batch_presence_filters, both
@@ -147,6 +133,14 @@ _COHORT_SIG_KEYS = (
     "batch_presence_min_n", "batch_presence_min_n_scope", "batch_presence_order",
     "row_filter_col", "row_filter_vals", "row_filter_diseases",
     "one_per_subject", "subject_col", "dedup_seed", "dedup_before_cohort_filter",
+    # taxa SELECTION, not just filtering: top_n/rand_n change which columns
+    # survive into `taxa` (see dataset.py's load_and_preprocess), so two runs
+    # differing only here have different K and different taxon indices --
+    # exactly the "same taxa set AND batch encoding" guarantee this signature
+    # exists to protect. Omitted from a config, both default to keeping every
+    # taxon clearing min_prevalence (top_n=None, rand_n=0 -- see
+    # treevae.data.build_dataset).
+    "top_n", "rand_n",
 )
 
 
@@ -154,9 +148,9 @@ _COHORT_SIG_KEYS = (
 # config omits them — MUST mirror those defaults exactly, otherwise two
 # configs that resolve to the identical cohort (one omitting a key, one
 # spelling out its default value) hash to different signatures and the
-# dashboard spuriously treats them as different cohorts (e.g. a TaxaPLN
-# config that writes "min_level": "phylum" explicitly vs. a DM/MB-GAN
-# sibling config that omits it and relies on the same "phylum" default).
+# dashboard spuriously treats them as different cohorts (e.g. one config that
+# writes "min_level": "phylum" explicitly vs. a sibling config that omits it
+# and relies on the same "phylum" default).
 _COHORT_SIG_DEFAULTS = {
     "min_study_participants": 0,
     "batch_col": "study_name",
@@ -169,7 +163,19 @@ _COHORT_SIG_DEFAULTS = {
     "one_per_subject": False,
     "subject_col": "subject_id",
     "dedup_seed": 0,
+    # HMC-only (src/treevae/loader.py's "hmc" branch defaults) -- see
+    # _COHORT_SIG_KEYS's note on why these must be here.
+    "sample_type": "stool",
+    "sample_type_exclude": None,
+    "min_depth": 0,
+    "min_richness": 0,
+    "min_study_samples": 0,
+    "regions": None,
+    "max_samples": None,
+    "tree_mode": "metaphlan",
     "dedup_before_cohort_filter": False,
+    "top_n": None,
+    "rand_n": 0,
 }
 
 
@@ -181,6 +187,49 @@ def _cohort_signature(cfg: dict) -> str:
     sig = {k: cfg.get(k, _COHORT_SIG_DEFAULTS.get(k)) for k in _COHORT_SIG_KEYS}
     blob = json.dumps(sig, sort_keys=True, default=str)
     return hashlib.sha1(blob.encode()).hexdigest()[:12]
+
+
+@st.cache_data(show_spinner=False)
+def _cohort_name_lookup() -> dict:
+    """(source, cohort_sig) -> the cohort's name in experiments/gen_configs.py's
+    ALL_COHORTS (e.g. "combined10", "healthy_nonnewborn", "hmc_qc").
+
+    Resolves each NAMED cohort's data block exactly the way
+    build()/build_gibbs()/build_zoo() do (SHARED_DATA + CMD_DATA-unless-hmc +
+    the cohort's own data dict) and hashes it with the identical
+    _cohort_signature() every checkpoint's own saved config goes through, so a
+    match here is a guarantee the run really is that cohort, not just a guess
+    from parsing the run's file name (which sweep tags like _arch_/_niid_/_ops_
+    would make unreliable anyway).
+    """
+    import sys
+    exp_dir = str(ROOT / "experiments")
+    if exp_dir not in sys.path:
+        sys.path.insert(0, exp_dir)
+    try:
+        import gen_configs as gc
+    except Exception:
+        return {}
+
+    lookup = {}
+    for name, coh in gc.ALL_COHORTS.items():
+        cfg = dict(gc.SHARED_DATA)
+        if coh["data"].get("loader") != "hmc":
+            cfg.update(gc.CMD_DATA)
+        cfg.update(coh["data"])
+        source = "hmc" if coh["data"].get("loader") == "hmc" else "cmd"
+        # first name to claim a signature wins -- ALL_COHORTS merges COHORTS,
+        # ARCHIVED_COHORTS and SWEEP_COHORTS, and a retired cohort kept for
+        # reproducibility is a less useful label than its active successor.
+        lookup.setdefault((source, _cohort_signature(cfg)), name)
+    return lookup
+
+
+def cohort_display_name(run: dict) -> str | None:
+    """This run's cohort name in gen_configs.py's ALL_COHORTS (e.g.
+    "combined10"), or None if its cohort isn't one of the named ones there
+    (a fully ad-hoc one-off cohort with no entry in gen_configs.py)."""
+    return _cohort_name_lookup().get((run.get("source"), run.get("cohort_sig", "")))
 
 
 _ORDER_TXT = {
@@ -281,6 +330,12 @@ def cohort_note(run: dict) -> str:
     msp = run.get("min_study_participants")
     if msp is not None and msp not in (0, 50):
         parts.append(f"min_study_participants={msp} (standard cohort uses 50).")
+    top_n = run.get("top_n")
+    if top_n:
+        rand_n = run.get("rand_n") or 0
+        extra = f" + {rand_n} random taxa" if rand_n else ""
+        parts.append(f"Taxa restricted to the top {top_n} by prevalence{extra} "
+                     "(standard cohort keeps every taxon clearing prevalence).")
     if not parts:
         parts.append(
             "Standard cMD cohort: stool samples, studies with ≥50 "
@@ -337,6 +392,10 @@ def cohort_tag(run: dict) -> str:
     msp = run.get("min_study_participants")
     if msp is not None and msp not in (0, 50):
         tags.append(f"min_participants={msp}")
+    top_n = run.get("top_n")
+    if top_n:
+        rand_n = run.get("rand_n") or 0
+        tags.append(f"top {top_n}{f'+{rand_n} rand' if rand_n else ''} taxa")
     return ", ".join(tags) if tags else "standard cohort"
 
 
@@ -382,11 +441,38 @@ def find_model_runs(_outputs: str = str(OUTPUTS_DIR)) -> list[dict]:
             loss_mode=cfg.get("loss_mode", "-"),
             uz_type=cfg.get("uz_type", "-"),
             sample_mode=cfg.get("sample_mode", "-"),
+            # LTN psi-space covariance estimation (CLAUDE.md's "LTN node
+            # covariance" section): which parameterization (diag/lowrank/full/
+            # glasso), and whether Sigma is decoded per-sample from z
+            # (psi_hetero, the sigz sweep) or held as one global nn.Parameter.
+            # "-" means the model has no explicit psi residual at all (plain
+            # LTN/LN/DM/DTM), not "diag with hetero off".
+            psi_cov=cfg.get("psi_cov") or "-",
+            psi_hetero=bool(cfg.get("psi_hetero", False)),
+            # Does the decoder emit a POINT or DISTRIBUTION PARAMETERS? For the
+            # `tree` family that is exactly `psi_explicit_effects`, and the
+            # default flipped on 2026-08-23, so a config trained under either
+            # default may be silent about it. Fall back to the CHECKPOINT'S OWN
+            # weights, the same rule loader._psi_flags_from_state_dict uses, so
+            # the label can never disagree with the model that gets built.
+            psi_explicit=(bool(cfg["psi_explicit_effects"])
+                          if "psi_explicit_effects" in cfg else
+                          any(k.startswith("psi_residual.")
+                              for k in (ck.get("state_dict") or {}))),
             # zero-inflation gate (CLAUDE.md's "Zero-inflation gate" section);
             # `hurdle_gate` is a legacy alias for the same config key.
             zero_inflated=bool(cfg.get("zero_inflated", cfg.get("hurdle_gate", False))),
             zi_mode=cfg.get("zi_mode", "per_sample"),
+            # per-dimension kl_u floor (dm_tree only, CLAUDE.md's
+            # "free_bits" section) -- the regularizer that keeps u fully live
+            # instead of letting the conjugate likelihood collapse dimensions.
+            free_bits=float(cfg.get("free_bits", 0.0)),
             cohort_sig=_cohort_signature(cfg),
+            # taxa-selection knobs -- PART of the signature above (see
+            # _COHORT_SIG_KEYS), kept here too so cohort_tag()/cohort_note()
+            # can label a taxa-restricted cohort as such.
+            top_n=cfg.get("top_n"),
+            rand_n=cfg.get("rand_n", 0),
             mtime=mtime,
             trained_at=datetime.fromtimestamp(mtime).strftime("%Y-%m-%d %H:%M"),
             # extra cohort-defining fields, kept only for cohort_note()'s benefit
@@ -588,6 +674,72 @@ def cohort_richness(ref_run: str) -> np.ndarray:
     return (counts > 0).sum(1)
 
 
+def _cramers_v(a: pd.Series, b: pd.Series) -> float | None:
+    """Bias-corrected Cramér's V (Bergsma 2013) between two categorical
+    columns — 0 = independent, 1 = one determines the other exactly.
+
+    Bias-corrected because the raw statistic is upward-biased on a sparse
+    contingency table, and `batch` can carry dozens to hundreds of levels
+    against a handful of phenotype categories (see
+    :func:`batch_phenotype_association`) -- exactly the regime where that
+    bias is largest. Returns None if either column has <2 categories after
+    dropping rows where either side is missing, or n is too small to trust
+    (<20, an arbitrary but generous floor)."""
+    from scipy.stats import chi2_contingency
+    df = pd.DataFrame({"a": a, "b": b}).dropna()
+    if df["a"].nunique() < 2 or df["b"].nunique() < 2 or len(df) < 20:
+        return None
+    ct = pd.crosstab(df["a"], df["b"])
+    n = ct.to_numpy().sum()
+    chi2 = chi2_contingency(ct.to_numpy(), correction=False)[0]
+    phi2 = chi2 / n
+    r, c = ct.shape
+    phi2c = max(0.0, phi2 - (r - 1) * (c - 1) / (n - 1))
+    rc = r - (r - 1) ** 2 / (n - 1)
+    cc = c - (c - 1) ** 2 / (n - 1)
+    denom = min(rc - 1, cc - 1)
+    return float(np.sqrt(phi2c / denom)) if denom > 0 else None
+
+
+#: rough, clearly-labelled-as-rough buckets for Cramér's V -- there is no
+#: universal threshold (it depends on df), this is only meant to give the
+#: dashboard reader a qualitative anchor next to the number.
+_ASSOC_BUCKETS = ((0.15, "low"), (0.4, "moderate"), (float("inf"), "high"))
+
+
+@st.cache_data(show_spinner=False)
+def batch_phenotype_association(ref_run: str) -> dict | None:
+    """How confounded batch is with disease in this cohort: bias-corrected
+    Cramér's V between the batch column and `disease` (the phenotype column
+    every other 'disease'-special-cased spot in this dashboard already
+    hard-codes -- filter_controls, model_filter_spec, _latent_c2st_tab's
+    disease_col -- rather than threading label_col through).
+
+    Exists because 'batch reads at chance from u' (CLAUDE.md's headline
+    latent-fidelity check) is only the right expectation when batch and
+    biology are independent in the cohort being read. When a study
+    contributes samples of only one disease (or is otherwise skewed), some
+    of the 'batch signal' a classifier finds in u is INHERITED real biology,
+    not leaked batch identity -- u is not supposed to be scrubbed of biology,
+    only of the batch-specific residual. This number is the difference
+    between those two readings, so the classifier-test tab can show it next
+    to the AUC instead of judging every cohort against the same flat
+    chance line. Returns None if the cohort is unconditional, has no
+    `disease` column, or the association isn't computable (see _cramers_v).
+    """
+    md = cohort_metadata(ref_run)
+    batch_col = "batch_label" if "batch_label" in md.columns else "batch_idx"
+    if batch_col not in md.columns or "disease" not in md.columns:
+        return None
+    if md[batch_col].nunique() < 2:
+        return None
+    v = _cramers_v(md[batch_col], md["disease"])
+    if v is None:
+        return None
+    level = next(lab for cut, lab in _ASSOC_BUCKETS if v < cut)
+    return {"v": v, "n": int(len(md)), "level": level}
+
+
 def _cohort_mask(bundle, filter_col: str = "(none)",
                  filter_vals: tuple = (), filter_dis: tuple = (),
                  richness_range: tuple | None = None,
@@ -727,17 +879,119 @@ def real_meta_pooled(ref_run: str, batch_ids: tuple[int, ...], cap: int,
     return md.iloc[sel].reset_index(drop=True)
 
 
+#: How the latent that seeds generation is drawn — the a-priori / a-posteriori
+#: axis shared by every generated-sample plot (alpha, beta, latent, classifier
+#: test, MMD², RDR).
+#:
+#:   "prior"     — A PRIORI. u ~ p(u) (N(0, I), or the VAMP prior when the run
+#:                 has one), decoded at the target covariate level. No real
+#:                 sample enters at all, so this is the model's own ambient
+#:                 generative distribution — what it would produce for a study
+#:                 it has never seen a sample from.
+#:   "posterior" — A POSTERIORI. Each MATCHED real sample is encoded and
+#:                 ``n_draws`` fresh u ~ q(u | x, s) are drawn and decoded under
+#:                 that sample's OWN covariate level
+#:                 (``model.reconstruct_predictive``): the posterior-predictive
+#:                 replicate of the real cohort, paired row-for-row with it.
+#:                 This is the same draw the Alpha page's zero-structure PPC
+#:                 uses, exposed for every plot.
+#:   "vamp"      — the historical middle ground: encode a RANDOM real sample
+#:                 (with replacement, from anywhere in the cohort) and decode it
+#:                 at the TARGET level — the counterfactual "what would this
+#:                 sample look like in study b". Posterior-seeded but UNPAIRED,
+#:                 so it does not align row-for-row with the real cohort.
+GEN_MODES = ("vamp", "prior", "posterior")
+
+
+def supports_posterior(model_type: str) -> bool:
+    """False for models with no encoder, where mode='posterior' has nothing to
+    condition on and falls back to 'prior' (same set as :func:`supports_vamp` —
+    both need q(u | x, s))."""
+    return model_type in VAMP_MODELS
+
+
+def _check_n_draws(n_draws) -> int:
+    n = int(n_draws or 1)
+    if n < 1:
+        raise ValueError(f"n_draws must be >= 1 (got {n_draws!r})")
+    return n
+
+
+def _resolve_gen_mode(model, mode: str) -> str:
+    """``mode`` as it will actually be EXECUTED for this model.
+
+    'posterior' needs an encoder (``reconstruct_predictive``); MB-GAN has none,
+    so it degrades to 'prior' exactly the way 'vamp' already degrades inside
+    ``generate``. Call sites surface this in the UI (see ``supports_posterior``)
+    rather than letting a silently different draw be read as a posterior one."""
+    if mode == "posterior" and not hasattr(model, "reconstruct_predictive"):
+        return "prior"
+    return mode
+
+
+def _gen_block(model, bundle, bid: int, rows_b: np.ndarray, mode: str,
+               n_draws: int, apply_gate: bool = True) -> np.ndarray:
+    """``(n_draws, n_b, K)`` generated counts for one covariate level ``bid``.
+
+    ``rows_b`` are the cohort rows of the REAL samples this block is matched to
+    (from :func:`_selected_rows`, i.e. exactly ``real_pooled``'s selection). Under
+    'posterior' replicate ``r``'s row ``i`` is a posterior-predictive draw of real
+    row ``rows_b[i]``, decoded under that sample's own batch (``cov_free=False``).
+    Under 'prior'/'vamp' the draws are unpaired and only ``len(rows_b)`` is used,
+    so the block still matches the real per-batch count.
+    """
+    import torch
+    counts_all, b_all = bundle["dataset"].counts, bundle["b_n"]
+    n = len(rows_b)
+    if mode == "posterior":
+        idx = torch.as_tensor(np.asarray(rows_b), dtype=torch.long)
+        gc = model.reconstruct_predictive(counts_all[idx], b_all[idx],
+                                          n_rep=n_draws, cov_free=False,
+                                          apply_gate=apply_gate)
+    else:
+        _, gc = model.generate(int(bid), n * n_draws, mode=mode,
+                               vamp_counts=counts_all, vamp_s=b_all,
+                               return_counts=True, apply_gate=apply_gate)
+    return gc.cpu().numpy().reshape(n_draws, n, -1)
+
+
+def _stack_reps(blocks: list[np.ndarray], width: int) -> np.ndarray:
+    """Concatenate per-batch ``(n_draws, n_b, d)`` blocks REPLICATE-MAJOR:
+    replicate 0's rows for every batch in ``batch_ids`` order, then replicate 1's,
+    and so on.
+
+    That ordering is the contract every caller leans on: with ``n_draws`` draws
+    the generated array is exactly ``n_draws`` stacked copies of the real pooled
+    ordering, so any per-real-row array — batch labels, metadata, a group mask —
+    lines up again after a plain ``np.tile(x, n_draws)``.
+    """
+    if not blocks:
+        return np.zeros((0, width))
+    n_draws = blocks[0].shape[0]
+    return np.concatenate([np.concatenate([blk[r] for blk in blocks], axis=0)
+                           for r in range(n_draws)], axis=0)
+
+
 @st.cache_data(show_spinner="Generating samples…")
 def gen_pooled(run: str, ref_run: str, batch_ids: tuple[int, ...], cap: int,
-               seed: int = 0, apply_gate: bool = True, filter_col: str = "(none)",
+               seed: int = 0, mode: str = "vamp", apply_gate: bool = True,
+               filter_col: str = "(none)",
                filter_vals: tuple = (), filter_dis: tuple = (),
                richness_range: tuple | None = None,
                batch_filters: tuple = (),
                batch_filters_combine: str = "AND",
                batch_min_n: int = 0, one_per_subject: bool = False,
-               dedup_seed: int = 0) -> np.ndarray:
+               dedup_seed: int = 0, n_draws: int = 1) -> np.ndarray:
     """Generated counts pooled over `batch_ids`, matched to real per-batch counts.
 
+    `mode` is one of :data:`GEN_MODES` — 'vamp', a-priori 'prior', or
+    a-posteriori 'posterior' — same convention as :func:`latent_gen`.
+    `n_draws` is how many generated samples each matched real sample is worth:
+    under 'posterior' it is literally the number of posterior-predictive
+    replicates per real sample, under 'prior'/'vamp' it multiplies the size of
+    the (unpaired) generated cloud by the same factor. Rows come back
+    replicate-major, so ``n_draws=k`` yields ``k`` stacked copies of the real
+    pooled ordering (see :func:`_stack_reps`).
     `apply_gate=False` skips the per-taxon hurdle gate (every model accepts the
     kwarg for interface parity, see treevae.loader.build_model) — useful to see
     how much of the zero-structure fidelity comes from the gate vs the decoder.
@@ -747,22 +1001,22 @@ def gen_pooled(run: str, ref_run: str, batch_ids: tuple[int, ...], cap: int,
     import torch
     model, _ = _model(run, ref_run)
     _, bundle = _bundle(ref_run)
-    counts_all, b_all = bundle["dataset"].counts, bundle["b_n"]
-    b = b_all.numpy()
-    mask = _cohort_mask(bundle, filter_col, filter_vals, filter_dis,
-                        richness_range, batch_filters, batch_filters_combine,
-                        batch_min_n, one_per_subject, dedup_seed)
+    n_draws = _check_n_draws(n_draws)
+    mode = _resolve_gen_mode(model, mode)
+    b = bundle["b_n"].numpy()
+    rows = _selected_rows(bundle, batch_ids, cap, seed, filter_col, filter_vals,
+                          filter_dis, richness_range, batch_filters,
+                          batch_filters_combine, batch_min_n, one_per_subject,
+                          dedup_seed)
     blocks = []
     with torch.no_grad():
         for bid in batch_ids:
-            n = min(int(((b == bid) & mask).sum()), cap)
-            if n == 0:
+            rb = rows[b[rows] == bid]
+            if len(rb) == 0:
                 continue
-            _, gc = model.generate(int(bid), n, mode="vamp",
-                                   vamp_counts=counts_all, vamp_s=b_all,
-                                   return_counts=True, apply_gate=apply_gate)
-            blocks.append(gc.cpu().numpy())
-    return np.concatenate(blocks) if blocks else np.zeros((0, bundle["K"]))
+            blocks.append(_gen_block(model, bundle, int(bid), rb, mode, n_draws,
+                                     apply_gate))
+    return _stack_reps(blocks, int(bundle["K"]))
 
 
 @st.cache_data(show_spinner=False)
@@ -773,15 +1027,20 @@ def gen_batch_labels(ref_run: str, batch_ids: tuple[int, ...], cap: int,
                      batch_filters: tuple = (),
                      batch_filters_combine: str = "AND",
                      batch_min_n: int = 0, one_per_subject: bool = False,
-                     dedup_seed: int = 0) -> np.ndarray:
+                     dedup_seed: int = 0, n_draws: int = 1) -> np.ndarray:
     """Per-sample batch label of the samples :func:`gen_pooled` returns, same order.
 
     Generation is batch-conditional, so each generated sample carries the learned
     effect of the batch it was drawn for — this lets the Beta tab colour generated
     points by batch and *show* that the batch structure is reproduced. The per-batch
     count is deterministic (= min(filtered-real-in-batch, cap)), so no RNG is needed.
+
+    ``n_draws`` must match the value given to :func:`gen_pooled`: that function
+    returns its rows replicate-major, so the labels are simply tiled ``n_draws``
+    times.
     """
     _, bundle = _bundle(ref_run)
+    n_draws = _check_n_draws(n_draws)
     b = bundle["b_n"].numpy()
     mask = _cohort_mask(bundle, filter_col, filter_vals, filter_dis,
                         richness_range, batch_filters, batch_filters_combine,
@@ -795,7 +1054,71 @@ def gen_batch_labels(ref_run: str, batch_ids: tuple[int, ...], cap: int,
         if n == 0:
             continue
         labels += [str(idx2lab.get(int(bid), bid))] * n
-    return np.asarray(labels)
+    return np.tile(np.asarray(labels), n_draws)
+
+
+@st.cache_data(show_spinner="Running posterior-predictive check…")
+def posterior_predictive_zero_ppc(run: str, ref_run: str, batch_ids: tuple[int, ...],
+                                  cap: int, seed: int = 0, n_rep: int = 100,
+                                  apply_gate: bool = True,
+                                  filter_col: str = "(none)",
+                                  filter_vals: tuple = (), filter_dis: tuple = (),
+                                  richness_range: tuple | None = None,
+                                  batch_filters: tuple = (),
+                                  batch_filters_combine: str = "AND",
+                                  batch_min_n: int = 0, one_per_subject: bool = False,
+                                  dedup_seed: int = 0) -> dict:
+    """Bayesian posterior-predictive check for zero-structure fidelity.
+
+    Re-draws each pooled real sample's latent u ~ q(u|x,s) -- the model's own
+    approximate posterior -- and resamples counts ``n_rep`` times
+    (:meth:`treevae.model._CovVAEBase.reconstruct_predictive`), giving
+    ``n_rep`` independent simulated replicates built from that sample's own
+    encoding rather than a fresh unconditional generative draw. Returns the
+    OBSERVED proportion of zeros (per taxon over samples, per sample over
+    taxa) alongside the 2.5th/97.5th percentile of the same statistic across
+    replicates, for the classic "observed vs posterior predictive interval"
+    scatter (diagonal = perfect fit).
+    """
+    import torch
+    model, _ = _model(run, ref_run)
+    if not hasattr(model, "reconstruct_predictive"):
+        raise ValueError(
+            f"{run} has no encoder-based reconstruction, so the "
+            "posterior-predictive check isn't available for this model type.")
+    _, bundle = _bundle(ref_run)
+    counts_all, b_all = bundle["dataset"].counts, bundle["b_n"]
+    b = b_all.numpy()
+    mask = _cohort_mask(bundle, filter_col, filter_vals, filter_dis,
+                        richness_range, batch_filters, batch_filters_combine,
+                        batch_min_n, one_per_subject, dedup_seed)
+    rng = np.random.default_rng(seed)
+    blocks = []
+    for bid in batch_ids:
+        rows = np.where((b == bid) & mask)[0]
+        if len(rows) > cap:
+            rows = rng.choice(rows, cap, replace=False)
+        blocks.append(rows)
+    rows = np.concatenate(blocks) if blocks else np.array([], dtype=int)
+    if len(rows) == 0:
+        raise ValueError("No samples for the current filter/batch selection.")
+    rows_t = torch.as_tensor(rows, dtype=torch.long)
+    real_counts = counts_all[rows_t].numpy()
+    with torch.no_grad():
+        rep_counts = model.reconstruct_predictive(
+            counts_all[rows_t], b_all[rows_t], n_rep=int(n_rep),
+            apply_gate=apply_gate).cpu().numpy()   # (n_rep, N, K)
+
+    otu_real = (real_counts == 0).mean(0)
+    otu_rep = (rep_counts == 0).mean(1)            # (n_rep, K)
+    otu_lo, otu_hi = np.percentile(otu_rep, [2.5, 97.5], axis=0)
+
+    sample_real = (real_counts == 0).mean(1)
+    sample_rep = (rep_counts == 0).mean(2)         # (n_rep, N)
+    sample_lo, sample_hi = np.percentile(sample_rep, [2.5, 97.5], axis=0)
+
+    return dict(otu_real=otu_real, otu_lo=otu_lo, otu_hi=otu_hi,
+                sample_real=sample_real, sample_lo=sample_lo, sample_hi=sample_hi)
 
 
 def counts_to_props(counts: np.ndarray) -> np.ndarray:
@@ -805,37 +1128,83 @@ def counts_to_props(counts: np.ndarray) -> np.ndarray:
 
 
 # ── estimated u / z latents (real vs generated) ────────────────────────────────
-# dm_tree/dm_flat (TreeDMVAE/FlatDMVAE) and tree_ln/ltn_mn (TreeLN/LTNMultinomial)
-# all subclass TreeRatioVAE/FlatVAE and only override the likelihood head —
-# encode_u/_apply_uz are inherited unchanged, so they have the exact same u/z
-# latents. ltn_paper (PaperLTN) is its own nn.Module but defines encode_u/
-# _apply_uz itself, matching the additive psi = mu0 + cov_effect(s) + eps
-# decomposition it already trains with. MB-GAN has no encoder-side latent.
-# The paper-mix row shares PaperLTN's encoder + eps/batch-effect decomposition, so
-# it exposes the same u/z latent. The GIBBS row deliberately does NOT: those models
-# have no encoder at all -- psi is drawn per sample from its conditional, so there
-# is no amortized u to estimate and no u->z residual to scale. They are excluded
-# here rather than made to fake one, and the Latent page says so.
-LATENT_MODELS = ("tree", "flat", "dm_tree", "dm_flat", "tree_ln", "ltn_mn",
-                 "ltn_paper", "ln_paper", "dtm_paper", "dm_paper")
-
-#: no encoder -> no u/z latent, but they DO generate and DO have a batch-free
-#: view (draw at the pooled mean / pooled Beta), so they belong on every
-#: generation page and on the Latent page's Batch-free tab.
-GIBBS_MODELS = ("ltn_pg", "ln_pg", "dtm_gibbs", "dm_gibbs")
+LATENT_MODELS = ("tree", "flat", "dm_tree", "dm_flat", "ltn_cov", "ln_cov")
 
 
 def latent_supported(model_type: str) -> bool:
-    """True for model families with a u/z latent (Tree/Flat VAE + their DM/LN/
-    LTN-MN variants, plus PaperLTN's own eps/batch-effect decomposition);
-    MB-GAN has no encoder-side latent to estimate."""
+    """True for active VAE families with an amortized u/z latent."""
     return model_type in LATENT_MODELS
 
 
+#: Every active VAE has an amortized encoder; MB-GAN does not.
+VAMP_MODELS = LATENT_MODELS
+
+
+#: WHERE PER-SAMPLE RANDOMNESS ENTERS THE COMPOSITION. The distinction the
+#: project turns on (CLAUDE.md, "LTN's psi: the default is stochastic"): a
+#: decoder that maps the latent to a POINT caps the generated cloud's effective
+#: rank at latent_dim, so its dispersion has to be supplied from somewhere else
+#: (in practice the zero-inflation gate, which draws an isotropic Bernoulli and
+#: overshoots), while a decoder that emits DISTRIBUTION PARAMETERS and draws
+#: from them produces dispersion natively and needs no gate.
+#: a per-sample draw AFTER the latent -- Beta/Dirichlet concentrations decoded
+#: from z (the conjugate family), or a psi-space residual eps ~ N(0, Sigma).
+DECODER_STOCHASTIC = ("dm_tree", "dm_flat", "ltn_cov", "ln_cov")
+DECODER_NO_BOTTLENECK = ()
+
+#: composition is a deterministic function of a LOW-dimensional latent.
+#: `tree` belongs here too, but only per-run (see decoder_stochasticity).
+DECODER_DETERMINISTIC = ("flat",     # softmax(MLP(z))
+                         "mbgan")    # generator maps a 32-d noise vector
+
+STOCHASTIC_TAG = "stochastic given z"
+DETERMINISTIC_TAG = "deterministic given z"
+NO_BOTTLENECK_TAG = "no z bottleneck"
+UNKNOWN_TAG = "unclassified"
+
+
+def decoder_stochasticity(run: dict) -> str:
+    """Where per-sample randomness enters this RUN's composition.
+
+    Per-run, not per model type: `tree` is the one family that can be either.
+    TreeRatioVAE decodes psi as a point unless it carries a psi-space residual,
+    in which case psi = mu_psi(z) + eps with eps ~ N(0, L L^T + diag(d)) -- and
+    that default flipped on 2026-08-23, so both kinds of `tree` run exist on
+    disk. `psi_explicit` (see find_model_runs) resolves it from the checkpoint.
+
+    Everything else is fixed by its likelihood: `flat` softmaxes a decoded
+    point, MB-GAN maps its noise vector deterministically, and DTM/covariance
+    variants draw below z.
+    """
+    mt = run.get("model_type", "tree")
+    if mt in DECODER_NO_BOTTLENECK:
+        return NO_BOTTLENECK_TAG
+    if mt in DECODER_STOCHASTIC:
+        return STOCHASTIC_TAG
+    if mt == "tree":
+        return STOCHASTIC_TAG if run.get("psi_explicit") else DETERMINISTIC_TAG
+    if mt in DECODER_DETERMINISTIC:
+        return DETERMINISTIC_TAG
+    # Anything unlisted (an archived family, a model added later) is labelled
+    # as such rather than defaulted into one of the three buckets -- a wrong
+    # label here is worse than an honest "don't know", since the whole point of
+    # the filter is to separate models on exactly this axis.
+    return UNKNOWN_TAG
+
+
+def supports_vamp(model_type: str) -> bool:
+    """False for models where generate(mode='vamp') silently falls back to
+    their prior-equivalent draw (no encoder/inversion to seed u from a real
+    sample)."""
+    return model_type in VAMP_MODELS
+
+
 # Models that do NOT implement generate() — they don't belong on the generation-
-# comparison pages (Alpha/Beta/MMD²/C2ST/RDR). DTMM is a clustering model; use the
-# Batch-free space page (co-clustering, signature taxa, batch-free reconstruction).
-NON_GENERATOR_MODELS = ("dtmm",)
+# comparison pages (Alpha/Beta/MMD²/C2ST/RDR). DTMM was the one clustering-only
+# member of this set; it's archived now (see EXCLUDED_MODEL_TYPES above) and
+# never reaches this point, but the mechanism stays for any future non-generator
+# model.
+NON_GENERATOR_MODELS = ()
 
 
 def generation_supported(model_type: str) -> bool:
@@ -942,15 +1311,16 @@ def latent_gen(run: str, ref_run: str, batch_ids: tuple[int, ...], cap: int,
                batch_filters_combine: str = "AND",
                batch_min_n: int = 0, one_per_subject: bool = False,
                dedup_seed: int = 0,
-               eps_scale: float = 1.0):
+               eps_scale: float = 1.0, n_draws: int = 1):
     """Estimated (u, z) of GENERATED samples, covariate-matched to the real ones.
 
-    Per batch, generate as many samples as the matched real selection and assign
-    them the SAME batch as those real samples, then run the encoder on the
-    *generated* counts → estimated (u, z). Because the covariate matches real, the
-    real↔generated overlay isolates generation fidelity in latent space (not a
-    covariate shift). ``mode`` is 'vamp' (seed u by encoding real samples) or
-    'prior' (u ~ N(0, I)).
+    Per batch, generate ``n_draws`` samples for every sample of the matched real
+    selection and assign them the SAME batch as those real samples, then run the
+    encoder on the *generated* counts → estimated (u, z). Because the covariate
+    matches real, the real↔generated overlay isolates generation fidelity in
+    latent space (not a covariate shift). ``mode`` is one of :data:`GEN_MODES`
+    and ``n_draws`` the draws per real sample, both as in :func:`gen_pooled`;
+    the returned metadata is tiled to match the replicate-major row order.
 
     ``eps_scale`` is applied to the ENCODING of the generated counts, exactly as
     in :func:`latent_real` — the same view transform on both clouds, so the
@@ -964,8 +1334,9 @@ def latent_gen(run: str, ref_run: str, batch_ids: tuple[int, ...], cap: int,
     if not latent_supported(mt):
         raise ValueError(f"model_type {mt!r} has no u/z latent")
     _, bundle = _bundle(ref_run)
-    counts_all, b_all = bundle["dataset"].counts, bundle["b_n"]
-    b_np = b_all.numpy()
+    n_draws = _check_n_draws(n_draws)
+    mode = _resolve_gen_mode(model, mode)
+    b_np = bundle["b_n"].numpy()
     rows = _selected_rows(bundle, batch_ids, cap, seed, filter_col, filter_vals,
                           filter_dis, richness_range, batch_filters,
                           batch_filters_combine, batch_min_n,
@@ -977,16 +1348,19 @@ def latent_gen(run: str, ref_run: str, batch_ids: tuple[int, ...], cap: int,
             n = len(rb)
             if n == 0:
                 continue
-            _, gc = model.generate(int(bid), n, mode=mode, vamp_counts=counts_all,
-                                   vamp_s=b_all, return_counts=True)
-            u_g, z_g = _encode_uz(model, gc.cpu().numpy(), np.full(n, int(bid)),
-                                  eps_scale)
-            u_blocks.append(u_g); z_blocks.append(z_g); sel.append(rb)
+            gc = _gen_block(model, bundle, int(bid), rb, mode, n_draws)
+            u_g, z_g = _encode_uz(model, gc.reshape(n_draws * n, -1),
+                                  np.full(n_draws * n, int(bid)), eps_scale)
+            u_blocks.append(u_g.reshape(n_draws, n, -1))
+            z_blocks.append(z_g.reshape(n_draws, n, -1))
+            sel.append(rb)
     if not u_blocks:
         L = int(model.latent_dim)
         return np.zeros((0, L)), np.zeros((0, L)), bundle["metadata"].iloc[[]].copy()
-    md = bundle["metadata"].reset_index(drop=True).iloc[np.concatenate(sel)].reset_index(drop=True)
-    return np.vstack(u_blocks), np.vstack(z_blocks), md
+    L = int(u_blocks[0].shape[-1])
+    md = bundle["metadata"].reset_index(drop=True).iloc[
+        np.tile(np.concatenate(sel), n_draws)].reset_index(drop=True)
+    return _stack_reps(u_blocks, L), _stack_reps(z_blocks, L), md
 
 
 @st.cache_data(show_spinner=False)
@@ -1025,7 +1399,8 @@ def gen_clr_pooled(run: str, ref_run: str, batch_ids: tuple[int, ...], cap: int,
                    filter_vals: tuple = (), filter_dis: tuple = (),
                    richness_range: tuple | None = None, batch_filters: tuple = (),
                    batch_filters_combine: str = "AND", batch_min_n: int = 0,
-                   one_per_subject: bool = False, dedup_seed: int = 0):
+                   one_per_subject: bool = False, dedup_seed: int = 0,
+                   n_draws: int = 1):
     """CLR of GENERATED counts, covariate-matched to real — the observed-space
     (data, not latent) analog of :func:`latent_gen`: identical selection/
     generation loop, so the ``md`` returned alongside lines up with that
@@ -1037,8 +1412,9 @@ def gen_clr_pooled(run: str, ref_run: str, batch_ids: tuple[int, ...], cap: int,
     if not latent_supported(mt):
         raise ValueError(f"model_type {mt!r} has no z/v latent")
     _, bundle = _bundle(ref_run)
-    counts_all, b_all = bundle["dataset"].counts, bundle["b_n"]
-    b_np = b_all.numpy()
+    n_draws = _check_n_draws(n_draws)
+    mode = _resolve_gen_mode(model, mode)
+    b_np = bundle["b_n"].numpy()
     rows = _selected_rows(bundle, batch_ids, cap, seed, filter_col, filter_vals,
                           filter_dis, richness_range, batch_filters,
                           batch_filters_combine, batch_min_n,
@@ -1047,16 +1423,15 @@ def gen_clr_pooled(run: str, ref_run: str, batch_ids: tuple[int, ...], cap: int,
     with torch.no_grad():
         for bid in batch_ids:
             rb = rows[b_np[rows] == bid]
-            n = len(rb)
-            if n == 0:
+            if len(rb) == 0:
                 continue
-            _, gc = model.generate(int(bid), n, mode=mode, vamp_counts=counts_all,
-                                   vamp_s=b_all, return_counts=True)
-            blocks.append(gc.cpu().numpy()); sel.append(rb)
+            blocks.append(_gen_block(model, bundle, int(bid), rb, mode, n_draws))
+            sel.append(rb)
     if not blocks:
         return np.zeros((0, int(bundle["K"]))), bundle["metadata"].iloc[[]].copy()
-    counts = np.concatenate(blocks).astype(float)
+    counts = _stack_reps(blocks, int(bundle["K"])).astype(float)
     P = counts / np.clip(counts.sum(1, keepdims=True), 1.0, None)
     L = np.log(np.clip(P, 1e-6, None))
-    md = bundle["metadata"].reset_index(drop=True).iloc[np.concatenate(sel)].reset_index(drop=True)
+    md = bundle["metadata"].reset_index(drop=True).iloc[
+        np.tile(np.concatenate(sel), n_draws)].reset_index(drop=True)
     return L - L.mean(1, keepdims=True), md
